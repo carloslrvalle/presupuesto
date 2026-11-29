@@ -4,7 +4,8 @@ let chYear, analysisData, analysisSelectedMonth='', analysisDetailPeriod='', ana
 const mobileAnalysis=()=>matchMedia('(max-width:700px)').matches;
 const curIdxOf = (y, tm) => tm.slice(0, 4) === y ? Number(tm.slice(5, 7)) - 1 : -1;
 const MONTHS_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-const fmt0 = n => n ? Math.round(n).toLocaleString('es-PE') : '–';
+const tableAmount = new Intl.NumberFormat('es-PE',{maximumFractionDigits:2});
+const fmt0 = n => n ? tableAmount.format(n) : '–';
 const ANALYSIS_METRICS={
   income:{className:'k-inc',label:'Ingresos',title:'Ingresos mes a mes',color:'--income-chart',help:'Ingresos registrados; no incluye cobros programados.'},
   expense:{className:'k-exp',label:'Gastos',title:'Gastos mes a mes',color:'--expense-chart',help:'Gastos registrados, sin contar lo que separas como ahorro; no incluye pagos programados.'},
@@ -271,7 +272,7 @@ function renderMobileYearDetail(){
   const all=analysisDetailPeriod==='year',index=months.indexOf(analysisDetailPeriod),amount=values=>all?values.reduce((a,b)=>a+(b||0),0):values[index];
   const selector=`<label class="analysis-period-label" for="analysisDetailPeriod">Ver importes de</label><select id="analysisDetailPeriod"><option value="year"${all?' selected':''}>Todo ${y}</option>${months.map(m=>`<option value="${m}"${m===analysisDetailPeriod?' selected':''}>${esc(monthLong(m))}</option>`).join('')}</select>`;
   const type=analysisMetric,total=amount(tot.map(t=>type==='income'?t.inc:t.exp));
-  const list=catsOf(type).map(c=>({c,values:grid[type+':'+c.id]})).concat([{c:getCat(null),values:grid[type+':_none']}]).filter(x=>x.values&&amount(x.values));
+  const list=catsOf(type).map(c=>({c,values:grid[type+':'+c.id]})).concat([{c:getCat(null),values:grid[type+':@none']}]).filter(x=>x.values&&amount(x.values));
   el.innerHTML=selector+`<div class="mobile-year-section"><h4>${ANALYSIS_METRICS[type].label}<span data-year-detail="${type}">${fmt(total)}</span></h4>${list.sort((a,b)=>amount(b.values)-amount(a.values)).map(({c,values})=>`<div class="mobile-year-item${Math.abs(amount(values))>=100000?' large-value':''}"><span class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span>${esc(c.name)}</span><b data-category-amount="${esc(c.id)}">${fmt(amount(values))}</b></div>`).join('')||'<p class="small muted">Sin movimientos registrados.</p>'}</div>`;
 }
 function renderAnalysisDetails(){
@@ -284,7 +285,7 @@ function renderAnalysisDetails(){
   if (mobileAnalysis()){renderMobileYearDetail();return;}
   const selectedIndex=months.indexOf(analysisSelectedMonth),head=`<thead><tr><th>Categoría</th>${MONTHS_ES.map((name,i)=>`<th class="num${i===selectedIndex?' cur':''}">${name}</th>`).join('')}<th class="num">Total</th></tr></thead>`;
   const sum=values=>values.reduce((a,v)=>a+(v||0),0),row=(label,values,total)=>`<tr><td>${label}</td>${values.map(v=>`<td class="num">${fmt0(v)}</td>`).join('')}<td class="num"><b>${fmt0(total)}</b></td></tr>`;
-  const type=analysisMetric,keys=catsOf(type).map(c=>({c,values:grid[type+':'+c.id]})).concat([{c:getCat(null),values:grid[type+':_none']}]).filter(x=>x.values);
+  const type=analysisMetric,keys=catsOf(type).map(c=>({c,values:grid[type+':'+c.id]})).concat([{c:getCat(null),values:grid[type+':@none']}]).filter(x=>x.values);
   let rows=keys.sort((a,b)=>sum(b.values)-sum(a.values)).map(({c,values})=>row(`<div class="catcell"><div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</div><span class="yn">${esc(c.name)}</span></div>`,values,sum(values))).join('');
   const values=tot.map(t=>type==='income'?t.inc:t.exp);rows+=row('Total '+metric.label.toLowerCase(),values,sum(values));
   $('#yearTable').innerHTML=d.first<0?emptyBox('list',`Sin registros en ${y}.`,null,'',true):`<table class="year-table">${head}<tbody>${rows}</tbody></table>`;
@@ -302,7 +303,7 @@ $('#anKpis').addEventListener('click', e => {
   renderAnalysisSelection();
   enhanceAccessibility();
 });
-document.addEventListener('click',e=>{const link=e.target.closest('[data-analysis-movements]');if(link)openMovs({scope:'year',type:link.dataset.analysisMovements});});
+document.addEventListener('click',e=>{const link=e.target.closest('[data-analysis-movements]');if(link)openMovs({scope:'year',type:link.dataset.analysisMovements,month:currentMonth});});
 $('#yearChartModes').addEventListener('click', e => {
   const button = e.target.closest('[data-year-mode]');
   if (!button || button.dataset.yearMode === analysisChartMode) return;
@@ -372,8 +373,8 @@ function renderAnalysis(){
   const grid = {};
   yearTx.forEach(t => {
     if (isSavingTx(t)) return; // el ahorro separado no es gasto: queda en la métrica Ahorro
-    const known = state.categories.some(c => c.id === t.catId);
-    const k = t.type + ':' + (known ? t.catId : '_none');
+    const known = categoryOfTx(t).id;
+    const k = t.type + ':' + (known || '@none');
     (grid[k] = grid[k] || Array(12).fill(0))[Number(t.date.slice(5,7)) - 1] += Number(t.amount) || 0;
   });
   const tot = months.map((_, i) => ({
@@ -386,14 +387,14 @@ function renderAnalysis(){
 
   // KPIs del año (el ahorro se mide igual que en el Resumen: lo que separo o lo que sobra)
   const savings = months.map(savingsOf);
-  const ySv = savings.reduce((a, v, i) => { a.saved += v.saved; if (v.pct && v.inc && months[i] <= tm){ a.goalMonths++; if (v.saved >= v.target) a.hit++; } return a; }, {saved:0, goalMonths:0, hit:0});
+  const ySv = savings.reduce((a, v, i) => { a.saved += v.saved; if (v.pct && v.inc && months[i] <= tm){ a.goalMonths++; if (v.saved >= v.target-.005) a.hit++; } return a; }, {saved:0, goalMonths:0, hit:0});
   const kpi=(id,icon,value,sub,cls='')=>{const metric=ANALYSIS_METRICS[id],on=analysisMetric===id;return `<button type="button" class="kpi analysis-metric ${metric.className}${on?' selected':''}" data-analysis-metric="${id}" aria-pressed="${on}" aria-controls="yearChartCard"><span class="label"><span class="dot" aria-hidden="true">${ic(icon)}</span>${metric.label}<span class="metric-selection" aria-hidden="true">${ic('check')}</span></span><span class="value ${cls}" data-k="an:${id}" data-num="${typeof value==='number'?value:''}" data-kind="${id==='rate'?'pct':'money'}">${typeof value==='number'?'':value}</span><span class="small muted">${sub}</span></button>`;};
   const savingsCaption = saveMode() === 'set' ? 'Dinero apartado' : 'Incluye aportes';
   $('#anKpis').innerHTML =
     kpi('income','arrow-down',yInc,`${fmt(yInc/withData)} al mes`) +
     kpi('expense','arrow-up',yExp,`${fmt(yExp/withData)} al mes`) +
     kpi('savings','piggy-bank',ySv.saved,savingsCaption,ySv.saved<0?'neg':'') +
-    kpi('rate','chart-pie',yInc?ySv.saved/yInc*100:'—',ySv.goalMonths?`Meta cumplida en ${ySv.hit} de ${ySv.goalMonths} meses`:'Sin ingresos registrados');
+    kpi('rate','chart-pie',yInc?ySv.saved/yInc*100:'—',ySv.goalMonths?`Meta cumplida en ${ySv.hit} de ${ySv.goalMonths} meses`:yInc?'Sin meta de ahorro':'Sin ingresos registrados');
   $('#anKpis').querySelectorAll('[data-num]').forEach(el => { if (el.dataset.num !== '') countUp(el, Number(el.dataset.num), el.dataset.kind); });
 
   // Gráfico: ahorro mensual + acumulado

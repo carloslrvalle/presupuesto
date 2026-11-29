@@ -83,7 +83,7 @@ mobileLayout.addEventListener('change',()=>{
 });
 matchMedia('(min-width:601px) and (max-height:500px) and (pointer:coarse)').addEventListener('change',()=>{
   if (!mobileLayout.matches) return;
-  if (activeTab()==='dashboard') renderMobileHomeChart(planTx(currentMonth));
+  if (activeTab()==='dashboard'){if(movView==='list')renderMovs(false);else renderCalendar();}
   else dirty.add('dashboard');
 });
 function renderAll(){

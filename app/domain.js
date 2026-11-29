@@ -1,6 +1,9 @@
 // Presupuesto: domain.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Helpers de datos ---------- */
 const getCat = id => state.categories.find(c => c.id === id) || {id:null, name:'Sin categoría', icon:'svg:circle-help', color:'#94a3b8'};
+const categoryOfTx = t => { const c=getCat(t.catId); return c.type===t.type ? c : getCat(null); };
+// La nota se omite cuando repite el nombre de la categoría (así no aparece dos veces en las filas).
+const txNote = (t,c) => t.desc && searchText(t.desc.trim()) !== searchText(c.name) ? t.desc : '';
 const catsOf = type => state.categories.filter(c => c.type === type);
 // Categorías activas (para elegir en formularios, presupuesto y sugerencias); las archivadas siguen en reportes si tienen datos
 const isArch = (c, m) => !!(c && c.archived && (!m || m >= c.archived));
@@ -24,7 +27,6 @@ const sum = arr => arr.reduce((a,t) => a + Number(t.amount||0), 0);
 const payActive = (c, m) => { if (!c || c.type !== 'income' || !c.pay) return true; const g = payCfg(c.pay);
   return g.mode === 'months' ? g.months.includes(Number(m.slice(5, 7))) : g.mode === 'dates' ? g.dates.some(d => d.slice(0, 7) === m) : true; };
 const getBudget = (m, catId) => { const cc = state.categories.find(x => x.id === catId); if (cc && (!payActive(cc, m) || isArch(cc, m))) return 0; const b = state.budgets[m]; if (b && b[catId] != null) return Number(b[catId]); return Number(getCat(catId).defaultBudget || 0); };
-const realBy = (m, catId) => sum(txOfMonth(m).filter(t => t.catId === catId));
 const totalBudget = (m, type) => catsOf(type).reduce((a,c) => a + getBudget(m, c.id), 0);
 /* ---------- Planificación por ciclo de sueldo (sin cambiar las fechas reales) ---------- */
 function cycleConfig(){ return state.settings.budgetCycle || {}; }
@@ -37,6 +39,7 @@ function cycleMonthForDate(date=todayISO(),day=cycleDay()){return BudgetFinance.
 function cycleLabel(m){ const p=cyclePeriod(m);return fmtDateLong(p.start)+' – '+fmtDateLong(p.end); }
 function cycleBudgetKey(id){ return 'cycle'+cycleDay()+':'+id; }
 function cycleBudget(m,id){
+  if (isArch(getCat(id),cyclePeriod(m).start.slice(0,7))) return 0;
   const key=cycleBudgetKey(id),budgets=state.budgets;
   if(Object.prototype.hasOwnProperty.call(budgets[m]||{},key))return Number(budgets[m][key])||0;
   const base=(cycleConfig().defaults||{})[cycleDay()];
@@ -57,19 +60,18 @@ function cyclePlanned(m,type,id){return sum(cycleTx(m,true).filter(t=>isPlanned(
 function cycleSavings(m){const txs=cycleTx(m);return BudgetFinance.savings(txs,{savingIds:savingCategoryIds(),mode:saveMode(),pct:Number((state.settings.savePctM||{})[cycleBudgetKey(m)]??state.settings.savePct)||0,incomeBudget:sum(txs.filter(t=>t.type==='income'))>0?0:cycleTotal(m,'income')});}
 function cycleBalance(m){const p=cyclePeriod(m);return BudgetFinance.balance(state.transactions,p.start,p.end,todayISO());}
 function cycleProjection(m){
- const txs=cycleTx(m), start=cyclePeriod(m).start.slice(0,7);
- const total=type=>{
-  const known=catsOf(type).reduce((s,c)=>{const real=sum(txs.filter(t=>t.type===type&&t.catId===c.id)),plan=cyclePlanned(m,type,c.id);return s+Math.max(real+plan,isArch(c,start)?0:cycleBudget(m,c.id));},0);
-  return known+sum(txs.filter(t=>t.type===type&&!state.categories.some(c=>c.id===t.catId)))+sum(cycleTx(m,true).filter(t=>isPlanned(t)&&t.type===type&&!state.categories.some(c=>c.id===t.catId)));
- };
- return {projInc:total('income'),projExp:total('expense')};
+  const total=type=>budgetRows(m,type,true).reduce((n,r)=>n+Math.max(r.real+r.planned,r.budget),0);
+  return {projInc:total('income'),projExp:total('expense')};
 }
 function planTx(m){return cycleView()?cycleTx(m):txOfMonth(m);}
 function planTxAll(m){return cycleView()?cycleTx(m,true):txOfMonthAll(m);}
-function planReal(m,id){return cycleView()?cycleReal(m,id):realBy(m,id);}
+function planReal(m,id){const c=getCat(id);return sum(planTx(m).filter(t=>belongsToBudgetCategory(t,c)));}
 function planBudget(m,id){return cycleView()?cycleBudget(m,id):getBudget(m,id);}
 function planTotal(m,type){return cycleView()?cycleTotal(m,type):totalBudget(m,type);}
-function planPlanned(m,type,id){return cycleView()?cyclePlanned(m,type,id):plannedOf(m,type,id);}
+function planPlanned(m,type,id){
+  if (!id) return cycleView()?cyclePlanned(m,type):plannedOf(m,type);
+  const c=getCat(id);return sum(planTxAll(m).filter(t=>isPlanned(t)&&belongsToBudgetCategory(t,c)));
+}
 function planSavings(m){return cycleView()?cycleSavings(m):savingsOf(m);}
 function planBalance(m){return cycleView()?cycleBalance(m):balanceOfMonth(m);}
 function planCurrentMonth(){return cycleView()?cycleMonthForDate():thisMonth();}
@@ -140,6 +142,29 @@ const savingCategoryIds = () => Object.keys(state.settings.savingCategories||{})
 const activeSavingCats = () => catsActive('expense').filter(c => isSavingCat(c.id));
 // Separar dinero (categoría de ahorro o aporte a meta) no es gasto: mismo criterio que BudgetFinance.savings.
 const isSavingTx = t => t.type === 'expense' && (isSavingCat(t.catId) || !!t.goalId);
+function belongsToBudgetCategory(t,c){
+  return t.catId===c.id && t.type===c.type && (!isSavingTx(t) || isSavingCat(c.id));
+}
+function budgetRows(m,type,cycle=cycleView()){
+  const budgetOf=cycle?cycleBudget:getBudget;
+  const start = cycle ? cyclePeriod(m).start.slice(0,7) : m;
+  const rows = new Map(catsOf(type).map(c=>[c.id,{c,saving:type==='expense'&&isSavingCat(c.id),budget:budgetOf(m,c.id),real:0,planned:0}]));
+  for (const tx of cycle?cycleTx(m,true):txOfMonthAll(m)){
+    if (tx.type!==type) continue;
+    let row=rows.get(tx.catId);
+    if (!row || !belongsToBudgetCategory(tx,row.c)){
+      const saving=Boolean(isSavingTx(tx));
+      row=rows.get(saving);
+      if (!row){
+        const c={...getCat(null),name:saving?'Ahorro y aportes sin categoría de ahorro':'Sin categoría'};
+        row={c,saving,budget:0,real:0,planned:0};
+        rows.set(saving,row);
+      }
+    }
+    row[isPlanned(tx)?'planned':'real']+=Number(tx.amount);
+  }
+  return [...rows.values()].filter(({c,real,planned})=>!isArch(c,start)||real||planned);
+}
 const spendSum = txs => sum(txs.filter(t => t.type === 'expense' && !isSavingTx(t)));
 const saveSum = txs => sum(txs.filter(isSavingTx));
 // Presupuesto de gasto sin las categorías de ahorro (mismo filtro de archivadas que planTotal)
@@ -160,28 +185,19 @@ function balanceOfMonth(month,data=state,today=todayISO()){return BudgetFinance.
 // Por categoría: lo registrado + programado + ritmo diario (si es frecuente).
 // si el presupuesto es mayor, se asume que lo usarás completo. Ingresos: lo recibido + por cobrar, o lo esperado si es mayor.
 function projection(m){
-  const tm = thisMonth(); if (m < tm) return null;
-  const dim = daysIn(m), day = m === tm ? new Date().getDate() : 0, left = dim - day;
-  const txs = txOfMonth(m);
-  const cats = catsOf('expense').map(c => {
-    const all = txs.filter(t => t.type === 'expense' && t.catId === c.id), reg = sum(all);
-    const loose = all.filter(t => !t.recId && Number(t.date.slice(8, 10)) <= day);
-    const frequent = loose.length >= 3 && day > 0, perDay = frequent ? sum(loose) / day : 0, pace = perDay * left;
-    const plan = plannedOf(m, 'expense', c.id), budget = getBudget(m, c.id), base = reg + plan + pace;
-    return {c, reg, plan, pace, perDay, frequent, n: all.length, base, rest: Math.max(0, budget - base), proj: Math.max(base, budget), budget};
+  const tm=thisMonth(); if(m<tm) return null;
+  const dim=daysIn(m), day=m===tm?new Date().getDate():0, left=dim-day, txs=txOfMonth(m);
+  const cats=budgetRows(m,'expense',false).map(({c,saving,budget,real:reg,planned:plan})=>{
+    const all=c.id?txs.filter(t=>belongsToBudgetCategory(t,c)):txs.filter(t=>t.type==='expense'&&!belongsToBudgetCategory(t,categoryOfTx(t))&&Boolean(isSavingTx(t))===saving);
+    const loose=c.id&&!saving?all.filter(t=>!t.recId):[];
+    const frequent=loose.length>=3&&day>0, perDay=frequent?sum(loose)/day:0;
+    const pace=perDay*left, base=reg+plan+pace;
+    return {c,reg,plan,pace,perDay,frequent,n:all.length,base,rest:Math.max(0,budget-base),proj:Math.max(base,budget),budget};
   });
-  const orphanTxs=txOfMonthAll(m).filter(t=>!state.categories.some(c=>c.id===t.catId)),orphanExpenses=orphanTxs.filter(t=>t.type==='expense');
-  if(orphanExpenses.length){
-    const actual=orphanExpenses.filter(t=>!isPlanned(t)),reg=sum(actual),plan=sum(orphanExpenses.filter(isPlanned)),base=reg+plan;
-    cats.push({c:getCat(null),reg,plan,pace:0,perDay:0,frequent:false,n:actual.length,base,rest:0,proj:base,budget:0});
-  }
-  const S = k => cats.reduce((a, x) => a + x[k], 0);
-  const spent = S('reg'), paceTot = S('pace'), planTot = S('plan'), restTot = S('rest');
-  const projExp = spent + planTot + paceTot + restTot;
-  const incs = catsOf('income').map(c => { const real = realBy(m, c.id), plan = plannedOf(m, 'income', c.id), exp = getBudget(m, c.id);
-    // El monto esperado es un mínimo para la estimación de la categoría.
-    return {real, plan, proj:Math.max(real + plan, exp)}; });
-  const incOrphan = sum(orphanTxs.filter(t => t.type === 'income'));
-  const incReg = incs.reduce((a, x) => a + x.real + x.plan, 0) + incOrphan, projInc = incs.reduce((a, x) => a + x.proj, 0) + incOrphan;
-  return {day, dim, left, cats, projExp, projInc, spent, paceTot, planTot, restTot, incReg};
+  const total=key=>cats.reduce((n,row)=>n+row[key],0);
+  const spent=total('reg'), paceTot=total('pace'), planTot=total('plan'), restTot=total('rest');
+  const incomes=budgetRows(m,'income',false);
+  const incReg=incomes.reduce((n,r)=>n+r.real+r.planned,0);
+  const projInc=incomes.reduce((n,r)=>n+Math.max(r.real+r.planned,r.budget),0);
+  return {day,dim,left,cats,projExp:total('proj'),projInc,spent,paceTot,planTot,restTot,incReg};
 }

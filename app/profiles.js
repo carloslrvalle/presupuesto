@@ -179,7 +179,7 @@ function renderProfEdit(){
   renderSettingsHome();
   const box = $('#profEdit'); if (!box) return;
   box.innerHTML = profiles.list.map(pr => `<div class="pe-row" data-pid="${esc(pr.id)}">
-    <button type="button" class="prof-av lg" data-pe="icon" title="Cambiar ícono y color" style="background:${pr.photo ? 'transparent' : soft(pr.color)}">${avatarHTML(pr)}</button>
+    <button type="button" class="prof-av lg" data-pe="icon" title="Cambiar ícono" style="background:${pr.photo ? 'transparent' : soft(pr.color)}">${avatarHTML(pr)}</button>
     <input type="text" class="pe-name" data-pe="name" maxlength="24" value="${esc(pr.name)}" aria-label="Nombre del usuario">
     <button type="button" class="btn sm" data-pe="photo" title="${pr.photo ? 'Cambiar foto' : 'Usar una foto'}">${ic('camera')}<span class="hide-m">${pr.photo ? 'Cambiar foto' : 'Foto'}</span></button>
     ${pr.photo ? `<button type="button" class="btn sm ghost" data-pe="nophoto" title="Quitar foto y usar ícono">${ic('x')}</button>` : ''}
@@ -234,11 +234,11 @@ function sharedGoalsCard(){
   return `<div class="card both-goals"><h3 class="section-title">Metas compartidas</h3>${list.map(({g, owner}) => {
     const sp = {p1:0, p2:0}; profiles.list.forEach(pr => { const st = sts[pr.id]; if (st) sp[pr.id] += sum((st.transactions || []).filter(t => t.goalId === g.id && !(t.date > today))); });
     sp[owner] += Number(g.initial || 0);
-    const tot = sp.p1 + sp.p2, saved = tot - goalOut(g), tg = Number(g.target) || 0, pct = tg ? Math.min(100, saved / tg * 100) : 0;
+    const tot = sp.p1 + sp.p2, saved = tot - goalOut(g), tg = Number(g.target) || 0, pct = tg ? Math.max(0,Math.min(100,saved/tg*100)) : 0;
     return `<div class="bg-row"><div class="ico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</div><div style="min-width:0">
       <div class="bg-top"><b>${esc(g.name)}</b></div>
       <div class="both-goal-summary"><strong>${fmt(saved)}</strong><span class="muted">de ${fmt(tg)}</span><b>${pct.toFixed(0)}%</b></div>
-      <div class="gsp-bar">${profiles.list.map((pr,i) => `<i style="width:${tg ? (sp[pr.id] / Math.max(tg, tot) * 100).toFixed(1) : 0}%;background:${colors[i]}"></i>`).join('')}</div>
+      <div class="gsp-bar">${profiles.list.map((pr,i) => `<i style="width:${tot ? pct*sp[pr.id]/tot : 0}%;background:${colors[i]}"></i>`).join('')}</div>
       <div class="both-goal-contributions">${profiles.list.map((pr,i) => `<div><span><i style="background:${colors[i]}"></i>${esc(pr.name)}</span><b>${fmt(sp[pr.id])}</b><small>${tot>0?(sp[pr.id]/tot*100).toFixed(1)+'% del acumulado':'Sin aportes'}</small></div>`).join('')}</div>${goalOut(g)>0?`<div class="small muted">Retirado: ${fmt(goalOut(g))}</div>`:''}</div></div>`; }).join('')}</div>`;
 }
 async function enterBoth(){
@@ -290,7 +290,7 @@ function renderBoth(){
     return withState(st, () => {
       const period=bothPeriod(m),txs=period.cycle?cycleTx(m):txOfMonth(m),inc=sum(txs.filter(t=>t.type==='income')),exp=spendSum(txs),sv=period.cycle?cycleSavings(m):savingsOf(m),balance=period.cycle?cycleBalance(m):balanceOfMonth(m);
       const periods=months.map(mm=>bothPeriod(mm)),series=months.map((mm,i)=>spendSum(periods[i].cycle?cycleTx(mm):txOfMonth(mm)));
-      const top = txs.filter(t => t.type === 'expense' && !isSavingTx(t)).map(t => { const c = getCat(t.catId); return {t, c:{name:c.name, icon:c.icon, color:c.color}}; });
+      const top = txs.filter(t => t.type === 'expense' && !isSavingTx(t)).map(t => { const c = categoryOfTx(t); return {t, c:{name:c.name, icon:c.icon, color:c.color}}; });
       return {pr,period,periods,inc,exp,result:balance.result,cash:balance.total,previous:balance.previous,saved:sv.saved||0,rate:sv.rate,series,top};
     });
   });

@@ -12,7 +12,7 @@ function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
  $('#monthLabel').closest('.month-nav').hidden=!compact&&['analysis','cats','settings'].includes(activeTab());
- const cy=cycleView(),headerCycle=cy||(document.querySelector('#tab-movs.active')&&typeof movView!=='undefined'&&movView==='list'&&$('#fltScope').value==='cycle');
+ const cy=cycleView(),headerCycle=displayedCycle();
  const monthLabel=$('#monthLabel');
  monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):headerCycle?'Ciclo · '+monthShort(currentMonth):compact?monthShort(currentMonth):monthLong(currentMonth);
  monthLabel.title=bothCycles?'Elegir mes de cierre de los períodos de ambos usuarios':headerCycle?cycleLabel(currentMonth):'Elegir mes';
@@ -33,7 +33,7 @@ function renderPeriodControls(){
  const cy=cycleEnabled();
  document.querySelectorAll('[data-plan-controls]').forEach(el=>{
   el.dataset.periodMode=cy?'cycle':'calendar';
-  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button><span class="period-range" title="${cy?cycleLabel(currentMonth):monthLong(currentMonth)}">${cy?shortPeriodLabel(currentMonth):monthLong(currentMonth)}</span>${el===homePeriodControls?'<button type="button" class="info-tip" aria-label="Ayuda del período" data-tip="El ciclo reúne compras de dos meses en un solo presupuesto. Cada movimiento conserva su fecha y Análisis usa meses calendario.">'+ic('info')+'</button>':''}`;
+  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button>${cy?`<span class="period-range" title="${cycleLabel(currentMonth)}">${shortPeriodLabel(currentMonth)}</span>`:''}${el===homePeriodControls?'<button type="button" class="info-tip" aria-label="Ayuda del período" data-tip="El ciclo reúne compras de dos meses en un solo presupuesto. Cada movimiento conserva su fecha y Análisis usa meses calendario.">'+ic('info')+'</button>':''}`;
  });
  const help=$('#tab-budget .toolbar>.info-tip');if(help)help.dataset.tip='Elige mes o ciclo en el calendario. «Copiar mes anterior» trae el plan del período pasado y «Usar como base» lo aplica a los períodos siguientes que no tengan plan propio. Tus movimientos conservan su fecha.';
  planningHeader();
@@ -88,9 +88,9 @@ let planningToday=todayISO();
 function refreshPlanningDate(){
  const today=todayISO();if(document.querySelector('dialog[open]')||localRecovery||localTabChanged)return;
  if(today!==planningToday){
-  const previous=cycleView()?cycleMonthForDate(planningToday):planningToday.slice(0,7);
+  const previous=displayedCycle()?cycleMonthForDate(planningToday):planningToday.slice(0,7);
   planningToday=today;_txIdx=null;
-  if(currentMonth===previous){currentMonth=cycleView()?cycleMonthForDate(today):thisMonth();monthInput.value=currentMonth;}
+  if(currentMonth===previous){currentMonth=displayedCycle()?cycleMonthForDate(today):thisMonth();monthInput.value=currentMonth;}
   renderAll();maybeMonthClose();
  }
 
@@ -111,9 +111,8 @@ const hexLum = hex => { const h = String(hex || '').replace('#',''); if (h.lengt
 const mixHex = (hex, to, t) => { const a = hex.replace('#',''), b = to.replace('#','');
   return '#' + [0,2,4].map(i => Math.round(parseInt(a.substr(i,2),16) * (1 - t) + parseInt(b.substr(i,2),16) * t).toString(16).padStart(2,'0')).join(''); };
 
-// Fondo suave del marco: los colores claros (pastel, blanco) llevan más opacidad para que se noten
-const soft = hex => { const c = dc(hex), L = hexLum(c); return isDarkUI() ? (L < .12 ? toneHex(c, .7, 0) + '33' : c + (L > .4 ? '2e' : '33')) : c + (L > .45 ? '66' : '26'); };
-// Trazo del ícono vectorial: los colores claros se oscurecen para tener contraste
+// Categorías, metas y perfiles se distinguen por su ícono, no por un color: el color queda para ingresos, gastos, saldo y ahorro (DESIGN.md).
+const soft = () => 'var(--icon-tile)';
 // Cambia la luminosidad conservando el tono (para que un pastel dé un trazo del mismo color, no gris)
 function toneHex(hex, light, minSat){
   let [r,g,b] = [1,3,5].map(i => parseInt(hex.substr(i,2),16) / 255);
@@ -124,11 +123,8 @@ function toneHex(hex, light, minSat){
   const [r1,g1,b1] = h < 60 ? [c,x,0] : h < 120 ? [x,c,0] : h < 180 ? [0,c,x] : h < 240 ? [0,x,c] : h < 300 ? [x,0,c] : [c,0,x];
   return '#' + [r1,g1,b1].map(v => Math.round((v + m) * 255).toString(16).padStart(2,'0')).join('');
 }
-const strokeOn = hex => { if (!hex || !/^#[0-9a-f]{6}$/i.test(hex)) return 'currentColor';
-  const L = hexLum(hex), dark = isDarkUI();
-  if (!dark && L > .4) return toneHex(hex, .36, .45);   // pastel / claro → mismo tono, oscuro
-  if (dark && L < .12) return toneHex(hex, .78, 0);      // negro / grafito / grises oscuros → claro en modo oscuro
-  return hex; };
+// El trazo toma la tinta del marco (--icon-ink), igual en claro y oscuro.
+const strokeOn = () => 'currentColor';
 const isV = ic => typeof ic === 'string' && ic.startsWith('svg:');
 VICONS.ellipsis = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g>';
 const svgIcon = (name, stroke) => VICONS[name = VICONS[name] ? name : 'circle-help'] ? `<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VICONS[name]}</svg>` : '❔';

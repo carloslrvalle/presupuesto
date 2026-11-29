@@ -1,6 +1,6 @@
 // Presupuesto: goals.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Metas de ahorro ---------- */
-const goalOut = g => (g.out || []).reduce((a, w) => a + Number(w.a || 0), 0);
+const goalOut = g => (g.out || []).filter(w=>w.d<=todayISO()).reduce((a, w) => a + Number(w.a || 0), 0);
 // Metas compartidas: la meta vive en los datos de quien la creó; ambos usuarios pueden aportar
 const otherProfile = () => activeProfile === 'p1' ? 'p2' : 'p1';
 let _oth = null;
@@ -76,7 +76,7 @@ function renderGoals(){
     const monthsLeft = g.deadline && !completed && g.deadline >= todayISO() ? monthsBetween(tm, g.deadline.slice(0, 7)) + 1 : 0;
     const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${monthsLeft > 0 ? ` · ${monthsLeft} ${monthsLeft === 1 ? 'mes' : 'meses'}` : ''}` : 'Sin fecha límite';
     const segments = g.shared && spT > 0
-      ? profiles.list.filter(pr => sp[pr.id] > 0).map(pr => `<i style="width:${pct * sp[pr.id] / spT}%;background:${financialChartColor(pr.color)}"></i>`).join('')
+      ? profiles.list.map((pr, i) => sp[pr.id] > 0 ? `<i style="width:${pct * sp[pr.id] / spT}%${i ? ';background:color-mix(in srgb,var(--savings-chart) 50%,var(--surface))' : ''}"></i>` : '').join('')
       : `<i style="width:${pct}%"></i>`;
     const detailKey = goalOwner(g) + ':' + g.id;
     return `<details class="card goal-card${completed ? ' completed' : ''}" data-goal-detail="${esc(detailKey)}"${openDetails.has(detailKey) ? ' open' : ''}>
@@ -209,7 +209,7 @@ function maybeMonthClose(){
     <div class="cl-balances">${k('Saldo anterior',fmt(cash.previous),'','previous')}${k('Saldo al cierre',fmt(cash.total),cash.total < 0 ? 'neg' : '',cash.total < 0 ? 'deficit' : 'previous')}</div>
     <ul class="cl-summary" aria-label="Balance del mes">
       <li><span>Presupuesto</span><b class="${bExp > 0 && exp > bExp + .005 ? 'neg' : ''}">${bExp <= 0 ? 'Sin definir' : Math.abs(exp-bExp)<.005 ? 'Completo' : exp > bExp ? fmt(exp-bExp) + ' de exceso' : fmt(bExp-exp) + ' disponibles'}</b></li>
-      ${sv.pct ? `<li><span>Meta de ahorro · ${sv.pct}%</span><b>${sv.base <= 0 ? 'Sin ingresos' : sv.saved >= sv.target ? 'Cumplida' : 'Faltan ' + fmt(sv.target-sv.saved)}</b></li>` : ''}
+      ${sv.pct ? `<li><span>Meta de ahorro · ${sv.pct}%</span><b>${sv.base <= 0 ? 'Sin ingresos' : sv.saved >= sv.target-.005 ? 'Cumplida' : 'Faltan ' + fmt(sv.target-sv.saved)}</b></li>` : ''}
     </ul>`;
   dialog.dataset.month = pm;dialog.dataset.cycle=String(cy);dialog.querySelector('[data-cl=an]').textContent=cy?'Ver presupuesto':'Ver análisis';
   dialog.showModal();

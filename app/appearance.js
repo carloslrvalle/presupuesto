@@ -232,7 +232,6 @@ function applyThemeVars(){
     r.setProperty('--'+role+'-figure-soft',tint);
     if(role==='expense')r.setProperty('--on-expense',themeForeground('#ffffff',ink));
   }
-  r.setProperty('--warn-ink', dark ? '#fbbf24' : '#854d0e');
 }
 
 function applyAccent(){
@@ -383,7 +382,7 @@ dpField($('#fDate'));
 dpField($('#gDeadline'), {clearable:true, placeholder:'Sin fecha límite'});
 dpField($('#wdDate'));
 $('#monthLabel').onclick = () => dpOpen($('#monthLabel'), {
-  mode:'month', value:currentMonth, align:'center', cycle:cycleView(),
+  mode:'month', value:currentMonth, align:'center', cycle:displayedCycle(),
   editPeriod:mobileLayout.matches && ['dashboard','budget'].includes(activeTab()),
   onPick:goMonth
 });

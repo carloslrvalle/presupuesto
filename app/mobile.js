@@ -414,7 +414,7 @@ function selectMobileHomeWeek(index){
   if (!week) return;
   markMobileChartWeek(mobileHomeChart, index);
   const readout = mobileHomeChart.querySelector('.mobile-home-readout');
-  readout.querySelector('span').textContent = week.cumulative ? `Al ${weekDate(week.end)}` : weekRange(week);
+  readout.querySelector('span').textContent = week.label ? (week.cumulative?'Hasta ':'')+week.label : week.cumulative ? `Al ${weekDate(week.end)}` : weekRange(week);
   readout.querySelector('strong').innerHTML = week.values.length > 1
     ? `<span class="pos">+ ${fmt(week.values[1])}</span><span>− ${fmt(week.values[0])}</span>`
     : fmt(week.values[0]);
@@ -422,17 +422,34 @@ function selectMobileHomeWeek(index){
 function revealMobileHomeChart(){
   motionAnimate(mobileHomeChart.querySelector('svg'), [{opacity:.65,clipPath:'inset(0 50% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
 }
-function renderMobileHomeChart(txs){
+function homeChartPeriods(scope,txs){
+  if(scope==='month'||scope==='cycle')return mobilePeriodWeeks(scope==='cycle');
+  const years=[...new Set(txs.map(t=>t.date.slice(0,4)))].sort(), today=todayISO();
+  if(scope==='all'&&years.length>1)return years.map(year=>({start:year+'-01-01',end:year+'-12-31',label:year}));
+  const year=scope==='year'?currentMonth.slice(0,4):years[0];
+  if(!year)return [];
+  return Array.from({length:12},(_,i)=>{
+    const m=year+'-'+String(i+1).padStart(2,'0');
+    return {start:m+'-01',end:dateFor(m,31),label:monthShort(m)};
+  }).filter(period=>period.start<=today);
+}
+function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=false){
   if (!homeSegIndicator.style.width) requestAnimationFrame(() => moveHomeSegIndicator(false));
   const kind = mobileHomeMetrics.dataset.homeKind;
   const kinds = kind === 'both' ? ['expense','income'] : [kind];
   // Gastos excluye ahorro y aportes; en Ambos, gasto e ingreso comparten escala.
   const byKind = kinds.map(k => txs.filter(t => t.type === k && (k === 'income' || !isSavingTx(t))));
-  const cycle = cycleView();
-  const series = mobilePeriodWeeks(cycle).map(week => ({...week, values: byKind.map(list => weekTotal(list, week))}));
+  countUp($('#kExpense'),spendSum(txs));
+  countUp($('#kIncome'),sum(txs.filter(t=>t.type==='income')));
+  const longRange=scope==='all'||scope==='year';
+  const series = homeChartPeriods(scope,txs).map(week => ({...week, values: byKind.map(list => weekTotal(list, week))}));
   // Ambos compara acumulados por día (como un saldo que crece): ingreso y gasto se cruzan si el mes se pasa.
   let days = [], daily = [];
-  if (kind === 'both' && series.length){
+  if (kind === 'both' && longRange){
+    const accumulated=kinds.map(()=>0);
+    days=series.map(p=>p.end);
+    daily=series.map(p=>{p.cumulative=true;p.values=p.values.map((v,i)=>accumulated[i]+=v);return p.values;});
+  } else if (kind === 'both' && series.length){
     const totals = byKind.map(list => {
       const byDay = new Map();
       for (const tx of list) byDay.set(tx.date, (byDay.get(tx.date) || 0) + Number(tx.amount || 0));
@@ -444,7 +461,7 @@ function renderMobileHomeChart(txs){
     for (const week of series){ week.values = daily[days.indexOf(week.end)]; week.cumulative = true; }
   }
   const width = 360, height = parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 144, band = 10;
-  const key = JSON.stringify([kind, height, cycle, series, daily]);
+  const key = JSON.stringify([kind, height, scope, filtered, series, daily]);
   if (mobileHomeSeriesKey === key) return;
   mobileHomeSeriesKey = key;
   mobileHomeWeeks = series;
@@ -455,7 +472,8 @@ function renderMobileHomeChart(txs){
   if (oldPlot) oldPlot._motion = null;
   const max = Math.max(0, ...series.flatMap(week => week.values));
   const noun = kind === 'both' ? 'movimientos' : kind === 'income' ? 'ingresos' : 'gastos';
-  for (const el of mobileHomeMetrics.querySelectorAll('.home-scope')) el.textContent = cycle ? 'Del ciclo' : 'Del mes';
+  const scopeLabel={cycle:'Del ciclo',month:'Del mes',year:'Del año',all:'Del historial'}[scope];
+  for (const el of mobileHomeMetrics.querySelectorAll('.home-scope')) el.textContent = scopeLabel+(filtered?' · Filtrado':'');
   if (kind === 'both'){
     const [periodSpend,periodIncome] = daily.at(-1) || [0,0];
     mobileHomeMetrics.querySelector('.home-ratio').textContent = periodIncome > 0 ? `${pctTxt(periodSpend / periodIncome * 100)} de tus ingresos` : 'Sin ingresos en el período';
@@ -473,13 +491,13 @@ function renderMobileHomeChart(txs){
       x: (i + .5) * width / series.length,
       y: height - 12 - (height - 18 - band) * values[s] / max
     }))}));
-    const label = kind === 'both' ? 'Ingresos y gastos acumulados' : `${kind === 'income' ? 'Ingresos' : 'Gastos'} por semana`;
-    const weekLabel = week => kind === 'both' ? `al ${weekDate(week.end)}, ingresos ${fmt(week.values[1])}, gastos ${fmt(week.values[0])}` : fmt(week.values[0]);
+    const label = kind === 'both' ? 'Ingresos y gastos acumulados' : `${kind === 'income' ? 'Ingresos' : 'Gastos'} por ${longRange?(series[0]?.label?.length===4?'año':'mes'):'semana'}`;
+    const weekLabel = week => kind === 'both' ? `hasta ${week.label||weekDate(week.end)}, ingresos ${fmt(week.values[1])}, gastos ${fmt(week.values[0])}` : fmt(week.values[0]);
     const plot = kind === 'both' ? mobileCumulativeSvg(width, height, kinds, days, daily, series, max, label, band) : mobileTrendSvg(width, height, lines, label);
     mobileHomeChart.innerHTML = `<div class="mobile-home-plot">
       ${plot}
       <div class="mobile-home-weeks" role="group" aria-label="${label}" style="--week-count:${series.length}">
-        ${series.map((week,i) => `<button type="button" data-home-week="${i}" aria-label="${weekRange(week)}: ${weekLabel(week)}"></button>`).join('')}
+        ${series.map((week,i) => `<button type="button" data-home-week="${i}" aria-label="${week.label||weekRange(week)}: ${weekLabel(week)}"></button>`).join('')}
       </div>
     </div><div class="mobile-home-readout" role="status"><span></span><strong></strong></div>`;
     mobileHomePlots.set(kind, {key, nodes:[...mobileHomeChart.children]});
@@ -548,7 +566,7 @@ mobileBudgetView.innerHTML = `<div id="mobileBudgetGauge"><div class="mobile-bud
  <span id="mobileBudgetLabel" class="mbs-label"></span>
  <strong id="mobileBudgetTotal" class="mbs-amount"></strong>
  <p id="mobileBudgetHint" class="mbs-label" hidden></p>
- </div></div><div id="mobileBudgetChart" hidden></div>
+ </div><div id="mobileBudgetMeter"></div></div><div id="mobileBudgetChart" hidden></div>
  <h2 id="mobileBudgetTitle" class="section-title">Presupuestos</h2>
  <div class="mobile-list-tools mobile-budget-tools" role="group" aria-label="Opciones de presupuestos">
   <span class="mobile-tool-ind" aria-hidden="true"></span>
@@ -586,14 +604,13 @@ function updateBudgetToolIndicator(){
 }
 new ResizeObserver(updateBudgetToolIndicator).observe(budgetToolIndicator.parentElement);
 
-const budgetSearchText = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
 function updateMobileBudgetList(){
-  const query = budgetSearchText(mobileBudgetSearch.value.trim());
+  const query = searchText(mobileBudgetSearch.value.trim());
   const mobileBudgetFilter = mobileBudgetState.value;
-  const rows = [...$('#mobileBudgetCategories').querySelectorAll('[data-mobile-budget-edit]')];
+  const rows = [...$('#mobileBudgetCategories').querySelectorAll('[data-budget-state]')];
   for (const row of rows) {
     const name = row.querySelector('.mobile-budget-tile-copy>b').textContent;
-    row.hidden = !budgetSearchText(name).includes(query) || (mobileBudgetFilter !== 'all' && row.dataset.budgetState !== mobileBudgetFilter);
+    row.hidden = !searchText(name).includes(query) || (mobileBudgetFilter !== 'all' && row.dataset.budgetState !== mobileBudgetFilter);
   }
   const empty = $('#mobileBudgetEmpty');
   empty.hidden = rows.some(row => !row.hidden);
@@ -671,11 +688,7 @@ function renderMobileBudget(){
   const cycle = cycleView();
   const actuals = planTx(m);
   const startMonth = cycle ? cyclePeriod(m).start.slice(0,7) : m;
-  const rows = catsOf('expense').map(c => {
-    const saving = isSavingCat(c.id);
-    const real = sum(actuals.filter(t => t.catId === c.id && (saving || !isSavingTx(t))));
-    return {c, saving, budget:planBudget(m,c.id), real};
-  }).filter(({c,real}) => !isArch(c,startMonth) || real);
+  const rows = budgetRows(m,'expense');
   const spendRows = rows.filter(row => !row.saving);
   const budget = spendRows.reduce((total,row) => total+row.budget,0), real = spendRows.reduce((total,row) => total+row.real,0);
   const left = budget - real;
@@ -686,16 +699,20 @@ function renderMobileBudget(){
   };
   hint.hidden = planned;
   if (!planned) hint.textContent = (real ? 'Gastado sin plan. ' : '') + 'Toca una categoría para asignar un monto.';
-  const spendIds = new Set(spendRows.map(({c}) => c.id));
-  renderMobileBudgetChart(actuals.filter(t => spendIds.has(t.catId) && !isSavingTx(t)), budget, cycle);
+  renderMobileBudgetChart(actuals.filter(t => t.type==='expense' && !isSavingTx(t)), budget, cycle);
+  const meter = $('#mobileBudgetMeter'), meterFill = visiblePlanFill(meter);
+  meter.innerHTML = planned ? budgetMeter(budget, real) + `<div class="dashboard-plan-key"><span>Usado <b class="${left < -.005 ? 'neg' : ''}">${pctTxt(real / budget * 100)}</b></span><span>Plan <b>${fmt(budget)}</b></span></div>` : '';
+  revealPlanMeter(meter, meterFill);
   renderMobileBudgetSummary();
   $('#mobileBudgetCategories').innerHTML = rows.map(({c,saving,budget,real}) => {
     const left = budget-real, pct = budget>0?real/budget*100:0;
     const over = !saving && budget>0 && left<-.005;
-    const caption = !budget ? (real?'Gastado sin presupuesto':'Toca para asignar') : saving ? (left>0?'Por ahorrar':'Ahorro adicional') : left<-.005?'Exceso':left<=.005?'Completo':'Por gastar';
+    const editable = Boolean(c.id) && !isArch(c,startMonth), tag=editable?'button':'div';
+    const action = editable ? `type="button" data-mobile-budget-edit="${esc(c.id)}" aria-description="Editar presupuesto"` : '';
+    const caption = !budget ? (real?(saving?'Ahorro registrado':'Gastado sin presupuesto'):editable?'Toca para asignar':'Sin plan') : saving ? (left>0?'Por ahorrar':'Ahorro adicional') : left<-.005?'Exceso':left<=.005?'Completo':'Por gastar';
     const state = over ? ' over' : !saving && pct>=85 && left>.005 ? ' warn' : '';
     // Fila compacta: icono, nombre y plan a la izquierda; lo que queda y su estado a la derecha; barra al pie.
-    return `<button type="button" class="mobile-budget-tile${over?' over':''}" data-mobile-budget-edit="${esc(c.id)}" data-budget-state="${over?'over':budget?'planned':'unplanned'}" aria-description="Editar presupuesto"><span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="mobile-budget-tile-copy"><b>${esc(c.name)}</b><span class="mobile-budget-tile-meta">${budget?`Plan ${fmt(budget)} · ${pctTxt(pct)} ${saving?'ahorrado':'usado'}`:'Sin presupuesto'}</span></span><span class="mobile-budget-tile-amount"><strong>${budget?fmt(Math.abs(left)):real?fmt(real):'Sin definir'}</strong>${caption==='Por gastar'?'':`<span class="mobile-budget-tile-caption">${caption}</span>`}</span><span class="mobile-budget-tile-track${state}" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,pct))}%"></i></span></button>`;
+    return `<${tag} ${action} class="mobile-budget-tile${over?' over':''}" data-budget-state="${over?'over':budget?'planned':'unplanned'}"><span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="mobile-budget-tile-copy"><b>${esc(c.name)}</b><span class="mobile-budget-tile-meta">${budget?`Plan ${fmt(budget)} · ${pctTxt(pct)} ${saving?'ahorrado':'usado'}`:'Sin presupuesto'}</span></span><span class="mobile-budget-tile-amount"><strong>${budget?fmt(Math.abs(left)):real?fmt(real):'Sin definir'}</strong>${caption==='Por gastar'?'':`<span class="mobile-budget-tile-caption">${caption}</span>`}</span><span class="mobile-budget-tile-track${state}" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,pct))}%"></i></span></${tag}>`;
   }).join('');
   updateMobileBudgetList();
 }
@@ -709,7 +726,7 @@ function resetMobileBudgetWeek(){
 
 function renderMobileBudgetChart(txs, budget, cycle){
   let total = 0;
-  const weeks = budget > 0 ? mobilePeriodWeeks(cycle).map(week => ({...week,total:total += weekTotal(txs, week)})) : [];
+  const weeks = budget > 0 || txs.length ? mobilePeriodWeeks(cycle).map(week => ({...week,total:total += weekTotal(txs, week)})) : [];
   const period = JSON.stringify([activeProfile,currentMonth,cycle ? cycleDay() : null]);
   const key = JSON.stringify([period,budget,weeks]);
   if (key === mobileBudgetChartKey) return;
@@ -727,16 +744,16 @@ function renderMobileBudgetChart(txs, budget, cycle){
   const barHeight = value => Math.max(0,value) / max * 84;
   mobileBudgetChart.innerHTML = `<p id="mobileBudgetChartLabel" class="mobile-budget-chart-label">Gasto acumulado por semana</p>
     <div class="mobile-budget-bars" style="--budget-plan-offset:${(100-barHeight(budget))/100}">
-      <div class="mobile-home-weeks" role="group" aria-labelledby="mobileBudgetChartLabel" aria-description="Plan: ${fmt(budget)}" style="--week-count:${weeks.length}">
+      <div class="mobile-home-weeks" role="group" aria-labelledby="mobileBudgetChartLabel" aria-description="${budget?'Plan: '+fmt(budget):'Sin presupuesto asignado'}" style="--week-count:${weeks.length}">
         ${weeks.map((week,i) => {
           const end = weekDate(week.end);
-          return `<button type="button" data-budget-week="${i}" data-budget-end="${end}" data-budget-total="${week.total}" aria-label="Gasto acumulado al ${end}" aria-controls="mobileBudgetGauge" style="--budget-bar-height:${barHeight(week.total)}%">
+          return `<button type="button" data-budget-week="${i}" data-budget-end="${end}" data-budget-total="${week.total}" aria-label="Gasto acumulado al ${end}" aria-controls="mobileBudgetGauge"${budget > 0 && week.total > budget + .005 ? ' data-over' : ''} style="--budget-bar-height:${barHeight(week.total)}%">
           <span class="mobile-budget-bar-plot" aria-hidden="true"><span></span></span>
           <span class="mobile-budget-bar-date" aria-hidden="true">${end.replace('/','/<wbr>')}</span>
         </button>`;
         }).join('')}
       </div>
-      <div class="mobile-budget-plan-marker" aria-hidden="true"><span>Plan</span></div>
+      ${budget?'<div class="mobile-budget-plan-marker" aria-hidden="true"><span>Plan</span></div>':''}
     </div>`;
   markMobileChartWeek(mobileBudgetChart, selected);
   if (focusedWeek !== undefined){
@@ -988,7 +1005,6 @@ function syncMobileHomeKind(){
   // Sin esperar un fotograma: así ninguna cifra conserva el tamaño del modo anterior.
   fitMetricValues();
   spinMobileHomeValues();
-  renderMobileHomeChart(planTx(currentMonth));
   return true;
 }
 let pendingMovementReveal = null;

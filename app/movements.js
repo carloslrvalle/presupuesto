@@ -1,33 +1,40 @@
 // Presupuesto: movements.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Movimientos ---------- */
+const missingCategoryFilter = '@none';
 function fillCatFilter(){
   const sel = $('#fltCat'), v = sel.value;
   sel.innerHTML = '<option value="">Todas las categorías</option>' +
     ['income','expense'].map(t => `<optgroup label="${t==='income'?'Ingresos':'Gastos'}">` + catsOf(t).filter(c => !c.archived || state.transactions.some(x => x.catId === c.id)).map(c => `<option value="${esc(c.id)}" data-icon="${esc(c.icon)}" data-color="${esc(c.color)}">${esc(iconText(c))}</option>`).join('') + '</optgroup>').join('');
+  if (state.transactions.some(t=>!categoryOfTx(t).id)) sel.add(new Option('Sin categoría',missingCategoryFilter));
   sel.value = v; if (sel.selectedIndex < 0) sel.value = '';
 }
 function fillMethodFilter(){
   const sel = $('#fltMethod'), v = sel.value;
   const ms = [...new Set([...(state.settings.methods || []), ...state.transactions.map(t => t.method).filter(Boolean)])];
   sel.innerHTML = '<option value="">Todos los métodos</option>' + ms.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
+  if (state.transactions.some(t=>!t.method)){
+    let key='@none';
+    while(ms.includes(key)) key+='@';
+    const opt=new Option('Sin especificar',key);opt.dataset.emptyMethod='';sel.add(opt);
+  }
   sel.value = v; if (sel.selectedIndex < 0) sel.value = '';
 }
 function movementHistoryRow(t,mobile){
-   const c=getCat(t.catId),isI=t.type==='income',isS=isSavingTx(t),planned=isPlanned(t);
+   const c=categoryOfTx(t),note=txNote(t,c),isI=t.type==='income',isS=isSavingTx(t),planned=isPlanned(t);
    if (!mobile) {
-     const title = esc(t.desc || c.name), kind = isI ? 'Ingreso' : isS ? 'Ahorro' : 'Gasto';
+     const title = esc(note || c.name), kind = isI ? 'Ingreso' : isS ? 'Ahorro' : 'Gasto';
      const pressed = selMode ? selSet.has(t.id) : inspectedMovement === t.id;
      return `<li class="history-row ledger-row${selMode && pressed ? ' picked' : ''}" data-row="${esc(t.id)}">
        <button type="button" class="history-edit ledger-entry" data-inspect="${esc(t.id)}" aria-pressed="${pressed}"${selMode ? '' : ' aria-controls="movementInsight"'} aria-description="${selMode ? 'Seleccionar' : 'Consultar'} movimiento">
          <span class="ledger-symbol" aria-hidden="true">${iconHTML(c.icon,c.color)}</span>
-         <span class="ledger-concept"><b>${title}</b><small>${esc(t.desc ? c.name : kind)}</small></span>
+         <span class="ledger-concept"><b>${title}</b><small>${esc(note ? c.name : kind)}</small></span>
          <span class="ledger-method">${esc(t.method || 'Sin registrar')}</span>
          <b class="ledger-amount ${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b>
        </button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${title}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
    }
    const action = `${selMode?'Seleccionar':'Editar'} ${isI?'ingreso':isS?'ahorro':'gasto'}`;
-   const meta = `<span class="history-secondary"><span class="history-row-meta">${t.desc?`${esc(c.name)} · `:''}<time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></span></span>`;
-   return `<li class="history-row${planned?' planned':''}${selSet.has(t.id)?' picked':''}" data-row="${esc(t.id)}"><button type="button" class="history-edit" data-edit="${esc(t.id)}" aria-description="${action}"${selMode?` aria-pressed="${selSet.has(t.id)}"`:''}><span class="history-icon" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="history-copy"><span class="history-primary"><span class="history-mobile-title">${esc(t.desc||c.name)}</span></span>${meta}</span><b class="history-amount ${isI?'pos':isS?'sv':'xp'}"${isS?' title="Separado como ahorro: no cuenta como gasto"':''}>${isI?'+':isS?'↗':'−'} ${fmt(t.amount)}${mobile&&planned?'<span class="plan-pill">Programado</span>':''}</b></button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${esc(t.desc||c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
+   const meta = `<span class="history-secondary"><span class="history-row-meta">${note?`${esc(c.name)} · `:''}<time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></span></span>`;
+   return `<li class="history-row${planned?' planned':''}${selSet.has(t.id)?' picked':''}" data-row="${esc(t.id)}"><button type="button" class="history-edit" data-edit="${esc(t.id)}" aria-description="${action}"${selMode?` aria-pressed="${selSet.has(t.id)}"`:''}><span class="history-icon" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="history-copy"><span class="history-primary"><span class="history-mobile-title">${esc(note||c.name)}</span></span>${meta}</span><b class="history-amount ${isI?'pos':isS?'sv':'xp'}"${isS?' title="Separado como ahorro: no cuenta como gasto"':''}>${isI?'+':isS?'↗':'−'} ${fmt(t.amount)}${mobile&&planned?'<span class="plan-pill">Programado</span>':''}</b></button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${esc(note||c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
 }
 function movementHistory(list,dayLbl,filtered){
  if(!list.length)return filtered?emptyBox('search','Ningún movimiento coincide con tu búsqueda o filtros.'):emptyBox('receipt','Aún no hay movimientos en este período.','tx','Nuevo movimiento');
@@ -80,6 +87,9 @@ function setMovementFiltersOpen(open){
 }
 
 function defaultMovementScope(){return mobileLayout.matches && cycleView('dashboard') ? 'cycle' : 'month';}
+function displayedCycle(){
+  return movementsVisible() ? movView==='list' && $('#fltScope').value==='cycle' : cycleView();
+}
 function movementsVisible(){return activeTab() === (mobileLayout.matches ? 'dashboard' : 'movs');}
 const MOV_PAGE_SIZE = 40;
 const movMore = $('#movMore');
@@ -89,32 +99,42 @@ function renderMovs(refreshFilters = true){
   cancelAnimationFrame(movSearchFrame);
   movSearchFrame = 0;
   if (refreshFilters){ fillCatFilter(); fillMethodFilter(); }
-  const ft = $('#fltType').value, fc = $('#fltCat').value, fm = $('#fltMethod').value, scope = $('#fltScope').value, q = $('#fltText').value.trim().toLowerCase();
+  const ft = $('#fltType').value, fc = $('#fltCat').value, fm = $('#fltMethod').value, scope = $('#fltScope').value, q = searchText($('#fltText').value.trim());
+  const emptyMethod=$('#fltMethod').selectedOptions[0]?.hasAttribute('data-empty-method');
   const changedSeries = mobileLayout.matches && syncMobileHomeKind();
   const extraCount = Number(!!fc) + Number(!!fm) + Number(!!ft && !mobileLayout.matches) + Number(scope !== defaultMovementScope());
   $('#movFilterToggle').textContent = extraCount ? `Filtros (${extraCount})` : 'Filtros';
   $('#movFilterClear').hidden = !$('#fltText').value && !extraCount;
   const y = currentMonth.slice(0, 4);
   const base = scope === 'cycle' ? cycleTx(currentMonth,true) : scope === 'all' ? state.transactions : scope === 'year' ? state.transactions.filter(t => t.date.slice(0, 4) === y) : txOfMonthAll(currentMonth);
-  const match = t => !q || [t.desc || '', getCat(t.catId).name, t.method || '', String(t.amount)]
-    .some(text => text.toLowerCase().includes(q)) || fmt(t.amount).toLowerCase().includes(q);
-  // En móvil «Gastos» muestra solo gastos: ahorro y aportes no son gasto (van en Ambos).
-  const onlySpend = ft === 'expense' && mobileLayout.matches;
-  const list = base.filter(t => (!ft || t.type === ft) && !(onlySpend && isSavingTx(t)) && (!fc || t.catId === fc) && (!fm || t.method === fm) && match(t))
+  const match = t => !q || [t.desc || '', categoryOfTx(t).name, t.method || '', String(t.amount)]
+    .some(text => searchText(text).includes(q)) || fmt(t.amount).toLowerCase().includes(q);
+  const list = base.filter(t => (!ft || (t.type===ft && !(ft==='expense' && isSavingTx(t)))) &&
+    (!fc || (categoryOfTx(t).id || missingCategoryFilter)===fc) && (!fm || (emptyMethod ? !t.method : t.method===fm)) && match(t))
     .sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0));
   const query = JSON.stringify([activeProfile,currentMonth,scope,ft,fc,fm,q]);
   if (query !== movQuery){inspectedMovement = null;movPage = 0;movMobileLimit = MOV_PAGE_SIZE;}
   movQuery = query;
   movMatches = list;
+  if (selMode && selSet.size){
+    const visible=new Set(list.map(t=>t.id));
+    for(const id of selSet)if(!visible.has(id))selSet.delete(id);
+    renderSelUI();
+  }
   movFiltered = Boolean(q || extraCount);
   const pl = list.filter(isPlanned);
   const real = list.filter(t => !isPlanned(t)); // los programados se cuentan aparte, igual que en el Resumen
   const inc = sum(real.filter(t => t.type === 'income')), exp = spendSum(real), saved = saveSum(real);
-  $('#movSummary').innerHTML='<span class="mov-count">'+plural(list.length,'movimiento')+' '+(scope==='all'?'en total':'en '+(scope==='year'?y:scope==='cycle'?cycleLabel(currentMonth):monthLong(currentMonth)))+'</span><span class="mov-total"><span>Ingresos</span><b class="pos">'+fmt(inc)+'</b></span><span class="mov-total"><span>Gastos</span><b class="xp">'+fmt(exp)+'</b></span>'+(saved?'<span class="mov-total"><span>Ahorro</span><b class="sv">'+fmt(saved)+'</b></span>':'')+(pl.length?'<span class="mov-planned-total">'+plural(pl.length,'programado')+' · '+fmt(sum(pl))+'</span>':'');
+  $('#movSummary').innerHTML='<span class="mov-count">'+plural(list.length,'movimiento')+' '+(scope==='all'?'en total':'en '+(scope==='year'?y:scope==='cycle'?cycleLabel(currentMonth):monthLong(currentMonth).toLocaleLowerCase('es')))+'</span>'+(ft!=='expense'?'<span class="mov-total"><span>Ingresos</span><b class="pos">'+fmt(inc)+'</b></span>':'')+(ft!=='income'?'<span class="mov-total"><span>Gastos</span><b class="xp">'+fmt(exp)+'</b></span>':'')+(saved?'<span class="mov-total"><span>Ahorro</span><b class="sv">'+fmt(saved)+'</b></span>':'')+(pl.length?'<span class="mov-planned-total">'+plural(pl.length,'programado')+' · '+fmt(sum(pl))+'</span>':'');
 
   renderMovementPage(movPage);
   planningHeader();
-  if (mobileLayout.matches) renderMobileMovements(scope, extraCount, changedSeries);
+  if (mobileLayout.matches){
+    const filtered=Boolean(q||fc||fm);
+    const scoped=filtered||scope!==defaultMovementScope();
+    renderMobileHomeChart(scoped?real:planTx(currentMonth),scope,filtered);
+    renderMobileMovements(scope, extraCount, changedSeries);
+  }
 }
 
 function renderMovementPage(index){
@@ -151,7 +171,7 @@ function renderMovementPage(index){
   };
   body.innerHTML = movementHistory(list,dayLbl,movFiltered);
 }
-function movementTimeline(items, kind, selectedDate) {
+function movementTimeline(items, kind, selectedDate, name = kind) {
   if (!items.length) return '';
   const scope = $('#fltScope').value, daily = scope === 'month' || scope === 'cycle';
   const years = [...new Set(items.map(t=>t.date.slice(0,4)))].sort();
@@ -175,7 +195,7 @@ function movementTimeline(items, kind, selectedDate) {
   const index = selectedDate ? entries.findIndex(([key])=>key===keyOf(selectedDate)) : entries.findLastIndex(([,v])=>v>0);
   const current = Math.max(0,index);
   const label = key => daily ? `${Number(key.slice(8))} ${monthAbbr(key)}` : yearly ? key : monthShort(key);
-  const title = `${kind} por ${daily ? 'día' : yearly ? 'año' : 'mes'}`;
+  const title = `${name} por ${daily ? 'día' : yearly ? 'año' : 'mes'}`;
   const readout = ([key,value])=>`${label(key)} · ${fmt(value)}`;
   const bars = entries.map(([key,value],i)=>`<i data-timeline-value="${esc(readout([key,value]))}"${i===current?' class="current"':''} style="--bar-level:${value/max}"></i>`).join('');
   return `<div class="movement-timeline" data-kind="${kind}">
@@ -212,16 +232,16 @@ function renderMovementInsight() {
   const active = movMatches.find(t=>t.id === inspectedMovement);
   const real = movMatches.filter(t=>!isPlanned(t));
   if (active) {
-    const c = getCat(active.catId), planned = isPlanned(active);
-    const peers = movMatches.filter(t=>t.catId===active.catId && t.type===active.type && isPlanned(t)===planned && isSavingTx(t)===isSavingTx(active));
+    const c = categoryOfTx(active), planned = isPlanned(active);
+    const peers = movMatches.filter(t=>categoryOfTx(t).id===c.id && t.type===active.type && isPlanned(t)===planned && isSavingTx(t)===isSavingTx(active));
     const total = sum(peers), percent = total ? Math.min(100,active.amount / total * 100) : 0;
     const kind = active.type==='income' ? 'Ingreso' : isSavingTx(active) ? 'Ahorro' : 'Gasto';
     panel.innerHTML = `<header class="insight-head"><h2 class="section-title">Detalle del movimiento</h2><button type="button" class="iconbtn" data-insight-back aria-label="Volver al resumen" title="Volver al resumen">${ic('x')}</button></header>
-      <p class="insight-name">${esc(active.desc || c.name)}</p><strong class="report-number">${fmt(active.amount)}</strong>
+      <p class="insight-name">${esc(txNote(active,c) || c.name)}</p><strong class="report-number">${fmt(active.amount)}</strong>
       <dl class="insight-facts"><div><dt>Fecha</dt><dd>${esc(fmtDateLong(active.date))}</dd></div><div><dt>Categoría</dt><dd>${esc(c.name)}</dd></div><div><dt>Método</dt><dd>${esc(active.method || 'Sin registrar')}</dd></div><div><dt>Tipo</dt><dd>${kind}${planned ? ' · Programado' : ''}</dd></div></dl>
-      ${movementTimeline(peers,planned?'Programado':kind,active.date)}
+      ${movementTimeline(peers,'Categoría',active.date,c.name)}
       <div class="insight-share"><span>${planned ? 'Del total programado' : 'Del total registrado'} en ${esc(c.name)}</span><b>${pctTxt(percent)}</b></div>
-      <div class="insight-track" aria-hidden="true"><i style="width:${percent}%;background:${themeInk(c.color)}"></i></div>
+      <div class="insight-track" aria-hidden="true"><i style="width:${percent}%"></i></div>
       <p class="insight-caption">${fmt(active.amount)} de ${fmt(total)} en la selección actual</p>
       <button type="button" class="btn sm insight-edit" data-insight-edit>${ic('pencil')} Editar movimiento</button>`;
     return;
@@ -231,15 +251,13 @@ function renderMovementInsight() {
   const items = expenses.length ? expenses : incoming.length ? incoming : real.filter(isSavingTx);
   const kind = expenses.length ? 'Gastos' : incoming.length ? 'Ingresos' : items.length ? 'Ahorro' : 'Gastos';
   const total = sum(items), amounts = new Map();
-  for (const t of items) amounts.set(t.catId,(amounts.get(t.catId)||0)+Number(t.amount||0));
+  for (const t of items){const id=categoryOfTx(t).id || missingCategoryFilter;amounts.set(id,(amounts.get(id)||0)+Number(t.amount||0));}
   const groups = [...amounts].sort((a,b)=>b[1]-a[1]).map(([id,value])=>({id,c:getCat(id),value}));
-  const key = ({id,c,value}) => `<button type="button" class="insight-category" data-insight-cat="${esc(id)}"${!c.id || $('#fltCat').value===id ? ' disabled' : ''} aria-label="Filtrar ${esc(c.name)}, ${fmt(value)}">
-      <i style="background:${themeInk(c.color)}"></i><span>${esc(c.name)}</span><b>${fmt(value)}</b></button>`;
+  const key = ({id,c,value}) => `<button type="button" class="insight-category" data-insight-cat="${esc(id)}"${$('#fltCat').value===id ? ' disabled' : ''} aria-label="Filtrar ${esc(c.name)}, ${fmt(value)}">
+      <span>${esc(c.name)}</span><b>${fmt(value)}</b></button>`;
   const rest = groups.slice(4);
   const empty = movMatches.length && !real.length ? 'Los movimientos programados se sumarán en su fecha.' : 'Aún no hay importes registrados con estos filtros.';
   panel.innerHTML = `<header class="insight-head"><h2 class="section-title">${kind} por categoría</h2></header>
-    <strong class="report-number">${fmt(total)}</strong>
-    <p class="insight-caption">${plural(items.length,'movimiento')} ${items.length===1?'registrado':'registrados'}</p>
     ${total ? `${movementTimeline(items,kind==='Gastos'?'Gasto':kind==='Ingresos'?'Ingreso':'Ahorro')}
     <div class="insight-categories">${groups.slice(0,4).map(key).join('')}${rest.length ? `<details><summary>Otras ${rest.length} ${rest.length===1?'categoría':'categorías'}<b>${fmt(rest.reduce((n,g)=>n+g.value,0))}</b>${ic('chevron-down')}</summary><div>${rest.map(key).join('')}</div></details>` : ''}</div>` : `<p class="insight-empty">${empty}</p>`}`;
 }
@@ -401,8 +419,7 @@ function openCatDetail(id){
   const m = currentMonth, isI = c.type === 'income', ms = Array.from({length:6}, (_, i) => shiftMonth(m, i - 5));
   const vals = ms.map(mm => planReal(mm, id)), max = Math.max(1, ...vals), b = planBudget(m, id), withData = vals.filter(Boolean);
   const avg = withData.length ? withData.reduce((a, v) => a + v, 0) / withData.length : 0, cur = vals[5];
-  const txs = planTxAll(m).filter(t => t.catId === id).sort((a, z) => z.date.localeCompare(a.date));
-  const col = themeInk(dc(c.color));
+  const txs = planTxAll(m).filter(t => belongsToBudgetCategory(t,c)).sort((a, z) => z.date.localeCompare(a.date));
   $('#cdTitle').innerHTML = `<div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div><div><h3 id="catDetailTitle" style="margin:0">${esc(c.name)}</h3><div class="small muted">${planLabel(m)}</div></div>`;
   $('#cdBody').innerHTML = `
     <div class="cd-stats">
@@ -410,7 +427,7 @@ function openCatDetail(id){
       <div><span>${isI ? 'Esperado' : 'Presupuesto'}</span><b>${b ? fmt(b) : '—'}</b></div>
       <div><span>Promedio por período</span><b>${fmt(avg)}</b></div>
     </div>
-    <p class="small muted cd-chart-caption">Últimos seis períodos · importes en soles</p><div class="cd-chart">${ms.map((mm, i) => `<div class="cd-col${i === 5 ? ' cur' : ''}" title="${monthShort(mm)}: ${fmt(vals[i])}"><div class="cd-bar"><span class="cd-v">${vals[i] ? calendarAmount(vals[i]) : ''}</span><i style="height:${Math.max(vals[i] ? 6 : 2, vals[i] / max * 100)}%;background:${col}"></i></div><span class="cd-m">${MONTHS_ES[Number(mm.slice(5, 7)) - 1]}</span></div>`).join('')}
+    <p class="small muted cd-chart-caption">Últimos seis períodos · importes en soles</p><div class="cd-chart">${ms.map((mm, i) => `<div class="cd-col${i === 5 ? ' cur' : ''}" title="${monthShort(mm)}: ${fmt(vals[i])}"><div class="cd-bar"><span class="cd-v">${vals[i] ? calendarAmount(vals[i]) : ''}</span><i style="height:${Math.max(vals[i] ? 6 : 2, vals[i] / max * 100)}%"></i></div><span class="cd-m">${MONTHS_ES[Number(mm.slice(5, 7)) - 1]}</span></div>`).join('')}
 </div>
     <details class="cd-exact"><summary>Ver importes exactos</summary><dl>${ms.map((mm,i)=>`<div><dt>${cycleView()?cycleLabel(mm):monthLong(mm)}</dt><dd>${fmt(vals[i])}</dd></div>`).join('')}</dl></details>
     <div class="cd-list"><div class="cd-lh">${plural(txs.length, 'movimiento')} ${cycleView()?'en este ciclo':'en '+monthLong(m).split(' ')[0].toLowerCase()}</div>
@@ -425,7 +442,7 @@ $('#catDialog').addEventListener('click', e => {
   const d = $('#catDialog'), id = d.dataset.cat, c = state.categories.find(x => x.id === id);
   if (e.target === d) return d.close();
   const ed = e.target.closest('[data-cd-edit]'); if (ed){ d.close(); return openTx(ed.dataset.cdEdit); }
-  if (e.target.closest('[data-cd-all]')){ d.close(); return openMovs({type:c.type, cat:id,scope:d.dataset.cycleMonth?'cycle':'month',month:d.dataset.cycleMonth||null}); }
+  if (e.target.closest('[data-cd-all]')){ d.close(); return openMovs({type:isSavingCat(c.id)?'':c.type, cat:id,scope:d.dataset.cycleMonth?'cycle':'month',month:d.dataset.cycleMonth||null}); }
   if (e.target.closest('[data-cd-add]')){ d.close(); return openTx(null, {type:c.type, catId:id}); }
 });
 function openMovs({type = '', cat = '', scope = 'month', view = 'list',month=null} = {}){
@@ -452,7 +469,7 @@ function goFromCard(go){
 document.addEventListener('click', e => {
   const metric=e.target.closest('[data-metric-go]');if(metric)return goFromCard(metric.dataset.metricGo);
   const k = e.target.closest('.kpi.link[data-go]'); if (k) return goFromCard(k.dataset.go);
-  const r = e.target.closest('.prow.link[data-go-cat]'); if (r && r.dataset.goCat) return openCatDetail(r.dataset.goCat);
+  const r = e.target.closest('[data-go-cat]'); if (r && r.dataset.goCat) return openCatDetail(r.dataset.goCat);
   const t = e.target.closest('.prow.link[data-go-tx]'); if (t) return openTx(t.dataset.goTx);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.kpi.link')){ e.preventDefault(); goFromCard(e.target.dataset.go); } });
@@ -503,7 +520,7 @@ function calendarAmount(n){
 }
 function renderCalendar(){
   const m = currentMonth, [y, mo] = m.split('-').map(Number), dim = daysIn(m), first = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
-  if (mobileLayout.matches) mobileHistoryScope.textContent = monthLong(m);
+  if (mobileLayout.matches){mobileHistoryScope.textContent=monthLong(m);renderMobileHomeChart(txOfMonth(m),'month');}
   const tm = thisMonth(), today = m === tm ? new Date().getDate() : 0, byDay = {};
   txOfMonthAll(m).forEach(t => {
     const d = Number(t.date.slice(8, 10)), day = byDay[d] ||= {exp:0, inc:0, saving:0, plan:0};
@@ -542,7 +559,6 @@ function renderCalendar(){
   }
   if (col){ while (col < 7){ html += '<div class="cal-pad"></div>'; col++; } closeWeek(dim); }
   $('#calGrid').innerHTML = html;
-  $('#calSummaryMonth').textContent=monthLong(m);
   $('#calWeekTotals').innerHTML=weeks.map(w=>`<div><dt>${w.start===w.end?'Día '+w.start:'Días '+w.start+'–'+w.end}</dt><dd>${fmt(w.total)}</dd></div>`).join('');
   // Estadísticas del mes
   const top = Object.entries(byDay).sort((a, b) => b[1].exp - a[1].exp)[0];
@@ -569,17 +585,17 @@ function renderCalDay(){
         <h2 id="calDayTitle" class="section-title"><time datetime="${iso}">${label[0].toUpperCase() + label.slice(1)}</time></h2>
         ${list.length ? `<span class="small muted">${plural(list.length, 'movimiento')}</span>` : ''}
       </div>
-      ${list.length ? `<dl class="cal-day-totals">
-        <div><dt>Gastos</dt><dd class="xp">${fmt(exp)}</dd></div>
-        <div><dt>Ingresos</dt><dd class="pos">${inc ? '+' : ''}${fmt(inc)}</dd></div>
+      ${exp || inc || saved ? `<dl class="cal-day-totals">
+        ${exp ? `<div><dt>Gastos</dt><dd class="xp">${fmt(exp)}</dd></div>` : ''}
+        ${inc ? `<div><dt>Ingresos</dt><dd class="pos">+${fmt(inc)}</dd></div>` : ''}
         ${saved ? `<div><dt>Ahorro</dt><dd class="sv">${fmt(saved)}</dd></div>` : ''}
       </dl>` : ''}
       ${vsAvg ? `<div class="vs-avg ${vsAvg > 1.2 ? 'hi' : vsAvg < .8 ? 'lo' : ''}">${vsAvg >= 1 ? vsAvg.toFixed(1) + '× tu promedio diario' : Math.round(vsAvg * 100) + '% de tu promedio diario'}</div>` : ''}
     </header>
     <div class="cal-day-scroll" tabindex="0" role="region" aria-labelledby="calDayTitle">
-    ${list.map(t => { const c = getCat(t.catId), isI = t.type === 'income', isS = isSavingTx(t); return `<div class="prow cal-transaction">
+    ${list.map(t => { const c = categoryOfTx(t), note = txNote(t, c), meta = [note ? c.name : '', t.method].filter(Boolean).join(' · '), isI = t.type === 'income', isS = isSavingTx(t); return `<div class="prow cal-transaction">
       <div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div>
-      <div class="cal-copy"><div class="name" title="${esc(t.desc || c.name)}">${esc(t.desc || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}</div><div class="small muted" title="${esc(c.name+(t.method?' · '+t.method:''))}">${esc(c.name)}${t.method ? ' · ' + esc(t.method) : ''}</div></div>
+      <div class="cal-copy"><div class="name" title="${esc(note || c.name)}">${esc(note || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}</div>${meta ? `<div class="small muted" title="${esc(meta)}">${esc(meta)}</div>` : ''}</div>
       <div class="amt"><b class="${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b></div>
       <div class="row-actions"><button class="iconbtn" data-edit="${esc(t.id)}" title="Editar">${ic('pencil')}</button><button class="iconbtn" data-del="${esc(t.id)}" title="Eliminar">${ic('trash-2')}</button></div></div>`; }).join('')}
     ${!list.length ? emptyBox('calendar-days', 'Sin movimientos este día.', 'calendar-tx', 'Registrar movimiento', false, 'es-sm') : ''}</div>`;
@@ -759,7 +775,7 @@ function openTxCategoryEditor(){
  motionAnimate(box,[{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}]);
  $('#txCategoryName').focus();
 }
-function paintTxCategoryIcon(){const color=$('#txCategoryColor').value,button=$('#txCategoryIcon');button.innerHTML=ic('palette')+'<span>Personalizar</span>';button.style.setProperty('--category-color',color);}
+function paintTxCategoryIcon(){const button=$('#txCategoryIcon');button.innerHTML=ic('shapes')+'<span>Ícono</span>';}
 function createTxCategory(){
  const name=$('#txCategoryName').value.trim(),error=$('#txCategoryError');
  if(!name){error.textContent='Escribe un nombre para la categoría.';$('#txCategoryName').focus();return;}
@@ -947,7 +963,7 @@ function delTxUndo(id){
   renderAll();
   toast('Movimiento eliminado', {icon:'trash-2', action:'Deshacer', onAction: () => {
     if (activeProfile !== profile || !saveChange(restore)) return;
-    const month = cycleView() ? cycleMonthForDate(t.date) : t.date.slice(0,7);
+    const month = displayedCycle() ? cycleMonthForDate(t.date) : t.date.slice(0,7);
     if (month !== currentMonth){ currentMonth = month; monthInput.value = month; }
     renderAll(); flashRow(t.id); toast('Movimiento restaurado', {icon:'undo-2'});
   }});
@@ -1040,7 +1056,7 @@ $('#txForm').addEventListener('submit', e => {
     else state.transactions.push({id:savedId, created:Date.now(), ...data});
   }, txDialog)) return;
   txDialog.close();
-  const mov = cycleView()?cycleMonthForDate(data.date):data.date.slice(0,7);
+  const mov = displayedCycle()?cycleMonthForDate(data.date):data.date.slice(0,7);
   if (mov !== currentMonth){ currentMonth = mov; monthInput.value = mov; }
   renderAll(); toast(editingId ? 'Movimiento actualizado ✅' : 'Movimiento registrado ✅');
   requestAnimationFrame(() => highlightSaved(savedId));

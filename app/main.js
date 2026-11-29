@@ -15,7 +15,7 @@ function enhanceAccessibility(){
     d.querySelectorAll('[data-close]').forEach(b=>{if(!b.textContent.trim()&&!b.getAttribute('aria-label'))b.setAttribute('aria-label','Cerrar');});
   });
   document.querySelectorAll('.field>label:not([for])').forEach(label=>{const control=label.parentElement.querySelector('input:not([type=checkbox]),select,textarea');if(control?.id&&!label.querySelector('input'))label.htmlFor=control.id;});
-  const charts={chDonut:'Distribución de gastos por categoría. Los importes se detallan en la lista contigua.',chBars:'Ingresos y gastos de los últimos seis meses.',chYear:$('#analysisChartTitle').textContent+'.',chBoth:'Gastos de ambos usuarios durante los últimos seis meses.'};
+  const charts={chBars:'Ingresos y gastos. '+$('#dashboardEvolutionPeriod').textContent+'.',chYear:$('#analysisChartTitle').textContent+'.',chBoth:'Evolución de gastos de ambos usuarios.'};
   Object.entries(charts).forEach(([id,name])=>{const c=document.getElementById(id);if(c){
     const chart=typeof Chart!=='undefined'?Chart.getChart(c):null;
     const values=chart?(chart.data.labels||[]).map((label,i)=>String(label)+': '+chart.data.datasets.map(d=>(d.label?d.label+' ':'')+(d.data[i] == null ? 'sin datos' : d.unit==='pct'?analysisPercent(Number(d.data[i])):fmt(Number(d.data[i])||0))).join(', ')).join('; '):'';
@@ -103,7 +103,7 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{
  if(reduceMotion())document.getAnimations().forEach(a=>{try{if(a.effect.getTiming().iterations===Infinity)a.cancel();else a.finish();}catch(e){a.cancel();}});
  if(typeof Chart!=='undefined')Object.values(Chart.instances).forEach(chart=>{
    chart.stop();
-   chart.options.animation=chart===chBars?evolutionAnimation():stagger();
+   chart.options.animation=stagger();
    chart.update('none');
  });
  renderAll();

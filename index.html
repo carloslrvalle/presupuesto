@@ -62,6 +62,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
 <!-- Los estilos en cuerpo permiten pintar primero la entrada crítica. Scripts conservan su orden. -->
 <link rel="stylesheet" href="app.css">
 
+<a class="skip-content" href="#mainContent">Ir al contenido</a>
 <header class="topbar">
   <div class="wrap">
     <div class="brand">
@@ -93,7 +94,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="mainContent" tabindex="-1">
   <!-- DASHBOARD -->
   <section class="tab active" id="tab-dashboard"><div class="plan-period" data-plan-controls></div>
     <div class="card first-movement" id="firstMovement" hidden>
@@ -107,15 +108,39 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
       <details class="card kpi metric-disclosure k-save"><summary><div class="label"><span class="dot ui-ic" data-e="🐷"></span>Tasa de ahorro</div><div class="value" id="kSavings"></div><div class="metric-preview small muted" id="kSavingsPreview"></div><span class="metric-chevron" aria-hidden="true"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="metric-expanded"><div class="metric-details" id="kSavingsSub"></div><div class="metric-footer small muted" id="kSavingsFoot"></div><button type="button" class="metric-action" data-metric-go="budget">Ver presupuesto<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div></details>
       </div>
     <div class="grid2 dashboard-charts">
-      <div class="card"><div class="dashboard-chart-heading"><h2 class="section-title">Gastos por categoría</h2><p>Distribución del período, sin ahorro</p></div><div id="donutWrap"></div></div>
-      <div class="card"><div class="dashboard-chart-heading"><h2 class="section-title">Evolución de ingresos y gastos</h2><p id="dashboardEvolutionPeriod">Últimos 6 meses</p></div><div class="chart-wrap" id="barsWrap"><canvas id="chBars"></canvas></div></div>
+      <section class="dashboard-figure dashboard-evolution" aria-labelledby="dashboardEvolutionTitle">
+        <div class="dashboard-chart-heading">
+          <h2 class="section-title" id="dashboardEvolutionTitle">Ingresos y gastos</h2>
+          <p id="dashboardEvolutionPeriod">Últimos 6 meses</p>
+        </div>
+        <div class="trend-legend" aria-label="Series del gráfico"><button type="button" data-trend-series="0" aria-pressed="true">Ingresos</button><button type="button" data-trend-series="1" aria-pressed="true">Gastos</button><output id="trendReading"></output></div>
+        <div class="chart-wrap" id="barsWrap"><canvas id="chBars"></canvas></div>
+        <div class="desktop-chart-values" id="dashboardEvolutionValues"></div>
+      </section>
+      <section class="dashboard-figure" aria-labelledby="dashboardPlanTitle">
+        <div class="dashboard-chart-heading">
+          <h2 class="section-title" id="dashboardPlanTitle">Presupuesto del período</h2>
+          <button type="button" class="btn ghost sm" data-gotab="budget">Ver presupuesto</button>
+        </div>
+        <div id="dashboardPlanMeter"></div>
+        <div class="dashboard-distribution">
+          <h3>Distribución del gasto</h3>
+          <div id="donutWrap"></div>
+        </div>
+      </section>
     </div>
-    <div class="grid2 top">
-      <details class="card section-disclosure dashboard-secondary"><summary><h2 class="section-title">Presupuesto vs real · Gastos</h2></summary><div class="disclosure-body"><div id="bvaExpense"></div></div></details>
-      <div>
-        <details class="card section-disclosure dashboard-secondary"><summary><h2 class="section-title">Gastos recientes</h2></summary><div class="disclosure-body"><div id="topExp"></div></div></details>
+    <div class="dashboard-status" id="dashboardStatus" role="group" aria-label="Estado del período"></div>
+    <section class="dashboard-activity" aria-labelledby="dashboardActivityTitle">
+      <div class="dashboard-chart-heading">
+        <h2 class="section-title" id="dashboardActivityTitle">Movimientos recientes</h2>
+        <button type="button" class="btn ghost sm" data-metric-go="all">Ver todos</button>
       </div>
-    </div>
+      <div id="topExp"></div>
+    </section>
+    <details class="card section-disclosure dashboard-secondary">
+      <summary><h2 class="section-title">Presupuesto frente al gasto por categoría</h2></summary>
+      <div class="disclosure-body"><div id="bvaExpense"></div></div>
+    </details>
   </section>
 
   <!-- MOVIMIENTOS -->
@@ -132,7 +157,8 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
         <div class="mov-extra-filters" id="movExtraFilters"><select id="fltScope" aria-label="Período de movimientos"><option value="month">Este mes</option><option value="cycle">Ciclo de sueldo</option><option value="year">Todo el año</option><option value="all">Todo</option></select><select id="fltType" aria-label="Tipo de movimiento"><option value="">Todos</option><option value="income">Ingresos</option><option value="expense">Gastos</option></select><select id="fltCat" aria-label="Filtrar por categoría"></select>
         <select id="fltMethod" aria-label="Filtrar por método"></select></div>
       </div>
-      <div class="card">
+      <aside id="movementInsight" aria-label="Análisis de los movimientos" class="desktop-report-only"></aside>
+      <div class="card movement-ledger">
         <div class="small muted" id="movSummary"></div>
         <nav id="movPages" aria-label="Páginas de movimientos" hidden>
           <button type="button" class="btn" data-mov-page="-1" aria-label="Página anterior" title="Página anterior" aria-controls="movBody">Anterior</button>
@@ -163,6 +189,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
       </div>
     </div>
 
+    <div id="budgetOverview" class="desktop-report-only"></div>
     <div class="bud-grid">
       <div class="card"><h2 class="section-title"><span class="ui-ic" data-e="💸"></span>Gastos</h2><div class="table-wrap" id="budExpense"></div></div>
       <div class="bud-side">

@@ -931,13 +931,7 @@ function mobilePeriodWeeks(cycle){
   return weeks;
 }
 
-function mobileTrendLine(points, end){
-  return points.map(({x,y},index) => {
-    if (!index) return `M0 ${y} H${x}`;
-    const prev = points[index-1], mid = (prev.x+x)/2;
-    return `C${mid} ${prev.y} ${mid} ${y} ${x} ${y}`;
-  }).join(' ') + ` H${end}`;
-}
+
 
 function mobileCumulativeSvg(width, height, kinds, days, daily, weeks, max, label, band = 0){
   // Líneas rectas con área en degradado; la semana elegida usa la misma guía y el mismo anillo que Gastos e Ingresos.
@@ -966,7 +960,7 @@ function mobileTrendSvg(width, height, lines, label){
     <defs>${lines.map(({kind}) => `<linearGradient id="${gradientId}-${kind}" x1="0" x2="0" y1="0" y2="${height}" gradientUnits="userSpaceOnUse">
       <stop style="stop-color:var(--${kind}-chart)" stop-opacity="${fade}"/><stop offset="1" style="stop-color:var(--${kind}-chart)" stop-opacity="0"/>
     </linearGradient>`).join('')}</defs>
-    ${lines.map(({kind, points}) => { const line = mobileTrendLine(points, width); return `<g class="mobile-home-series" data-kind="${kind}">
+    ${lines.map(({kind, points}) => { const line = trendLine(points, width); return `<g class="mobile-home-series" data-kind="${kind}">
       <path class="mobile-weekly-area" d="${line} V${height} H0 Z" fill="url(#${gradientId}-${kind})"/>
       <path class="mobile-weekly-line" d="${line}" fill="none" vector-effect="non-scaling-stroke"/>
       ${points.map(({x,y},i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x} ${y}V${height}" vector-effect="non-scaling-stroke"/><path class="mobile-home-point" data-week="${i}" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/><path class="mobile-home-core" data-week="${i}" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`).join('')}

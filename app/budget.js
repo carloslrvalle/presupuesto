@@ -28,7 +28,7 @@ function budgetTable(type){
   const wideValues = [tb,tr,td,...cats.map(c=>planBudget(m,c.id)),...cats.map(c=>planReal(m,c.id))].some(v=>Math.abs(v)>=100000);
   const mobileTotal = `<div class="budget-mobile-total" aria-label="Totales de ${isE?'gastos':'ingresos'}"><strong>Total de ${isE?'gastos (sin ahorro)':'ingresos'}</strong><div><span>Plan</span><b data-budget-total="plan">${fmt(tb)}</b></div><div><span>Real</span><b data-budget-total="real">${fmt(tr)}</b></div><div><span>${isE?(td<0?'Excedido':'Disponible'):(tb<=0?(tr>0?'No previsto':'Sin plan'):td>.005?'Adicional':td<-.005?'Por recibir':'Completo')}</span><b data-budget-total="remaining" class="${isE?(td>=0?'pos':'neg'):(td>0?'pos':'muted')}">${fmt(Math.abs(td))}</b></div><div><span>Avance</span><b>${tb ? pctTxt(tr / tb * 100) : '—'}</b></div></div>`;
   return mobileTotal + `<table class="bud-table${wideValues?' wide-values':''}">
-    <thead><tr><th>Categoría</th><th class="num c-plan"><span class="hide-m">${isE ? 'Presupuesto' : 'Esperado'}</span><span class="show-m">Plan</span></th><th class="num c-real">Real</th><th class="num c-diff"><span class="hide-m">${isE ? 'Disponible' : 'Variación'}</span><span class="show-m">${isE ? 'Queda' : 'Variación'}</span></th><th class="num c-av" title="Avance">%</th></tr></thead>
+    <thead><tr><th>Categoría</th><th class="num c-plan"><span class="hide-m">${isE ? 'Presupuesto' : 'Esperado'}</span><span class="show-m">Plan</span></th><th class="num c-real">Real</th><th class="num c-diff"><span class="hide-m">${isE ? 'Disponible' : 'Variación'}</span><span class="show-m">${isE ? 'Queda' : 'Variación'}</span></th><th class="num c-av">Avance</th></tr></thead>
     <tbody>${body}</tbody><tbody class="bud-total"><tr><td>${isE ? 'Total gastos' : 'Total'}</td><td class="num">${fmt(tb)}</td><td class="num">${fmt(tr)}</td>${tdCell}<td class="av"><span class="av-pct${isE && tr > tb ? ' over' : ''}">${tb ? pctTxt(tr / tb * 100) : '—'}</span></td></tr></tbody>${saveBody}</table>`;
 }
 function renderSaveCard(){
@@ -80,10 +80,15 @@ function renderBudget(){
   ensureCyclePlan(currentMonth);renderPeriodControls();
   renderSaveCard();
   if (mobileLayout.matches){renderMobileBudget();return;}
-  const before = [...document.querySelectorAll('#tab-budget tfoot td')].map(t => t.textContent);
+  const budget = planSpendTotal(currentMonth), expense = spendSum(planTx(currentMonth)), remaining = budget - expense;
+  const overview = $('#budgetOverview'), previousFill = visiblePlanFill(overview);
+  overview.innerHTML = `<div><span>Presupuesto de gastos</span><b>${budget ? fmt(budget) : 'Sin definir'}</b></div>
+    <div><span>Gasto registrado</span><b>${fmt(expense)}</b></div>
+    <div><span>${remaining < 0 && budget ? 'Exceso' : 'Disponible'}</span><b class="${remaining < 0 && budget ? 'neg' : ''}">${budget ? fmt(Math.abs(remaining)) : '—'}</b></div>
+    <div class="budget-use"><span>Presupuesto usado</span><strong>${budget ? Math.round(expense / budget * 100)+' %' : '—'}</strong>${budgetMeter(budget,expense)}</div>`;
+  revealPlanMeter(overview,previousFill);
   $('#budExpense').innerHTML = budgetTable('expense');
   $('#budIncome').innerHTML = budgetTable('income');
-  if (before.length) document.querySelectorAll('#tab-budget tfoot td').forEach((t, i) => { if (before[i] !== undefined && before[i] !== t.textContent && !reduceMotion()) motionAnimate(t,[{opacity:.55},{opacity:1}],'fast'); });
 }
 function saveBudgetAmount(id, value, dialog){
   const month = currentMonth;

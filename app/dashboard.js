@@ -1,26 +1,6 @@
 // Presupuesto: dashboard.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Dashboard ---------- */
-let chDonut, chBars;
-// La evolución toma la altura de la distribución cerrada, incluso al ampliar sus detalles.
-let dashboardChartHeightFrame = 0;
-const dashboardChartObserver = new ResizeObserver(() => {
-  if (dashboardChartHeightFrame) return;
-  dashboardChartHeightFrame = requestAnimationFrame(() => {
-    dashboardChartHeightFrame = 0;
-    const left = $('#donutWrap').closest('.card'), right = $('#barsWrap').closest('.card');
-    let height = left.offsetHeight;
-    if (!height) return;
-    const expanded = left.querySelector('.expense-distribution-more[open]');
-    if (expanded) {
-      const style = getComputedStyle(expanded);
-      const edges = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + parseFloat(style.borderTopWidth) + parseFloat(style.borderBottomWidth);
-      height -= expanded.offsetHeight - expanded.querySelector('summary').offsetHeight - edges;
-    }
-    const value = Math.max(390, height) + 'px';
-    if (right.style.getPropertyValue('--evolution-card-height') !== value) right.style.setProperty('--evolution-card-height', value);
-  });
-});
-dashboardChartObserver.observe($('#donutWrap').closest('.card'));
+let chBars;
 function deltaTxt(cur, prev, type, prevM){
   if (!prev && !cur) return '';
   if (!prev) return `<span class="delta muted">nuevo vs ${monthAbbr(prevM)}</span>`;
@@ -124,7 +104,8 @@ function renderDashboard(){
   // Gastos y su presupuesto excluyen lo separado como ahorro: ahorrar más no es gastar de más.
   const bInc = planTotal(m,'income'), bExp = planSpendTotal(m);
   countUp($('#kIncome'), inc);
-  const pInc = planPlanned(m, 'income'), pExp = spendSum(planTxAll(m).filter(isPlanned));
+  const planned = planTxAll(m).filter(isPlanned);
+  const pInc = sum(planned.filter(t => t.type === 'income')), pExp = spendSum(planned);
   const pp = cy ? [] : pendingPays(m);
   countUp($('#kExpense'), exp);
   // Cuánto puedes gastar por día hasta fin de mes (bExp ya excluye el ahorro; se descuenta lo programado)
@@ -144,8 +125,15 @@ function renderDashboard(){
   const incEnd = closed ? inc : prj.projInc, expEnd = closed ? exp : prj.projExp, freeEnd = incEnd - expEnd;
   const closing=cash.previous+freeEnd;
   const sv = planSavings(m);
-  if (sv.rate != null) countUp($('#kSavings'), sv.rate, 'pct', 'value');
-  else { $('#kSavings').textContent = '—'; $('#kSavings').className = 'value'; numMemo.kSavings = 0; }
+  const savingsValue = $('#kSavings');
+  if (sv.rate != null) countUp(savingsValue, sv.rate, 'pct', 'value');
+  else {
+    savingsValue.textContent = '—';
+    savingsValue.className = 'value';
+    savingsValue.removeAttribute('role');
+    savingsValue.removeAttribute('aria-label');
+    numMemo.kSavings = 0;
+  }
   renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv});
 
   if (mobileLayout.matches){
@@ -154,71 +142,111 @@ function renderDashboard(){
     return;
   }
 
-  const pm = shiftMonth(m, -1);
-  const rows = type => {
-    const list = catsOf(type).map(c => ({c, real: planReal(m,c.id), budget: planBudget(m,c.id)})).filter(x => x.real || x.budget)
-      .sort((a,b) => b.real - a.real || b.budget - a.budget);
-    if (!list.length) return type === 'income' ? emptyBox('target', 'Aún no defines cuánto esperas recibir este período.', 'budget', 'Definir', true) : emptyBox('target', 'Define cuánto quieres gastar por categoría y aquí verás tu avance.', 'budget', 'Definir presupuesto');
-    const act = list.filter(x => x.real || planPlanned(m, type, x.c.id)), zero = list.filter(x => !act.includes(x));
-    const row = x => progressRow(x.c, x.real, x.budget, type, planReal(pm, x.c.id), pm);
-    if (type === 'expense' && act.length){
-      // Solo lo que necesita atención (pasadas o al límite) y, para completar, las de mayor gasto; el resto está en Presupuesto
-      const need = x => !isSavingCat(x.c.id) && x.budget > 0 && x.real / x.budget >= .85;
-      const hot = act.filter(need).sort((a, b) => b.real / b.budget - a.real / a.budget);
-      const shown = hot.concat(act.filter(x => !hot.includes(x)).slice(0, Math.max(0, 4 - hot.length)));
-      const more = list.length - shown.length;
-      return (hot.length ? '' : `<div class="bva-ok">${ic('check')} Todas tus categorías van dentro del presupuesto</div>`) + shown.map(row).join('')
-        + `<button type="button" class="bva-more" data-gotab="budget">${more > 0 ? `Ver las ${more} categorías restantes en Presupuesto` : 'Ver todo en Presupuesto'} ${ic('chevron-right')}</button>`;
-    }
-    return (act.map(row).join('') || emptyBox('receipt', type === 'income' ? 'Aún no registras ingresos este período.' : 'Aún no registras gastos este período.', type, 'Registrar', true))
-      + zeroGroup(zero.map(row), `categoría${zero.length > 1 ? 's' : ''} sin movimientos aún · ${fmt(zero.reduce((a, x) => a + x.budget, 0))} ${type === 'income' ? 'esperado' : 'presupuestado'}`);
-  };
-  $('#bvaExpense').innerHTML = rows('expense');
+  const pm = shiftMonth(m, -1), previous = planTx(pm);
+  $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(previous.filter(t=>t.type==='income')), 'income', pm) || 'Aún sin ingresos';
+  const expensePreview = $('#kExpensePreview');
+  expensePreview.classList.remove('neg');
+  expensePreview.innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
+  const categories = catsOf('expense').map(c=>({c,real:planReal(m,c.id),budget:planBudget(m,c.id)}))
+    .filter(x=>x.real||x.budget).sort((a,b)=>b.real-a.real||b.budget-a.budget);
+  const exceeded = categories.filter(x=>!isSavingCat(x.c.id)&&budgetStatus(x.real,x.budget)==='over').length;
+  $('#bvaExpense').innerHTML = renderDashboardCategoryDetail(m, pm, categories);
+  renderDashboardStatus(bExp, exceeded, planned);
+  renderDashboardPlan(bExp, exp);
+  $('#topExp').innerHTML = recentMovementRows(txs);
+  renderCharts(txs, previous);
+}
 
-  $('#topExp').innerHTML = recentExpenseRows(txs, 5);
+function renderDashboardCategoryDetail(m, pm, categories) {
+  if (!categories.length) return emptyBox('target', 'Define cuánto quieres gastar por categoría y aquí verás tu avance.', 'budget', 'Definir presupuesto');
+  const active = categories.filter(x => x.real || planPlanned(m, 'expense', x.c.id));
+  const row = x => progressRow(x.c, x.real, x.budget, 'expense', planReal(pm, x.c.id), pm);
+  if (active.length) {
+    const attention = active.filter(x => !isSavingCat(x.c.id) && x.budget > 0 && x.real / x.budget >= .85)
+      .sort((a, b) => b.real / b.budget - a.real / a.budget);
+    const shown = attention.concat(active.filter(x => !attention.includes(x)).slice(0, Math.max(0, 4 - attention.length)));
+    const more = categories.length - shown.length;
+    const ok = attention.length ? '' : `<div class="bva-ok">${ic('check')} Todas tus categorías van dentro del presupuesto</div>`;
+    return ok + shown.map(row).join('') +
+      `<button type="button" class="bva-more" data-gotab="budget">${more > 0 ? `Ver las ${more} categorías restantes en Presupuesto` : 'Ver todo en Presupuesto'} ${ic('chevron-right')}</button>`;
+  }
+  return emptyBox('receipt', 'Aún no registras gastos este período.', 'expense', 'Registrar', true) +
+    zeroGroup(categories.map(row), `categoría${categories.length > 1 ? 's' : ''} sin movimientos aún · ${fmt(categories.reduce((sum, x) => sum + x.budget, 0))} presupuestado`);
+}
 
-  renderCharts();
+function renderDashboardStatus(budget, exceeded, planned) {
+  const goals = myGoals();
+  const completed = goals.filter(goalDone).length;
+  const progress = goals.length ? `${goals.length - completed} en curso · ${completed} ${completed === 1 ? 'lograda' : 'logradas'}` : 'Sin metas';
+  const scheduled = planned.length === 0 ? 'Sin movimientos pendientes' : `${planned.length} ${planned.length === 1 ? 'movimiento pendiente' : 'movimientos pendientes'}`;
+  const budgetSummary = budget <= 0 ? 'Sin plan de gastos' : exceeded === 0 ? 'Sin categorías excedidas' :
+    `${exceeded} ${exceeded === 1 ? 'categoría excedida' : 'categorías excedidas'}`;
+  const statusCopy = (icon, label, value) =>
+    `<span class="dashboard-status-icon" aria-hidden="true">${ic(icon)}</span>
+     <span class="dashboard-status-copy"><b>${label}</b><small>${value}</small></span>`;
+  $('#dashboardStatus').innerHTML = `
+    <button type="button" class="dashboard-status-item" data-gotab="budget">${statusCopy('wallet', 'Presupuesto', budgetSummary)}${ic('chevron-right')}</button>
+    <button type="button" class="dashboard-status-item" data-gotab="goals">${statusCopy('target', 'Metas', progress)}${ic('chevron-right')}</button>
+    <div class="dashboard-status-item">${statusCopy('calendar-clock', 'Programados', scheduled)}</div>`;
 }
-// Gastos recientes del período (sin ahorro), del más nuevo al más antiguo. Escritorio muestra 5; Inicio móvil, más.
-function recentExpenseRows(txs, limit){
-  const top = txs.filter(t => t.type === 'expense' && !isSavingTx(t)).sort((a,b) => b.date.localeCompare(a.date) || (Number(b.created)||0)-(Number(a.created)||0)).slice(0,limit);
-  return top.length ? top.map(t => { const c = getCat(t.catId); return `<button type="button" class="prow link" data-go-tx="${esc(t.id)}" title="Editar movimiento">
-    <span class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
-    <span class="top-exp-copy"><span class="name">${esc(t.desc || c.name)}</span><span class="small muted">${t.desc ? esc(c.name) + ' · ' : ''}${t.method ? `<span class="recent-method">${esc(t.method)} · </span>` : ''}${fmtDate(t.date)}</span></span>
-    <span class="amt"><b class="xp">− ${fmt(t.amount)}</b></span></button>`; }).join('') : emptyBox('receipt', 'Aún no hay gastos registrados en este período.', 'expense', 'Registrar gasto', true);
+
+function budgetMeter(budget, expense) {
+  if (budget <= 0) return '';
+  const percent = Math.round(expense / budget * 100);
+  const fill = Math.min(100, Math.max(0, expense / budget * 100));
+  return `<div class="dashboard-plan-track" data-status="${budgetStatus(expense,budget)}" role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent} % usado">
+    <span style="transform:scaleX(${fill/100})"></span></div>`;
 }
-// Mini tendencia (últimos 6 meses) dentro de las tarjetas de Ingresos, Gastos y Balance
-const sparkMemo = {};
-// Nombre de etiqueta armado por partes: Apps Script trata de forma especial esa etiqueta si aparece literal en el código
-const TTL = 'ti' + 'tle';
-function renderSparks(m){
-  // En meses futuros la tendencia termina en el mes actual (un mes que no empieza no es una caída a cero)
-  const end = m > thisMonth() ? thisMonth() : m;
-  const ms = Array.from({length:6}, (_, i) => shiftMonth(end, i - 5));
-  const inc = ms.map(x => sum(txOfMonth(x).filter(t => t.type === 'income')));
-  const exp = ms.map(x => spendSum(txOfMonth(x)));
-  const bal = ms.map(month=>balanceOfMonth(month).total);
-  const show = ms.filter((_, i) => inc[i] || exp[i]).length >= 2;
-  [['spIncome', inc, 'var(--income)'], ['spExpense', exp, 'var(--expense)'], ['spBalance', bal, 'var(--balance-chart)']].forEach(([id, v, col]) => {
-    const el = $('#' + id); if (!el) return;
-    if (!show){ el.style.display = 'none'; el.innerHTML = ''; sparkMemo[id] = ''; return; }
-    el.style.display = '';
-    const lo = Math.min(0, ...v), hi = Math.max(...v), span = hi - lo || 1;
-    const pts = v.map((y, i) => [i * 20, 28 - (y - lo) / span * 26]);
-    const line = pts.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1].toFixed(2)).join(' ');
-    const zero = 28 - (0 - lo) / span * 26, gid = id + 'G';
-    const key = v.join(',') + col;
-    el.innerHTML = `<${TTL}>${ms.map((x, i) => monthShort(x) + ': ' + fmt(v[i])).join(' · ')}</${TTL}>
-      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".22"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      ${lo < 0 ? `<line class="sz" x1="0" x2="100" y1="${zero}" y2="${zero}"/>` : ''}
-      <path d="${line} L100 30 L0 30 Z" fill="url(#${gid})"/>
-      <path class="sl" d="${line}" style="stroke:${col}"/>`;
-    if (sparkMemo[id] !== key){ el.classList.remove('draw'); void el.getBoundingClientRect(); el.classList.add('draw'); sparkMemo[id] = key; }
-  });
+
+function renderDashboardPlan(budget, expense) {
+  const meter = $('#dashboardPlanMeter');
+  const status = budgetStatus(expense, budget);
+  const hasPlan = status !== 'none';
+  const value = hasPlan ? budget - expense : expense;
+  const percent = hasPlan ? Math.round(expense / budget * 100) : 0;
+  const label = !hasPlan ? 'Gasto registrado' : value < 0 ? 'Exceso' : 'Disponible';
+  const next = `
+    <div class="dashboard-plan-total">
+      <strong>${hasPlan ? percent + '<small> %</small>' : '—'}</strong>
+      <span>${hasPlan ? 'del presupuesto usado' : 'Sin plan de gastos'}</span>
+    </div>
+    ${budgetMeter(budget, expense)}
+    <div class="dashboard-plan-key"><span>${label} <b class="${status === 'over' ? 'neg' : ''}">${fmt(Math.abs(value))}</b></span>${hasPlan ? `<span>Plan <b>${fmt(budget)}</b></span>` : ''}</div>`;
+  if (meter._content === next) return;
+  const previousFill = visiblePlanFill(meter);
+  meter._content = next;
+  meter.innerHTML = next;
+  revealPlanMeter(meter,previousFill);
 }
-// Pasar el mouse por la leyenda resalta la porción de la dona
-document.addEventListener('pointerover', e => { const r = e.target.closest && e.target.closest('.dl-row'); if (!r || !chDonut) return; const i = Number(r.dataset.i); chDonut.setActiveElements([{datasetIndex:0, index:i}]); chDonut.update('none'); });
-document.addEventListener('pointerout', e => { const r = e.target.closest && e.target.closest('.dl-row'); if (!r || !chDonut || (e.relatedTarget && r.contains(e.relatedTarget))) return; chDonut.setActiveElements([]); chDonut.update('none'); });
+
+function visiblePlanFill(container) {
+  const fill = container.querySelector('.dashboard-plan-track>span');
+  return fill ? new DOMMatrixReadOnly(getComputedStyle(fill).transform).a : 0;
+}
+
+function revealPlanMeter(container, from = 0) {
+  const fill = container.querySelector('.dashboard-plan-track>span');
+  if (!fill || !fill.offsetWidth || reduceMotion() || fill.getAnimations().length) return;
+  motionAnimate(fill,[{transform:`scaleX(${from})`},{transform:fill.style.transform}],'data');
+}
+
+function recentMovementRows(txs) {
+  const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date) || (Number(b.created) || 0) - (Number(a.created) || 0)).slice(0, 5);
+  return recent.length ? recent.map(t => {
+    const c = getCat(t.catId), saving = isSavingTx(t), incoming = t.type === 'income' && !saving;
+    const kind = saving ? 'saving' : incoming ? 'income' : 'expense';
+    const label = saving ? 'Ahorro' : incoming ? 'Ingreso' : 'Gasto';
+    const sign = saving ? '↗' : incoming ? '+' : '−';
+    const context = [t.desc ? c.name : '', t.method, fmtDate(t.date)].filter(Boolean).map(esc).join(' · ');
+    return `<button type="button" class="prow link dashboard-activity-row" data-go-tx="${esc(t.id)}" data-kind="${kind}" title="Editar movimiento">
+      <span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
+      <span class="dashboard-activity-copy"><b>${esc(t.desc || c.name)}</b><small>${context}</small></span>
+      <span class="dashboard-activity-kind">${label}</span>
+      <span class="dashboard-activity-amount">${sign} ${fmt(t.amount)}</span>
+    </button>`;
+  }).join('') : emptyBox('receipt', 'Aún no hay movimientos registrados en este período.', 'tx', 'Nuevo movimiento');
+}
+
 // Estilo común de los gráficos
 function chartTheme(){
   Chart.defaults.font.family = cssVar('--font-body') || 'system-ui, sans-serif';
@@ -230,11 +258,6 @@ function chartTheme(){
   Object.assign(tt, {backgroundColor: dk ? '#16181d' : cssVar('--text'), titleColor: dk ? cssVar('--text') : cssVar('--bg'), bodyColor: dk ? cssVar('--muted') : cssVar('--bg'), borderColor: dk ? '#2a2e37' : 'transparent', borderWidth: dk ? 1 : 0, padding:10, cornerRadius:10, boxPadding:4, usePointStyle:true, titleFont:{weight:'700'}});
 }
 const stagger=()=>reduceMotion()?false:{duration:MOTION.data,easing:MOTION.dataEasing};
-const evolutionAnimation=()=>reduceMotion()?false:{
-  duration:MOTION.trace,easing:MOTION.dataEasing,
-  delay:c=>c.type==='data'&&!c.chart.$entered?c.dataIndex*(innerWidth<=700?40:80):0,
-  onComplete:({chart})=>{chart.$entered=true;}
-};
 const compactS = v => { const a = Math.abs(v), r = x => (Math.round(x * 10) / 10).toString().replace(/\.0$/, ''); return (v < 0 ? '−' : '') + 'S/ ' + (a >= 1e6 ? r(a / 1e6) + 'M' : a >= 1000 ? r(a / 1000) + 'k' : Math.round(a)); };
 // Quita la marca del borde del eje si queda pegada a la anterior (evita etiquetas encimadas como «S/ 440» sobre «S/ 400»)
 function trimTicks(sc){ const t = sc.ticks; if (t.length < 4) return; const h = Math.floor(t.length / 2), step = t[h].value - t[h - 1].value;
@@ -253,64 +276,209 @@ function sliceCols(data, bump){
     const ink=themeInk(color);return bump?mixHex(ink,dark?'#ffffff':'#111113',.1):ink;});
 }
 
-function renderCharts(){
+function renderDesktopChartValues(container, labels, series, hasData = series.some(({data})=>data.some(Boolean))) {
+  const head = series.map(({label}) => `<th scope="col">${esc(label)}</th>`).join('');
+  const rows = labels.map((label, index) => {
+    const values = series.map(({data, periods}) => {
+      const value = data[index] == null ? '—' : fmt(data[index]);
+      const period = periods?.[index]?.label;
+      return `<td>${value}${period ? `<small>${esc(period)}</small>` : ''}</td>`;
+    }).join('');
+    return `<tr><th scope="row">${esc(label)}</th>${values}</tr>`;
+  }).join('');
+  const table = hasData
+    ? `<div class="table-wrap"><table aria-label="Valores de la evolución"><thead><tr><th scope="col">Período</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>` : '';
+  if (container._table === table) return;
+  const open = container.querySelector('details')?.open ? ' open' : '';
+  container._table = table;
+  container.innerHTML = table ? `<details${open}><summary>Ver valores por período ${ic('chevron-down')}</summary>${table}</details>` : '';
+}
+
+function trendLine(points, end, start = 0){
+  return points.map(({x,y},index) => {
+    if (!index) return `M${start} ${y} H${x}`;
+    const prev = points[index-1], mid = (prev.x+x)/2;
+    return `C${mid} ${prev.y} ${mid} ${y} ${x} ${y}`;
+  }).join(' ') + ` H${end}`;
+}
+
+function renderMetricTrend(id, data, role, labels) {
+  const summary = document.getElementById(id).closest('summary');
+  let trend = summary.querySelector('.metric-trend');
+  if (!trend) {
+    trend = document.createElement('span');
+    trend.className = 'metric-trend desktop-report-only';
+    summary.append(trend);
+  }
+  const key = JSON.stringify([data, labels]);
+  if (key === trend.dataset.series) return;
+  trend.dataset.series = key;
+  const valid = data.filter(Number.isFinite);
+  if (valid.length < 2) { trend.replaceChildren(); return; }
+  const low = Math.min(...valid), high = Math.max(...valid);
+  const runs = [];
+  let points;
+  data.forEach((value, index) => {
+    if (value == null) { points = null; return; }
+    if (!points) { points = []; runs.push(points); }
+    points.push({x:2 + index * 196 / (data.length - 1), y:high === low ? 13 : 23 - (value - low) * 20 / (high - low)});
+  });
+  const paths = runs.map(group => {
+    const first = group[0], last = group.at(-1);
+    if (group.length === 1) return `<circle cx="${first.x}" cy="${first.y}" r="1.6" fill="currentColor"/>`;
+    const path = trendLine(group,last.x,first.x);
+    return `<path d="${path} V28 H${first.x} Z" fill="url(#fade-${id})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+  });
+  const values = data.map((v,i)=>`${labels[i]}: ${v == null ? 'sin datos' : role === 'savings' ? pctTxt(v) : fmt(v)}`).join(', ');
+  trend.innerHTML = `<svg viewBox="0 0 200 28" preserveAspectRatio="none" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity=".015"/></linearGradient></defs>${paths.join('')}</svg>`;
+}
+
+function renderCharts(txs,previous){
   // Distribución horizontal: cada categoría se lee una vez, sin repetir el total del indicador.
   const m = currentMonth;
-  const spendTx = planTx(m).filter(t => t.type === 'expense' && !isSavingTx(t));
-  let data = catsOf('expense').map(c => ({c, v: sum(spendTx.filter(t => t.catId === c.id))})).filter(x => x.v > 0).sort((a,b) => b.v - a.v);
-  const orphan = sum(spendTx.filter(t => !state.categories.some(c => c.id === t.catId)));
+  const expenses = new Map(), known = new Set(state.categories.map(c=>c.id));
+  for(const t of txs){
+    if(t.type==='expense'&&!isSavingTx(t)) expenses.set(t.catId,(expenses.get(t.catId)||0)+Number(t.amount||0));
+  }
+  const data = catsOf('expense').map(c=>({c,v:expenses.get(c.id)||0})).filter(x=>x.v>0);
+  const orphan = [...expenses].reduce((total,[id,amount])=>known.has(id)?total:total+amount,0);
   if (orphan) data.push({c:getCat(null), v:orphan});
   data.sort((a,b)=>b.v-a.v);
   const dw = $('#donutWrap'), totalD = data.reduce((a,x)=>a+x.v,0);
-  if(chDonut){chDonut.destroy();chDonut=null;}
   if(!data.length){delete dw.dataset.distributionSignature;dw.innerHTML=emptyBox('chart-bar','Aún no hay gastos en este período.','expense','Registrar gasto');}
   else {
-    const rest=data.slice(5),shown=data.slice(0,5),cols=sliceCols(data,0);
+    const rest=data.slice(3),shown=data.slice(0,3),cols=sliceCols(data,0);
     const row=(x,i)=>'<div class="expense-distribution-row"><div class="expense-distribution-label"><span>'+esc(x.c.name)+'</span><b>'+fmt(x.v)+'</b><small>'+(x.v/totalD*100).toFixed(0)+'%</small></div><div class="expense-distribution-track" aria-hidden="true"><span style="width:'+(x.v/totalD*100)+'%;background:'+cols[i]+'"></span></div></div>';
     const signature=JSON.stringify(data.map((x,i)=>[x.c.id,x.c.name,x.v,cols[i]]));
     if(dw.dataset.distributionSignature!==signature){dw.dataset.distributionSignature=signature;
-    dw.innerHTML='<div class="expense-distribution">'+shown.map(row).join('')+(rest.length?'<details class="expense-distribution-more"><summary>Otras '+rest.length+' categorías <b>'+fmt(rest.reduce((n,x)=>n+x.v,0))+'</b><span>'+Math.round(rest.reduce((n,x)=>n+x.v,0)/totalD*100)+'% '+ic('chevron-down')+'</span></summary><div>'+rest.map((x,i)=>row(x,i+5)).join('')+'</div></details>':'')+'</div>';
+    dw.innerHTML='<div class="expense-distribution">'+shown.map(row).join('')+(rest.length?'<details class="expense-distribution-more"><summary>Otras '+rest.length+' categorías <b>'+fmt(rest.reduce((n,x)=>n+x.v,0))+'</b><span>'+Math.round(rest.reduce((n,x)=>n+x.v,0)/totalD*100)+'% '+ic('chevron-down')+'</span></summary><div>'+rest.map((x,i)=>row(x,i+shown.length)).join('')+'</div></details>':'')+'</div>';
     }
   }
 
-  // Barras
-  const availableMonths = Array.from({length:6}, (_,i) => shiftMonth(m, i-5));
-  // Recortar solo el inicio sin registros; conservar huecos entre períodos con datos.
-  const first = availableMonths.findIndex(mm => planTx(mm).some(t=>t.type==='income'||t.type==='expense'));
-  const months = first<0 ? availableMonths : availableMonths.slice(first);
-  const incs = months.map(x => sum(planTx(x).filter(t => t.type === 'income')));
-  const exps = months.map(x => spendSum(planTx(x)));
-  const bw = $('#barsWrap');
-  $('#dashboardEvolutionPeriod').textContent=months.length===1?'Este '+(cycleView()?'ciclo':'mes'):'Últimos '+months.length+' '+(cycleView()?'ciclos':'meses');
-  const labels=months.map(mm=>innerWidth<=700?monthAbbr(mm):cycleView()?'Cic. '+monthAbbr(mm):monthShort(mm));
-  // La instancia reutilizada debe consultar el período vigente, no el cierre que la creó.
-  if(chBars?.canvas?.isConnected){
-    chBars.options.plugins.tooltip.callbacks.title=items=>items.length?(cycleView()?cycleLabel(months[items[0].dataIndex]):monthLong(months[items[0].dataIndex])):'';
-    chBars.options.scales.x.ticks.color=c=>c.index===months.length-1?cssVar('--text'):cssVar('--muted');
-    chBars.options.scales.x.ticks.font=c=>({size:12,weight:c.index===months.length-1?'700':'500'});
-  }
-  if(chBars?.canvas?.isConnected && JSON.stringify(chBars.data.labels)===JSON.stringify(labels) && JSON.stringify(chBars.data.datasets.map(d=>d.data))===JSON.stringify([incs.map((v,i)=>(incs[i]||exps[i])?v:null),exps.map((v,i)=>(incs[i]||exps[i])?v:null)])){chBars.update('none');return;}
-  const morphB = chartMorph && chBars && chBars.canvas && chBars.canvas.isConnected && (incs.some(Boolean) || exps.some(Boolean));
-  if (chBars && !morphB){ chBars.destroy(); chBars = null; }
-  if (!incs.some(Boolean) && !exps.some(Boolean)){ bw.innerHTML = emptyBox('chart-column', 'Aún no hay movimientos en los últimos 6 meses.', 'tx', 'Nuevo movimiento'); return; }
-  if (!loadChartFor(bw)) return;
-  const grid = cssVar('--border'); chartTheme();
-  if (!bw.querySelector('canvas')) bw.innerHTML = '<canvas id="chBars"></canvas>';
-  const has = i => incs[i] || exps[i], cur = months.length - 1;
-  const nul = arr => arr.map((v, i) => has(i) ? v : null);
-  // Barras sólidas: el mes actual a color completo y el resto aclarado hacia la superficie, como en Análisis
-  const barBg = v => c => mixHex(cssVar(v), cssVar('--surface'), c.dataIndex === c.chart.data.labels.length-1 || c.active ? 0 : .4);
-  if (morphB){ chBars.data.labels = months.map(mm=>innerWidth<=700?monthAbbr(mm):cycleView()?'Cic. '+monthAbbr(mm):monthShort(mm)); chBars.data.datasets[0].data = nul(incs); chBars.data.datasets[1].data = nul(exps); chBars.update(reduceMotion()?'none':undefined); return; }
-  chBars = new Chart($('#chBars'), {
-    plugins:[legendGap],
-    data:{labels:months.map(mm=>innerWidth<=700?monthAbbr(mm):cycleView()?'Cic. '+monthAbbr(mm):monthShort(mm)), datasets:[
-      {type:'bar', label:'Ingresos', data:nul(incs), backgroundColor:barBg('--income-chart'), hoverBackgroundColor:barBg('--income-chart'), solid:'--income-chart', borderRadius:7, borderSkipped:false, maxBarThickness:28, categoryPercentage:.78, barPercentage:.86},
-      {type:'bar', label:'Gastos', data:nul(exps), backgroundColor:barBg('--expense-chart'), hoverBackgroundColor:barBg('--expense-chart'), solid:'--expense-chart', borderRadius:7, borderSkipped:false, maxBarThickness:28, categoryPercentage:.78, barPercentage:.86}
-]},
-    options:{maintainAspectRatio:false, animation:evolutionAnimation(), interaction:{mode:'index', intersect:false}, layout:{padding:{top:2, right:6, left:2}},
-      plugins:{legend:{...LEGEND, labels:{...LEGEND.labels, generateLabels: ch => ch.data.datasets.map((d, i) => ({text:d.label, fillStyle:cssVar(d.solid), strokeStyle:cssVar(d.solid), lineWidth:d.type === 'line'?2:0, pointStyle:d.type === 'line' ? 'line' : 'rectRounded', hidden:!ch.isDatasetVisible(i), datasetIndex:i, fontColor:cssVar('--muted')}))}},
-        tooltip:{filter: i => i.raw != null, callbacks:{title:items=>items.length?(cycleView()?cycleLabel(months[items[0].dataIndex]):monthLong(months[items[0].dataIndex])):'',label: ctx => ` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`, labelColor: ctx => ({backgroundColor:cssVar(ctx.dataset.solid), borderColor:cssVar(ctx.dataset.solid), borderRadius:5})}}},
-      scales:{x:{grid:{display:false}, border:{display:false}, ticks:{maxRotation:0,autoSkip:false,color: c => c.index === cur ? cssVar('--text') : cssVar('--muted'), font: c => ({size:12,weight: c.index === cur ? '700' : '500'})}},
-        y:{beginAtZero:true, grace:'10%', grid:{color: c => c.tick.value === 0 ? cssVar('--muted') + '55' : grid}, border:{display:false, dash:[4,4]}, ticks:{callback:compactS, maxTicksLimit:5, padding:8}}}}
+  const periods = Array.from({length:6}, (_,i) => {
+    const month = shiftMonth(m,i-5);
+    return {month, items:i===5 ? txs : i===4 ? previous : planTx(month)};
   });
+  const first = periods.findIndex(p=>p.items.length);
+  const series = periods.slice(Math.max(0, first));
+  const months = series.map(p=>p.month), labels = months.map(monthLong);
+  const income = series.map(p=>p.items.length ? sum(p.items.filter(t=>t.type==='income')) : null);
+  const expense = series.map(p=>p.items.length ? spendSum(p.items) : null);
+  renderMetricTrend('kIncome', income, 'income', labels);
+  renderMetricTrend('kExpense', expense, 'expense', labels);
+  renderMetricTrend('kBalance', series.map(p=>p.items.length ? planBalance(p.month).total : null), 'balance', labels);
+  renderMetricTrend('kSavings', series.map(p=>p.items.length ? planSavings(p.month).rate : null), 'savings', labels);
+  const values = [{label:'Ingresos',data:income}, {label:'Gastos',data:expense}];
+  renderDesktopChartValues($('#dashboardEvolutionValues'), cycleView() ? months.map(month=>cycleLabel(month)) : labels, values, first >= 0);
+  const start = months[0], end = months.at(-1);
+  const startLabel = start.slice(0,4) === end.slice(0,4) ? monthLong(start).split(' ')[0] : labels[0];
+  $('#dashboardEvolutionPeriod').textContent = months.length === 1 ? planLabel(m) :
+    `${startLabel} – ${labels.at(-1).toLocaleLowerCase('es-PE')}${cycleView() ? ' · Ciclos' : ''}`;
+  const wrap = $('#barsWrap'), legend = $('.trend-legend');
+  legend.hidden = first < 0;
+  if (first < 0) {
+    chBars?.destroy();
+    chBars = null;
+    wrap.innerHTML = emptyBox('chart-line','Aún no hay movimientos en estos períodos.','tx','Nuevo movimiento');
+    return;
+  }
+  if (!loadChartFor(wrap)) return;
+  chartTheme();
+  if (!wrap.querySelector('canvas')) wrap.innerHTML = '<canvas id="chBars"></canvas>';
+  const canvas = wrap.querySelector('canvas');
+  canvas.tabIndex = 0;
+  canvas.setAttribute('role','img');
+  canvas.setAttribute('aria-labelledby','dashboardEvolutionTitle');
+  canvas.setAttribute('aria-description','Usa las flechas para consultar los períodos. Inicio y Fin llevan a los extremos.');
+  $('#trendReading').value = '';
+  const title = items => items.length ? planLabel(months[items[0].dataIndex]) : '';
+  const colors = ['--income-chart','--expense-chart'].map(cssVar);
+  const datasets = values.map((v,i)=>({
+    ...v, borderColor:colors[i], backgroundColor:colors[i], borderWidth:2.25,
+    cubicInterpolationMode:'monotone', spanGaps:false, borderDash:i ? [5,3] : [],
+    pointRadius:ctx => ctx.dataIndex === months.length-1 || (v.data[ctx.dataIndex-1] == null && v.data[ctx.dataIndex+1] == null) ? 3 : 0,
+    pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:1.5, pointBorderColor:cssVar('--surface'),
+    fill:ctx=>{
+      const {chart} = ctx, area = chart.chartArea;
+      if (!area) return false;
+      const fade = chart.ctx.createLinearGradient(0,area.top,0,area.bottom);
+      fade.addColorStop(0,colors[i]+'27'); fade.addColorStop(1,colors[i]+'00');
+      return {target:'origin',above:fade};
+    }
+  }));
+  const signature = JSON.stringify([labels, income, expense, colors, cssVar('--border'), cycleView()]);
+  if (chBars && chBars.canvas === wrap.querySelector('canvas')) {
+    if (chBars.$signature !== signature) {
+      chBars.$cursor = null;
+      chBars.setActiveElements([]);
+      chBars.tooltip.setActiveElements([],{x:0,y:0});
+      chBars.data.labels = labels;
+      datasets.forEach((d,i)=>Object.assign(chBars.data.datasets[i],d));
+      chBars.options.plugins.tooltip.callbacks.title = title;
+      chBars.options.scales.x.ticks.color=cssVar('--muted');
+      chBars.options.scales.y.ticks.color=cssVar('--muted');
+      chBars.options.scales.y.grid.color=cssVar('--border');
+      chBars.update(chartMorph && !reduceMotion() ? undefined : 'none');
+      chBars.$signature = signature;
+    }
+    return;
+  }
+  chBars?.destroy();
+  chBars = new Chart(canvas, {
+    plugins:[{id:'periodGuide',beforeDatasetsDraw(chart){
+      const hit = chart.tooltip?.getActiveElements()[0];
+      if (!hit) return;
+      const x = chart.scales.x.getPixelForValue(hit.index), {ctx,chartArea} = chart;
+      ctx.save(); ctx.globalAlpha=.5; ctx.strokeStyle=cssVar('--muted'); ctx.setLineDash([2,3]);
+      ctx.beginPath(); ctx.moveTo(x,chartArea.top); ctx.lineTo(x,chartArea.bottom); ctx.stroke(); ctx.restore();
+    }}],
+    type:'line', data:{labels,datasets},
+    options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index',intersect:false},
+      layout:{padding:{top:7,right:9}},
+      plugins:{legend:{display:false},tooltip:{filter:item=>item.raw!=null,callbacks:{title,label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`}}},
+      scales:{
+        x:{grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback(value){return this.getLabelForValue(value).slice(0,3);},font:{size:12}}},
+        y:{beginAtZero:true,grid:{color:cssVar('--border'),drawTicks:false},border:{display:false,dash:[3,4]},ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:5,padding:8}}
+      }}
+  });
+  chBars.$signature = signature;
+  legend.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','true'));
 }
+
+$('#barsWrap').addEventListener('keydown', event => {
+  if (event.target !== chBars?.canvas || !['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key)) return;
+  event.preventDefault();
+  const last = chBars.data.labels.length-1, current = chBars.$cursor;
+  let index = null;
+  switch (event.key) {
+    case 'Home': index = 0; break;
+    case 'End': index = last; break;
+    case 'ArrowLeft': index = current == null ? last : Math.max(0,current-1); break;
+    case 'ArrowRight': index = current == null ? 0 : Math.min(last,current+1); break;
+  }
+  const series = chBars.data.datasets.flatMap((d,i)=>index!=null && chBars.isDatasetVisible(i) && d.data[index]!=null ? [{datasetIndex:i,index}] : []);
+  chBars.$cursor = index;
+  chBars.setActiveElements(series);
+  chBars.tooltip.setActiveElements(series,{x:chBars.scales.x.getPixelForValue(index ?? 0),y:chBars.chartArea.top});
+  chBars.update('none');
+  $('#trendReading').value = index==null ? '' : `${chBars.data.labels[index]} · ${series.map(({datasetIndex})=>{
+    const d=chBars.data.datasets[datasetIndex];return d.label+' '+fmt(d.data[index]);
+  }).join(' · ') || 'Sin datos visibles'}`;
+});
+$('#barsWrap').addEventListener('focusout', () => {
+  if (chBars?.$cursor == null) return;
+  chBars.$cursor = null;
+  chBars.setActiveElements([]);
+  chBars.tooltip.setActiveElements([],{x:0,y:0});
+  chBars.update('none');
+  $('#trendReading').value = '';
+});
+
+$('.trend-legend').addEventListener('click', event => {
+  const button = event.target.closest('[data-trend-series]');
+  if (!button || !chBars) return;
+  const index = Number(button.dataset.trendSeries), visible = !chBars.isDatasetVisible(index);
+  chBars.setDatasetVisibility(index,visible);
+  button.setAttribute('aria-pressed',String(visible));
+  chBars.update(reduceMotion() ? 'none' : undefined);
+});

@@ -18,11 +18,11 @@ $('.topbar>.wrap').prepend(desktopToggle);
 // Con barra lateral, el encabezado nombra la sección actual; el nombre de la app pasa al menú.
 const desktopSectionTitle=document.createElement('h1');
 desktopSectionTitle.id='desktopSectionTitle';
-desktopToggle.after(desktopSectionTitle);
+desktopToggle.before(desktopSectionTitle);
 const mobileGreeting=document.createElement('div');
 mobileGreeting.className='mobile-only mobile-greeting';
 mobileGreeting.innerHTML='<span class="home-hello">Hola,</span><span class="home-name"></span>';
-desktopSectionTitle.after(mobileGreeting);
+desktopToggle.after(mobileGreeting);
 const desktopSectionNames={settings:'Ajustes',both:'Ambos'};
 const desktopNodes=[[$('#tabs'),desktopSidebar.querySelector('.desktop-navigation-host')],[$('.top-pair'),desktopSidebar.querySelector('.desktop-profile-host')],[$('.topbar .brand'),desktopSidebar.querySelector('.desktop-brand-host')]].map(([node,parent])=>{
  const anchor=document.createComment('Posición de la navegación superior');node.before(anchor);return {node,parent,anchor};
@@ -38,7 +38,6 @@ function refitDesktopLayout(){
  desktopRefitFrame=requestAnimationFrame(()=>{
   moveTabInd(false);
   fitMetricValues();
-  if(typeof renderAll==='function')renderAll();
  });
 }
 function stopDesktopMotion(){
@@ -58,7 +57,21 @@ function animateDesktopLayout(node,frames,easing=MOTION.ease){
   }
  };
 }
+const homePeriodControls = $('#tab-dashboard>[data-plan-controls]');
+const homePeriodAnchor = document.createComment('Período de Inicio');
+homePeriodControls.before(homePeriodAnchor);
+function positionHomePeriod() {
+ const inHeader = document.documentElement.dataset.desktopNav === 'side' && $('#tab-dashboard').classList.contains('active');
+ if (inHeader && homePeriodControls.previousSibling !== desktopToggle) desktopToggle.after(homePeriodControls);
+ else if (!inHeader && homePeriodControls.previousSibling !== homePeriodAnchor) homePeriodAnchor.after(homePeriodControls);
+}
 function updateDesktopNavigation(){
+ const homeTab = $('#tabs [data-tab="dashboard"]'), homeName = desktopSurface.matches ? 'Inicio' : 'Resumen';
+ if (homeTab.getAttribute('aria-label') !== homeName) {
+  homeTab.setAttribute('aria-label',homeName);
+  homeTab.querySelector('.tb-t').textContent = homeName;
+ }
+ positionHomePeriod();
  const active=activeTab()==='settings';desktopSettings.classList.toggle('active',active);
  if(active)desktopSettings.setAttribute('aria-current','page');else desktopSettings.removeAttribute('aria-current');
  const tab=activeTab();
@@ -79,6 +92,7 @@ function positionDesktopNavigation(animate=false){
  const sidebarOpacity=desktopLayoutAnimations.has(desktopSidebar)?Number(getComputedStyle(desktopSidebar).opacity):0;
  stopDesktopMotion();
  document.documentElement.dataset.desktopNav=side?'side':'top';
+ positionHomePeriod();
  desktopToggle.setAttribute('aria-pressed',String(side));
  desktopToggle.title=side?'Usar navegación superior':'Usar navegación lateral';
  const focused=document.activeElement;

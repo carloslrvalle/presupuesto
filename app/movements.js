@@ -14,11 +14,20 @@ function fillMethodFilter(){
 }
 function movementHistoryRow(t,mobile){
    const c=getCat(t.catId),isI=t.type==='income',isS=isSavingTx(t),planned=isPlanned(t);
+   if (!mobile) {
+     const title = esc(t.desc || c.name), kind = isI ? 'Ingreso' : isS ? 'Ahorro' : 'Gasto';
+     const pressed = selMode ? selSet.has(t.id) : inspectedMovement === t.id;
+     return `<li class="history-row ledger-row${selMode && pressed ? ' picked' : ''}" data-row="${esc(t.id)}">
+       <button type="button" class="history-edit ledger-entry" data-inspect="${esc(t.id)}" aria-pressed="${pressed}"${selMode ? '' : ' aria-controls="movementInsight"'} aria-description="${selMode ? 'Seleccionar' : 'Consultar'} movimiento">
+         <span class="ledger-symbol" aria-hidden="true">${iconHTML(c.icon,c.color)}</span>
+         <span class="ledger-concept"><b>${title}</b><small>${esc(t.desc ? c.name : kind)}</small></span>
+         <span class="ledger-method">${esc(t.method || 'Sin registrar')}</span>
+         <b class="ledger-amount ${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b>
+       </button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${title}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
+   }
    const action = `${selMode?'Seleccionar':'Editar'} ${isI?'ingreso':isS?'ahorro':'gasto'}`;
-   const meta = mobile
-     ? `<span class="history-secondary"><span class="history-row-meta">${t.desc?`${esc(c.name)} · `:''}<time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></span></span>`
-     : t.desc||t.method?`<span class="history-secondary">${t.desc?`<span class="history-description">${esc(t.desc)}</span>`:''}${t.method?`<span class="history-detail">${esc(t.method)}</span>`:''}</span>`:'';
-   return `<li class="history-row${planned?' planned':''}${selSet.has(t.id)?' picked':''}" data-row="${esc(t.id)}"><button type="button" class="history-edit" data-edit="${esc(t.id)}" aria-description="${action}"${selMode?` aria-pressed="${selSet.has(t.id)}"`:''}><span class="history-icon" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="history-copy"><span class="history-primary">${mobile?`<span class="history-mobile-title">${esc(t.desc||c.name)}</span>`:`<span class="history-category history-desktop-title" title="${esc(c.name)}">${esc(c.name)}</span>`}</span>${meta}</span><b class="history-amount ${isI?'pos':isS?'sv':'xp'}"${isS?' title="Separado como ahorro: no cuenta como gasto"':''}>${isI?'+':isS?'↗':'−'} ${fmt(t.amount)}${mobile&&planned?'<span class="plan-pill">Programado</span>':''}</b></button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${esc(t.desc||c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
+   const meta = `<span class="history-secondary"><span class="history-row-meta">${t.desc?`${esc(c.name)} · `:''}<time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></span></span>`;
+   return `<li class="history-row${planned?' planned':''}${selSet.has(t.id)?' picked':''}" data-row="${esc(t.id)}"><button type="button" class="history-edit" data-edit="${esc(t.id)}" aria-description="${action}"${selMode?` aria-pressed="${selSet.has(t.id)}"`:''}><span class="history-icon" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="history-copy"><span class="history-primary"><span class="history-mobile-title">${esc(t.desc||c.name)}</span></span>${meta}</span><b class="history-amount ${isI?'pos':isS?'sv':'xp'}"${isS?' title="Separado como ahorro: no cuenta como gasto"':''}>${isI?'+':isS?'↗':'−'} ${fmt(t.amount)}${mobile&&planned?'<span class="plan-pill">Programado</span>':''}</b></button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${esc(t.desc||c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
 }
 function movementHistory(list,dayLbl,filtered){
  if(!list.length)return filtered?emptyBox('search','Ningún movimiento coincide con tu búsqueda o filtros.'):emptyBox('receipt','Aún no hay movimientos en este período.','tx','Nuevo movimiento');
@@ -74,6 +83,7 @@ function defaultMovementScope(){return mobileLayout.matches && cycleView('dashbo
 function movementsVisible(){return activeTab() === (mobileLayout.matches ? 'dashboard' : 'movs');}
 const MOV_PAGE_SIZE = 40;
 const movMore = $('#movMore');
+let inspectedMovement = null;
 let movPage = 0, movMobileLimit = MOV_PAGE_SIZE, movQuery = '', movMatches = [], movFiltered = false, movSearchFrame = 0;
 function renderMovs(refreshFilters = true){
   cancelAnimationFrame(movSearchFrame);
@@ -93,7 +103,7 @@ function renderMovs(refreshFilters = true){
   const list = base.filter(t => (!ft || t.type === ft) && !(onlySpend && isSavingTx(t)) && (!fc || t.catId === fc) && (!fm || t.method === fm) && match(t))
     .sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0));
   const query = JSON.stringify([activeProfile,currentMonth,scope,ft,fc,fm,q]);
-  if (query !== movQuery){movPage = 0;movMobileLimit = MOV_PAGE_SIZE;}
+  if (query !== movQuery){inspectedMovement = null;movPage = 0;movMobileLimit = MOV_PAGE_SIZE;}
   movQuery = query;
   movMatches = list;
   movFiltered = Boolean(q || extraCount);
@@ -123,6 +133,8 @@ function renderMovementPage(index){
   movPage = Math.max(0,Math.min(index,pageCount-1));
   const start = movPage * MOV_PAGE_SIZE;
   const list = movMatches.slice(start,start+MOV_PAGE_SIZE);
+  if (selMode || !list.some(t=>t.id === inspectedMovement)) inspectedMovement = null;
+  renderMovementInsight();
   pager.hidden = pageCount <= 1;
   if (!pager.hidden){
     const previous = pager.querySelector('[data-mov-page="-1"]');
@@ -131,13 +143,139 @@ function renderMovementPage(index){
     next.disabled = movPage === pageCount-1;
     $('#movPageRange').textContent = `${start+1}–${start+list.length} de ${movMatches.length}`;
   }
-  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
-  const dayLbl = iso => { const [Y, M, D] = iso.split('-').map(Number), d = new Date(Y, M - 1, D);
-    const diff = Math.round((d - t0) / 864e5), wd = movementWeekday.format(d);
-    const long = `${wd.charAt(0).toUpperCase() + wd.slice(1)} ${D} ${MONTHS_ES[M - 1].toLowerCase()}${Y !== t0.getFullYear() ? ' ' + Y : ''}`;
-    return diff === 0 ? ['Hoy', long] : diff === -1 ? ['Ayer', long] : diff === 1 ? ['Mañana', long] : [long, '']; };
+  const dayLbl = iso => {
+    const [year,month,day] = iso.split('-').map(Number);
+    const date = new Date(year,month-1,day), weekday = movementWeekday.format(date);
+    const includeYear = $('#fltScope').value === 'all' || year !== Number(currentMonth.slice(0,4));
+    return [`<time datetime="${iso}" title="${esc(fmtDateLong(iso))}">${day} ${monthAbbr(iso)}${includeYear ? ' '+year : ''}</time>`, weekday];
+  };
   body.innerHTML = movementHistory(list,dayLbl,movFiltered);
 }
+function movementTimeline(items, kind, selectedDate) {
+  if (!items.length) return '';
+  const scope = $('#fltScope').value, daily = scope === 'month' || scope === 'cycle';
+  const years = [...new Set(items.map(t=>t.date.slice(0,4)))].sort();
+  const yearly = scope === 'all' && years.length > 1;
+  const buckets = new Map();
+  if (daily) {
+    const period = scope === 'cycle' ? cyclePeriod(currentMonth) : {start:currentMonth+'-01',end:dateFor(currentMonth,daysIn(currentMonth))};
+    for (let day = period.start; day <= period.end; day = dateOffset(day,1)) buckets.set(day,0);
+  } else if (yearly) {
+    for (const year of years) buckets.set(year,0);
+  } else {
+    const year = scope === 'year' ? currentMonth.slice(0,4) : years[0];
+    for (let i=0;i<12;i++) buckets.set(shiftMonth(year+'-01',i),0);
+  }
+  const keyOf = date => date.slice(0,daily ? 10 : yearly ? 4 : 7);
+  for (const t of items) {
+    const key = keyOf(t.date);
+    if (buckets.has(key)) buckets.set(key,buckets.get(key)+Number(t.amount||0));
+  }
+  const entries = [...buckets], max = Math.max(1,...buckets.values());
+  const index = selectedDate ? entries.findIndex(([key])=>key===keyOf(selectedDate)) : entries.findLastIndex(([,v])=>v>0);
+  const current = Math.max(0,index);
+  const label = key => daily ? `${Number(key.slice(8))} ${monthAbbr(key)}` : yearly ? key : monthShort(key);
+  const title = `${kind} por ${daily ? 'día' : yearly ? 'año' : 'mes'}`;
+  const readout = ([key,value])=>`${label(key)} · ${fmt(value)}`;
+  const bars = entries.map(([key,value],i)=>`<i data-timeline-value="${esc(readout([key,value]))}"${i===current?' class="current"':''} style="--bar-level:${value/max}"></i>`).join('');
+  return `<div class="movement-timeline" data-kind="${kind}">
+    <div class="timeline-heading"><span>${title}</span><output for="movementTime">${readout(entries[current])}</output></div>
+    <div class="timeline-plot"><div class="timeline-bars" aria-hidden="true">${bars}</div>
+    <input id="movementTime" type="range" min="0" max="${entries.length-1}" value="${current}" step="1" aria-label="${title}" aria-valuetext="${esc(readout(entries[current]))}"></div>
+    <div class="timeline-dates" aria-hidden="true"><span>${label(entries[0][0])}</span><span>${label(entries.at(-1)[0])}</span></div>
+  </div>`;
+}
+
+function highlightMovementTime(input, index) {
+  const timeline = input.closest('.movement-timeline'), bars = timeline.querySelector('.timeline-bars');
+  const target = bars.children[index];
+  if (!target) return;
+  bars.querySelector('.current')?.classList.remove('current');
+  target.classList.add('current');
+  input.value = index;
+  input.setAttribute('aria-valuetext',target.dataset.timelineValue);
+  timeline.querySelector('output').value = target.dataset.timelineValue;
+}
+$('#movementInsight').addEventListener('input',e=>{
+  if (e.target.id==='movementTime') highlightMovementTime(e.target,e.target.valueAsNumber);
+});
+$('#movementInsight').addEventListener('pointermove',e=>{
+  const input = e.target;
+  if (input.id!=='movementTime' || e.pointerType!=='mouse' || e.buttons) return;
+  const rect = input.getBoundingClientRect(), count = Number(input.max)+1;
+  const index = Math.min(count-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*count)));
+  if (index!==input.valueAsNumber) highlightMovementTime(input,index);
+});
+
+function renderMovementInsight() {
+  const panel = $('#movementInsight');
+  const active = movMatches.find(t=>t.id === inspectedMovement);
+  const real = movMatches.filter(t=>!isPlanned(t));
+  if (active) {
+    const c = getCat(active.catId), planned = isPlanned(active);
+    const peers = movMatches.filter(t=>t.catId===active.catId && t.type===active.type && isPlanned(t)===planned && isSavingTx(t)===isSavingTx(active));
+    const total = sum(peers), percent = total ? Math.min(100,active.amount / total * 100) : 0;
+    const kind = active.type==='income' ? 'Ingreso' : isSavingTx(active) ? 'Ahorro' : 'Gasto';
+    panel.innerHTML = `<header class="insight-head"><h2 class="section-title">Detalle del movimiento</h2><button type="button" class="iconbtn" data-insight-back aria-label="Volver al resumen" title="Volver al resumen">${ic('x')}</button></header>
+      <p class="insight-name">${esc(active.desc || c.name)}</p><strong class="report-number">${fmt(active.amount)}</strong>
+      <dl class="insight-facts"><div><dt>Fecha</dt><dd>${esc(fmtDateLong(active.date))}</dd></div><div><dt>Categoría</dt><dd>${esc(c.name)}</dd></div><div><dt>Método</dt><dd>${esc(active.method || 'Sin registrar')}</dd></div><div><dt>Tipo</dt><dd>${kind}${planned ? ' · Programado' : ''}</dd></div></dl>
+      ${movementTimeline(peers,planned?'Programado':kind,active.date)}
+      <div class="insight-share"><span>${planned ? 'Del total programado' : 'Del total registrado'} en ${esc(c.name)}</span><b>${pctTxt(percent)}</b></div>
+      <div class="insight-track" aria-hidden="true"><i style="width:${percent}%;background:${themeInk(c.color)}"></i></div>
+      <p class="insight-caption">${fmt(active.amount)} de ${fmt(total)} en la selección actual</p>
+      <button type="button" class="btn sm insight-edit" data-insight-edit>${ic('pencil')} Editar movimiento</button>`;
+    return;
+  }
+  const expenses = real.filter(t=>t.type==='expense'&&!isSavingTx(t));
+  const incoming = real.filter(t=>t.type==='income');
+  const items = expenses.length ? expenses : incoming.length ? incoming : real.filter(isSavingTx);
+  const kind = expenses.length ? 'Gastos' : incoming.length ? 'Ingresos' : items.length ? 'Ahorro' : 'Gastos';
+  const total = sum(items), amounts = new Map();
+  for (const t of items) amounts.set(t.catId,(amounts.get(t.catId)||0)+Number(t.amount||0));
+  const groups = [...amounts].sort((a,b)=>b[1]-a[1]).map(([id,value])=>({id,c:getCat(id),value}));
+  const key = ({id,c,value}) => `<button type="button" class="insight-category" data-insight-cat="${esc(id)}"${!c.id || $('#fltCat').value===id ? ' disabled' : ''} aria-label="Filtrar ${esc(c.name)}, ${fmt(value)}">
+      <i style="background:${themeInk(c.color)}"></i><span>${esc(c.name)}</span><b>${fmt(value)}</b></button>`;
+  const rest = groups.slice(4);
+  const empty = movMatches.length && !real.length ? 'Los movimientos programados se sumarán en su fecha.' : 'Aún no hay importes registrados con estos filtros.';
+  panel.innerHTML = `<header class="insight-head"><h2 class="section-title">${kind} por categoría</h2></header>
+    <strong class="report-number">${fmt(total)}</strong>
+    <p class="insight-caption">${plural(items.length,'movimiento')} ${items.length===1?'registrado':'registrados'}</p>
+    ${total ? `${movementTimeline(items,kind==='Gastos'?'Gasto':kind==='Ingresos'?'Ingreso':'Ahorro')}
+    <div class="insight-categories">${groups.slice(0,4).map(key).join('')}${rest.length ? `<details><summary>Otras ${rest.length} ${rest.length===1?'categoría':'categorías'}<b>${fmt(rest.reduce((n,g)=>n+g.value,0))}</b>${ic('chevron-down')}</summary><div>${rest.map(key).join('')}</div></details>` : ''}</div>` : `<p class="insight-empty">${empty}</p>`}`;
+}
+
+function inspectMovement(id) {
+  const panel = $('#movementInsight'), previous = inspectedMovement;
+  inspectedMovement = id;
+  for (const button of $('#movBody').querySelectorAll('[data-inspect][aria-pressed="true"]')) button.setAttribute('aria-pressed','false');
+  const rowButton = value => value && $('#movBody').querySelector(`[data-inspect="${CSS.escape(value)}"]`);
+  rowButton(id)?.setAttribute('aria-pressed','true');
+  renderMovementInsight();
+  motionAnimate(panel,[{opacity:.6},{opacity:1}],'fast');
+  if (!id) rowButton(previous)?.focus({preventScroll:true});
+  else if (document.documentElement.dataset.motionInput==='keyboard' || panel.getBoundingClientRect().bottom < $('.topbar').getBoundingClientRect().bottom) {
+    panel.querySelector('[data-insight-back]').focus({preventScroll:true});
+    panel.scrollIntoView({block:'nearest',behavior:reduceMotion()?'instant':'smooth'});
+  }
+}
+
+$('#movementInsight').addEventListener('click', event => {
+  if (event.target.closest('[data-insight-back]')) inspectMovement(null);
+  else if (event.target.closest('[data-insight-edit]')) openTx(inspectedMovement);
+  else {
+    const category = event.target.closest('[data-insight-cat]');
+    if (!category) return;
+    $('#fltCat').value = category.dataset.insightCat;
+    $('#fltCat').dispatchEvent(new Event('change',{bubbles:true}));
+    $('#movFilterClear').focus({preventScroll:true});
+  }
+});
+$('#tab-movs').addEventListener('keydown', event => {
+  if (event.key==='Escape' && inspectedMovement && !selMode && !movAction && !mobileLayout.matches && !$('#view-list').hidden) {
+    event.preventDefault(); inspectMovement(null);
+  }
+});
+
 function loadMoreMovements(){
   if(movMore.hidden || !mobileLayout.matches || !movementsVisible() || movView !== 'list')return;
   const start = movMobileLimit, focusNew = document.activeElement === movMore;
@@ -398,6 +536,7 @@ function renderCalendar(){
     const dayLabel=`${fmtDateLong(iso)}. Ingresos: ${fmt(o?.inc||0)}. Gastos: ${fmt(o?.exp||0)}${o?.saving ? '. Ahorro: '+fmt(o.saving) : ''}${o?.plan ? '. '+plural(o.plan,'programado') : ''}`;
     html += `<button type="button" class="cal-d${we ? ' we' : ''}${kind}${d === today ? ' today' : ''}${iso === calSel ? ' sel' : ''}${today && d > today ? ' future' : ''}${o && o.plan ? ' planned' : ''}" data-day="${iso}" style="--e1:${e.toFixed(0)}%;--e2:${(e * .35).toFixed(0)}%;--g1:${g.toFixed(0)}%;--g2:${(g * .35).toFixed(0)}%;--i:${idx++}" aria-label="${esc(dayLabel)}" title="${esc(dayLabel)}" aria-pressed="${iso===calSel}" tabindex="${iso===calSel?0:-1}">
       <span class="cd-n">${d}</span>${hot ? '<span class="cd-hot" title="Gasto alto">●</span>' : ''}
+      ${!mobileLayout.matches && o ? `<span class="calendar-values">${o.exp ? `<small>−${calendarAmount(o.exp)}</small>` : ''}${o.inc ? `<small class="pos">+${calendarAmount(o.inc)}</small>` : ''}${o.saving ? `<small class="sv">↗${calendarAmount(o.saving)}</small>` : ''}</span>` : ''}
       </button>`;
     if (++col === 7) closeWeek(d);
   }
@@ -483,6 +622,7 @@ $('#fltText').addEventListener('input', () => {
 let selMode = false; const selSet = new Set();
 const selBar = document.createElement('div'); selBar.className = 'sel-bar'; selBar.hidden = true; selBar.inert = true; document.body.appendChild(selBar);
 function setSelMode(on){
+  if (on) inspectedMovement = null;
   selMode = on; selSet.clear(); renderSelUI(); renderMovs();
 }
 function renderSelUI(){
@@ -529,6 +669,8 @@ $('#movBody').addEventListener('click', e => {
 }, true);
 $('#movBody').addEventListener('click', e => {
   const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+  const inspected = e.target.closest('[data-inspect]');
+  if (inspected) inspectMovement(inspectedMovement === inspected.dataset.inspect ? null : inspected.dataset.inspect);
   if (ed) openTx(ed.dataset.edit);
   if (dl) delTxUndo(dl.dataset.del);
 });

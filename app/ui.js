@@ -26,8 +26,6 @@ function planningHeader(){
  $('#prevM').title=bothCycles?'Cierre anterior':headerCycle?'Ciclo anterior':'Mes anterior';$('#nextM').title=bothCycles?'Cierre siguiente':headerCycle?'Ciclo siguiente':'Mes siguiente';
  const labels=document.querySelectorAll('#tab-dashboard .kpi .label');
  [cy?'Ingresos del ciclo':'Ingresos del mes',cy?'Gastos del ciclo':'Gastos del mes','Saldo acumulado','Tasa de ahorro'].forEach((text,i)=>{if(!labels[i])return;for(const node of labels[i].childNodes)if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){node.textContent=text;break;}});
- $('#topExp').closest('.card').querySelector('.section-title').textContent='Gastos recientes';
- $('#barsWrap').closest('.card').querySelector('.section-title').textContent='Evolución de ingresos y gastos';
  const copy=$('#btnCopyPrev span');if(copy)copy.textContent=cy?'Copiar ciclo anterior':'Copiar mes anterior';
 }
 function shortPeriodLabel(m){const p=cyclePeriod(m);return p.start.slice(0,4)!==p.end.slice(0,4)?cycleLabel(m):[p.start,p.end].map(d=>fmtDateLong(d).replace(/\s+\d{4}$/,'')).join(' – ');}
@@ -35,7 +33,7 @@ function renderPeriodControls(){
  const cy=cycleEnabled();
  document.querySelectorAll('[data-plan-controls]').forEach(el=>{
   el.dataset.periodMode=cy?'cycle':'calendar';
-  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button><span class="period-range" title="${cy?cycleLabel(currentMonth):monthLong(currentMonth)}">${cy?shortPeriodLabel(currentMonth):monthLong(currentMonth)}</span>${el.closest('#tab-dashboard')?'<button type="button" class="info-tip" aria-label="Ayuda del período" data-tip="El ciclo reúne compras de dos meses en un solo presupuesto. Cada movimiento conserva su fecha y Análisis usa meses calendario.">'+ic('info')+'</button>':''}`;
+  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button><span class="period-range" title="${cy?cycleLabel(currentMonth):monthLong(currentMonth)}">${cy?shortPeriodLabel(currentMonth):monthLong(currentMonth)}</span>${el===homePeriodControls?'<button type="button" class="info-tip" aria-label="Ayuda del período" data-tip="El ciclo reúne compras de dos meses en un solo presupuesto. Cada movimiento conserva su fecha y Análisis usa meses calendario.">'+ic('info')+'</button>':''}`;
  });
  const help=$('#tab-budget .toolbar>.info-tip');if(help)help.dataset.tip='Elige mes o ciclo en el calendario. «Copiar mes anterior» trae el plan del período pasado y «Usar como base» lo aplica a los períodos siguientes que no tengan plan propio. Tus movimientos conservan su fecha.';
  planningHeader();
@@ -68,7 +66,8 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#periodApply')){
   if(!setPlanningMode(periodDraft.enabled,periodDraft.day))return;
   $('#periodDialog').close();
-  $(periodDraft.fromHeader?'#monthLabel':'.tab.active [data-period-open]')?.focus({preventScroll:true});
+  const trigger = periodDraft.fromHeader ? $('#monthLabel') : activeTab()==='dashboard' ? homePeriodControls.querySelector('[data-period-open]') : $('.tab.active [data-period-open]');
+  trigger?.focus({preventScroll:true});
  }
 });
 function setPlanningMode(enabled,day=cycleDay()){
@@ -430,7 +429,7 @@ function replayBarChart(chart){
  chart.stop();
  chart.resize();
  if(animate){
-  if(!chart.options.animation)chart.options.animation=chart===chBars?evolutionAnimation():stagger();
+  if(!chart.options.animation)chart.options.animation=stagger();
   chart.$entered=false;
   chart.reset();
  }
@@ -677,7 +676,7 @@ function rollDigits(el, text, dur){
   if (before) animateMoneyDigitSpacing(el,track,map,before);
   el._rollMap = map; el._rollText = el.textContent;
 }
-const rollsDigits = el => el.matches('#anKpis .value') || (mobileLayout.matches && el.matches('#tab-dashboard .dashboard-kpis .value,#mobileBudgetTotal'));
+const rollsDigits = el => el.matches('#anKpis .value,#tab-dashboard .dashboard-kpis .value') || (mobileLayout.matches && el.id==='mobileBudgetTotal');
 function animateDigit(digit, from, duration = MOTION.number){
   digit._spin = holdUntilPainted(digit.animate([{transform:from},{transform:'translateY(calc(var(--n) * -1lh))'}],
     {pseudoElement:'::before',duration,easing:MOTION.dataEase}));
@@ -698,6 +697,9 @@ function countUp(el, to, kind = 'money', cls, animateDigits = true){
   if (rollsDigits(el)){
     const key = el.id || el.dataset.k, target = kind === 'pct' ? to.toFixed(1) + '%' : fmt(to), changed = key in numMemo && numMemo[key] !== to;
     if (cls !== undefined) el.className = cls;
+    // Las columnas animadas representan un solo importe para el lector de pantalla.
+    el.setAttribute('role','img');
+    el.setAttribute('aria-label',target);
     numMemo[key] = to; el._countValue = to; el._countTarget = to; el._fitTexts = [target];
     if (el.textContent !== target || !el.firstElementChild) rollDigits(el, target, changed && animateDigits && !reduceMotion() ? MOTION.number : 0);
     else fitMetricValue(el);
@@ -705,6 +707,10 @@ function countUp(el, to, kind = 'money', cls, animateDigits = true){
   }
   const key=el.id||el.dataset.k, target=kind==='pct'?to.toFixed(1)+'%':fmt(to);
   if(cls!==undefined)el.className=cls;
+  if(el.getAttribute('role')==='img'){
+    el.removeAttribute('role');
+    el.removeAttribute('aria-label');
+  }
   cancelAnimationFrame(el._raf);el._raf=0;
   numMemo[key]=to;el._countValue=to;el._countTarget=to;el._fitTexts=[target];
   if(el.textContent!==target||el.childElementCount)el.textContent=target;
@@ -825,6 +831,11 @@ function showTab(name, scrollTop = 0){
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
       if (enterMobileBudget) revealMobileBudgetBars();
     }
+    if (name === 'dashboard' && !mobileLayout.matches) {
+      $('#tab-dashboard .dashboard-kpis').querySelectorAll('.value').forEach(spinValue);
+      revealPlanMeter($('#dashboardPlanMeter'));
+    }
+    if (name === 'budget' && !mobileLayout.matches) revealPlanMeter($('#budgetOverview'));
     if (name === 'goals') revealGoalProgress();
     if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
     if (name === 'analysis') {

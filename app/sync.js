@@ -1,7 +1,8 @@
 // Presupuesto: sync.js — ver README.md del proyecto para responsabilidades y orden de carga.
-/* ---------- Google Sheets ---------- */
+/* ---------- Sincronización (Cloudflare D1 o Apps Script) ---------- */
 const SYNC_KEY = 'budgetPlanner.sync';
-const validSyncUrl = url => /^https:\/\/script\.google\.com\/[^?#]+\/exec$/.test(url);
+const isWorkerUrl = url => /^https:\/\/[a-z\d-]+\.[a-z\d-]+\.workers\.dev\/?$/i.test(url);
+const validSyncUrl = url => isWorkerUrl(url) || /^https:\/\/script\.google\.com\/[^?#]+\/exec$/.test(url);
 const readSyncConfig = () => JSON.parse(localData.readText(SYNC_KEY)) || {};
 let sync = (() => { try { return readSyncConfig(); } catch(e){ return {}; } })();
 if (sync.auto === undefined) sync.auto = true;
@@ -46,7 +47,7 @@ function scheduleSyncRecovery(err){
   syncRetryTimer = setTimeout(async () => {
     syncRetryTimer = null;
     if (!syncOn() || !sync.auto || navigator.onLine === false || profile !== activeProfile || connection !== sync.url + '|' + sync.token) return;
-    // Primero concilia con Sheets: un envío interrumpido puede haberse guardado en el servidor.
+    // Primero concilia con la nube: un envío interrumpido puede haberse guardado en el servidor.
     await startupSync(); await pushOtherPending();
   }, delay);
 }
@@ -67,16 +68,16 @@ function setBadge(kind='local',text='Guardado en este dispositivo'){
  b.dataset.alerted=kind==='err'?text:'';
  b.hidden=false;b.className='sync-badge '+kind;b.title=text;b.setAttribute('aria-label',text+'. Ver estado del guardado');b.innerHTML='<span class="sb-t">'+esc(text)+'</span>';
  const dot=$('#mobileHomeSync');
- const dotStatus=kind==='ok'?'Sincronizado con Google Sheets':kind==='local'?'Guardado en este dispositivo. Sheets sin conectar':text;
+ const dotStatus=kind==='ok'?'Sincronizado con la nube':kind==='local'?'Guardado en este dispositivo. Nube sin conectar':text;
  dot.className='sync-badge '+kind;dot.title=dotStatus;dot.setAttribute('aria-label',dotStatus+'. Ver estado del guardado');
 }
 function updateSyncInfo(err, phase){
  if (err === null) syncIssue = null;
  else if (err) syncIssue = {scope:syncScope(), message:err, phase};
  const conflict = syncConflict();
- const status=localTabChanged?'Otra pestaña cambió los datos. Carga la copia más reciente para continuar.':localSaveFailed?'No se pudo guardar en este dispositivo. Mantén la app abierta.':conflict?'Hay cambios de dos dispositivos que necesitan revisión. Tu copia local se conserva.':!syncOn()?'Guardado en este dispositivo. Sin conectar a Sheets.':sync.pending?'Guardado en este dispositivo. Pendiente de confirmación en Sheets.':sync.lastSync?'Datos confirmados con Sheets.':'Guardado en este dispositivo. Sin confirmación de Sheets.';
+ const status=localTabChanged?'Otra pestaña cambió los datos. Carga la copia más reciente para continuar.':localSaveFailed?'No se pudo guardar en este dispositivo. Mantén la app abierta.':conflict?'Hay cambios de dos dispositivos que necesitan revisión. Tu copia local se conserva.':!syncOn()?'Guardado en este dispositivo. Sin conectar a la nube.':sync.pending?'Guardado en este dispositivo. Pendiente de confirmación en la nube.':sync.lastSync?'Datos confirmados con la nube.':'Guardado en este dispositivo. Sin confirmación de la nube.';
  const issue = syncOn() && !conflict && !localSaveFailed && !localTabChanged ? currentSyncIssue() : null;
- const detail = issue ? (issue.phase === 'save' ? ' Falló el envío a Sheets. ' : ' Falló la carga desde Sheets. ') + issue.message : '';
+ const detail = issue ? (issue.phase === 'save' ? ' Falló el envío a la nube. ' : ' Falló la carga desde la nube. ') + issue.message : '';
  $('#syncInfo').textContent=status+detail+(sync.lastSync?' Última confirmación: '+new Date(sync.lastSync).toLocaleString('es-PE'):'');
  const button=$('#syncReview');if(button){button.hidden=!syncConflict()&&!syncConflict(otherProfile());button.textContent=syncConflict()?'Revisar cambios entre dispositivos':'Revisar cambios de '+profOf(otherProfile()).name;}renderConnBox();
 }
@@ -109,30 +110,34 @@ async function askPersist(){
 }
 window.addEventListener('appinstalled', () => setTimeout(askPersist, 800));
 async function callSheets(payload, {verifyOnly = false} = {}){
-  const url = sync.url, token = sync.token, profile = activeProfile;
+  const url = sync.url, token = sync.token, profile = activeProfile, worker = isWorkerUrl(url);
+  const {data, ...request} = payload;
+  // El Worker no procesa los datos para ahorrar CPU: van validados y en una segunda línea.
+  if (worker && data) validateStateData(data);
+  const body = JSON.stringify({token,profile,profiles,protocol:2,...(worker ? request : payload)}) + (worker && data ? '\n' + JSON.stringify(data) : '');
   const controller = new AbortController(); let timer;
   const timeout = new Promise((_, reject) => { timer = setTimeout(() => {
-    const err = new Error('Sheets tardó demasiado. Tus cambios siguen guardados en este dispositivo.');
+    const err = new Error('La nube tardó demasiado. Tus cambios siguen guardados en este dispositivo.');
     err.retryable = true; reject(err); controller.abort();
   }, SYNC_TIMEOUT_MS); });
   let j;
   try {
     j = await Promise.race([timeout, (async () => {
       let res;
-      try { res = await fetch(url, {method:'POST', signal:controller.signal, headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({token,profile,profiles,protocol:2,...payload})}); }
-      catch(e){ const err = new Error('Sin conexión a Sheets. Tus cambios siguen en este dispositivo.'); err.retryable = true; throw err; }
+      try { res = await fetch(url, {method:'POST', signal:controller.signal, headers:{'Content-Type':'text/plain;charset=utf-8'}, body}); }
+      catch(e){ const err = new Error('Sin conexión a la nube. Tus cambios siguen en este dispositivo.'); err.retryable = true; throw err; }
       if (!res.ok){ const err = new Error('HTTP ' + res.status); err.retryable = res.status === 408 || res.status === 429 || res.status >= 500; throw err; }
-      try { return await res.json(); } catch(e){ throw new Error('Respuesta inválida. Revisa la URL y que la implementación sea "Cualquier persona".'); }
+      try { return await res.json(); } catch(e){ throw new Error(worker ? 'Respuesta inválida. Revisa la URL del Worker.' : 'Respuesta inválida. Revisa la URL y que la implementación sea "Cualquier persona".'); }
     })()]);
   } finally { clearTimeout(timer); }
   if (sync.url !== url || sync.token !== token || (!payload.profile && activeProfile !== profile)) throw new Error('La conexión o el usuario cambió durante la sincronización.');
-  if (!j || typeof j !== 'object') throw new Error('Respuesta inválida de Sheets.');
-  if (!j.ok){ const err = new Error(j.error || 'Error del script'); err.code=j.code;err.remote=j.data; err.retryable = /lock timeout|timed out|too many times|try again/i.test(err.message); throw err; }
+  if (!j || typeof j !== 'object') throw new Error('Respuesta inválida de la nube.');
+  if (!j.ok){ const err = new Error(j.error || 'Error del servicio'); err.code=j.code;err.remote=j.data; err.retryable = /lock timeout|timed out|too many times|try again/i.test(err.message); throw err; }
   if (j.data) validateStateData(j.data);
   if (j.profiles?.list?.length) validateProfilesData(j.profiles);
   if (verifyOnly) {
-    if (j.protocol !== 2) throw new Error('Actualiza Codigo.gs y su implementación para activar la sincronización protegida.');
-    if (!j.data) throw new Error('Sheets devolvió datos incompletos.');
+    if (j.protocol !== 2) throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
+    if (!j.data) throw new Error('La nube devolvió datos incompletos.');
     return j;
   }
   const connectionKey=sync.url+'|'+sync.token;
@@ -160,7 +165,7 @@ function emptySyncData(data){
 }
 function acceptSyncRemote(remote,profile=activeProfile){
  if(localTabChanged||localRecovery)return false;
- if(!remote||!Array.isArray(remote.categories)||!Array.isArray(remote.transactions))throw new Error('Sheets devolvió datos incompletos. Se conserva la copia local.');
+ if(!remote||!Array.isArray(remote.categories)||!Array.isArray(remote.transactions))throw new Error('La nube devolvió datos incompletos. Se conserva la copia local.');
  normalizeCategoryData(validateStateData(remote));
  const base=readSyncBase(profile),local=SyncCore.clone(snapshot()),rev=Number(remote.rev)||0;
  if(rev<Math.max(Number(sync.rev)||0,Number(base?.rev)||0)){setBadge(sync.pending?'pending':'ok',sync.pending?'Pendiente de sincronizar':'Sincronizado');updateSyncInfo();return false;}
@@ -181,7 +186,7 @@ syncCheck.onclick = async () => {
   const scope = syncScope(), result = $('#syncCheckResult');
   syncCheckScope = scope;
   syncCheck.disabled = true;
-  result.textContent = 'Comprobando la lectura de Sheets…';
+  result.textContent = 'Comprobando la lectura de la nube…';
   try {
     const checked = await callSheets({action:'load', profiles:undefined}, {verifyOnly:true});
     if (scope === syncScope()) {
@@ -217,7 +222,7 @@ function syncConflictValue(value,path=[]){
 function openSyncConflicts(){
  const saved=syncConflict();if(!saved)return;const result=SyncCore.reconcile(readSyncBase()?.data||null,snapshot(),saved.remote);
  if(!result.conflicts.length){clearSyncConflict();acceptSyncRemote(saved.remote);if(sync.auto)pushNow();return;}
- syncConflictDialog.innerHTML='<form id="syncConflictForm"><div class="dlg-head"><h3 id="syncConflictTitle">Revisar cambios · '+esc(profOf(activeProfile).name)+'</h3><button type="button" class="iconbtn" data-sync-conflict-close aria-label="Cerrar">'+ic('x')+'</button></div><div class="dlg-body"><p>Dos dispositivos modificaron el mismo dato. Elige qué conservar. Los cambios compatibles se combinan automáticamente.</p><div class="sync-conflict-list">'+result.conflicts.map((item,i)=>'<fieldset><legend>'+esc(syncConflictLabel(item,saved.remote))+'</legend>'+['local','remote'].map(side=>'<label><input type="radio" required name="choice'+i+'" value="'+side+'"><span><small>'+(side==='local'?'En este dispositivo':'En Sheets')+'</small><b>'+esc(syncConflictValue(item[side],item.path))+'</b></span></label>').join('')+'</fieldset>').join('')+'</div></div><div class="dlg-actions dlg-foot"><button type="button" class="btn" data-sync-conflict-close>Revisar después</button><button type="submit" class="btn primary">Conservar selección</button></div></form>';
+ syncConflictDialog.innerHTML='<form id="syncConflictForm"><div class="dlg-head"><h3 id="syncConflictTitle">Revisar cambios · '+esc(profOf(activeProfile).name)+'</h3><button type="button" class="iconbtn" data-sync-conflict-close aria-label="Cerrar">'+ic('x')+'</button></div><div class="dlg-body"><p>Dos dispositivos modificaron el mismo dato. Elige qué conservar. Los cambios compatibles se combinan automáticamente.</p><div class="sync-conflict-list">'+result.conflicts.map((item,i)=>'<fieldset><legend>'+esc(syncConflictLabel(item,saved.remote))+'</legend>'+['local','remote'].map(side=>'<label><input type="radio" required name="choice'+i+'" value="'+side+'"><span><small>'+(side==='local'?'En este dispositivo':'En la nube')+'</small><b>'+esc(syncConflictValue(item[side],item.path))+'</b></span></label>').join('')+'</fieldset>').join('')+'</div></div><div class="dlg-actions dlg-foot"><button type="button" class="btn" data-sync-conflict-close>Revisar después</button><button type="submit" class="btn primary">Conservar selección</button></div></form>';
  syncConflictDialog.querySelectorAll('[data-sync-conflict-close]').forEach(b=>b.onclick=()=>syncConflictDialog.close());
  const profile=activeProfile,url=sync.url;
  syncConflictDialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(profile!==activeProfile||url!==sync.url){syncConflictDialog.close();return;}
@@ -328,14 +333,14 @@ async function performPush(){
   if(syncConflict()){setBadge('err','Cambios por revisar');updateSyncInfo();return false;}
   if(navigator.onLine===false){const err=new Error('Se enviará al recuperar la conexión.');err.retryable=true;throw err;}
   // Verifica siempre el servidor y su revisión antes de escribir, incluso al reintentar.
-  const loaded=await callSheets({action:'load'});if(loaded.protocol!==2)throw new Error('Actualiza Codigo.gs y su implementación para activar la sincronización protegida.');
+  const loaded=await callSheets({action:'load'});if(loaded.protocol!==2)throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
   if(!valid())return false;
   if(!acceptSyncRemote(loaded.data,profile))return false;
   if(!sync.pending){setBadge('ok','Sincronizado');updateSyncInfo(null);return true;}
-  const sent=SyncCore.clone(snapshot()),seq=changeSeq,base=Number(sync.rev)||0;setBadge('busy','Enviando a Sheets…');
+  const sent=SyncCore.clone(snapshot()),seq=changeSeq,base=Number(sync.rev)||0;setBadge('busy','Enviando a la nube…');
   phase = 'save';
   const res=await callSheets({action:'save',data:sent,base});if(!valid())return false;
-  if(res.protocol!==2||!Number.isInteger(res.rev)||res.rev<=base)throw new Error('Sheets no confirmó el guardado. Se conserva el pendiente.');
+  if(res.protocol!==2||!Number.isInteger(res.rev)||res.rev<=base)throw new Error('La nube no confirmó el guardado. Se conserva el pendiente.');
   if(res.rev<Number(sync.rev)){setBadge(sync.pending?'pending':'ok',sync.pending?'Pendiente de sincronizar':'Sincronizado');updateSyncInfo(null);return true;}
   rememberSyncBase(sent,res.rev,profile);sync.rev=res.rev;sync.lastSync=Date.now();
   sync.pending=seq!==changeSeq||!SyncCore.same(snapshot(),sent);saveSync();
@@ -344,7 +349,7 @@ async function performPush(){
   if(!valid())return false;
   sync.pending=true;saveSync();
   if(err.code==='REV_CONFLICT'&&err.remote){acceptSyncRemote(err.remote,profile);if(!syncConflict()){err.retryable=true;succeeded=true;}}
-  setBadge(syncConflict()?'err':err.retryable?'pending':'err',syncConflict()?'Cambios por revisar':err.retryable?'Guardado aquí · Pendiente de sincronizar':'Sin confirmar en Sheets');updateSyncInfo(err.code==='REV_CONFLICT'?null:err.message, phase);scheduleSyncRecovery(err);return false;
+  setBadge(syncConflict()?'err':err.retryable?'pending':'err',syncConflict()?'Cambios por revisar':err.retryable?'Guardado aquí · Pendiente de sincronizar':'Sin confirmar en la nube');updateSyncInfo(err.code==='REV_CONFLICT'?null:err.message, phase);scheduleSyncRecovery(err);return false;
  }finally{pushing=false;if(valid()&&succeeded&&sync.pending&&sync.auto&&!syncConflict()){clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,1200);}}
 }
 function schedulePush(){
@@ -361,8 +366,8 @@ async function startupLoad(){
  const profile=activeProfile,connection=sync.url+'|'+sync.token;
  try{
   if(syncConflict()){setBadge('err','Cambios por revisar');updateSyncInfo();return;}
-  setBadge('busy','Consultando Sheets…');
-  const j=await callSheets({action:'load'});if(j.protocol!==2)throw new Error('Actualiza Codigo.gs y su implementación para activar la sincronización protegida.');
+  setBadge('busy','Consultando la nube…');
+  const j=await callSheets({action:'load'});if(j.protocol!==2)throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
   if(localTabChanged||profile!==activeProfile||connection!==sync.url+'|'+sync.token)return false;
   if(!acceptSyncRemote(j.data,profile))return;
   if(sync.pending){setBadge('pending','Guardado aquí · Pendiente de sincronizar');if(sync.auto&&!await pushNow())return false;}
@@ -370,24 +375,24 @@ async function startupLoad(){
   if (currentSyncIssue()?.phase === 'load' || !sync.pending) updateSyncInfo(null);
   else updateSyncInfo();
   return true;
- }catch(err){if(localTabChanged||profile!==activeProfile||connection!==sync.url+'|'+sync.token)return false;setBadge('err','Sin confirmar en Sheets');updateSyncInfo(err.message, 'load');scheduleSyncRecovery(err);return false;}
+ }catch(err){if(localTabChanged||profile!==activeProfile||connection!==sync.url+'|'+sync.token)return false;setBadge('err','Sin confirmar en la nube');updateSyncInfo(err.message, 'load');scheduleSyncRecovery(err);return false;}
 }
 
 $('#btnSyncConnect').onclick=async()=>{
  const url=$('#syncUrl').value.trim(),token=$('#syncToken').value.trim();
  // El error queda junto a su campo y el foco va al primero que requiere corrección.
- const errors=[['syncUrl',validSyncUrl(url)?'':'La URL debe ser de script.google.com y terminar en /exec.'],['syncToken',token?'':'Ingresa la clave.']];
+ const errors=[['syncUrl',validSyncUrl(url)?'':'Usa la URL de tu Worker (workers.dev) o la de Apps Script que termina en /exec.'],['syncToken',token?'':'Ingresa la clave.']];
  for(const [id,msg] of errors){$('#'+id).setAttribute('aria-invalid',String(!!msg));$('#'+id+'Error').textContent=msg;}
  const invalid=errors.find(([,msg])=>msg);if(invalid)return $('#'+invalid[0]).focus();
  resetSyncRecovery();if(url!==sync.url||token!==sync.token){sync.rev=0;sync.lastSync=0;sync.byProf={};for(const pr of profiles.list){localData.remove(syncCacheKey('base',pr.id));localData.remove(syncCacheKey('conflict',pr.id));syncCacheMemory.delete(syncCacheKey('base',pr.id));syncCacheMemory.delete(syncCacheKey('conflict',pr.id));}}
  sync.url=url;sync.token=token;sync.auto=$('#syncAuto').checked;sync.pending=true;saveSync();await startupSync();
 };
 $('#btnSyncPush').onclick = async () => {
-  if (!syncOn()) return toast('Primero conecta tu hoja');
+  if (!syncOn()) return toast('Primero conecta la nube');
   changeSeq++; sync.pending=true;saveSync();
-  const ok=await pushNow();toast(ok&&!sync.pending?'Datos confirmados en Sheets':syncConflict()?'Revisa los cambios de ambos dispositivos':'Los cambios siguen pendientes de confirmación');
+  const ok=await pushNow();toast(ok&&!sync.pending?'Datos confirmados en la nube':syncConflict()?'Revisa los cambios de ambos dispositivos':'Los cambios siguen pendientes de confirmación');
 };
-$('#btnSyncPull').onclick=async()=>{if(!syncOn())return toast('Primero conecta tu hoja');await startupSync();};
+$('#btnSyncPull').onclick=async()=>{if(!syncOn())return toast('Primero conecta la nube');await startupSync();};
 $('#syncAuto').addEventListener('change', e => { sync.auto = e.target.checked; saveSync(); resetSyncRecovery(); if (sync.auto && sync.pending) pushNow(); });
 window.addEventListener('online', () => { resetSyncRecovery(); if (syncOn() && sync.auto) startupSync().then(pushOtherPending); });
 window.addEventListener('pagehide',()=>{if(saveLocal())saveSync();});

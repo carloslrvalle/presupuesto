@@ -55,7 +55,7 @@ methodsInput.addEventListener('change', () => {
 });
 $('#btnWipe').onclick = async () => {
   const profile = activeProfile;
-  if (!(await ask({title:'¿Borrar todo?', msg:'Se borrarán todos los movimientos y presupuestos (también en Sheets si está conectado). Te recomiendo exportar un respaldo antes.', ok:'Borrar todo', icon:'🧹'}))) return;
+  if (!(await ask({title:'¿Borrar todo?', msg:'Se borrarán todos los movimientos y presupuestos (también en la nube si está conectado). Te recomiendo exportar un respaldo antes.', ok:'Borrar todo', icon:'🧹'}))) return;
   if (activeProfile !== profile || !saveChange(() => { state.transactions = []; state.budgets = {}; })) return;
   renderAll(); toast('Datos borrados');
 };

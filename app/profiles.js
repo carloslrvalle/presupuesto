@@ -117,14 +117,14 @@ let switching = false, otherPush = null;
 function pushOtherPending(){
  if(otherPush)return otherPush;const other=otherProfile(),bp=(sync.byProf||{})[other];if(!syncOn()||!sync.auto||!bp?.pending||syncConflict(other))return Promise.resolve(false);
  otherPush=(async()=>{try{
-  const loaded=await callSheets({action:'load',profile:other});if(loaded.protocol!==2)throw new Error('Actualiza Apps Script para sincronizar de forma protegida.');
+  const loaded=await callSheets({action:'load',profile:other});if(loaded.protocol!==2)throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
    const st=profileState(other);if(!st||!sync.auto||!sameSyncConnection(readSyncConfig()))return false;
    const snap=SyncCore.clone(withState(st,()=>snapshot())),base=readSyncBase(other),remote=loaded.data;
-  if(!remote||!Array.isArray(remote.categories))throw new Error('Respuesta incompleta de Sheets');
+  if(!remote||!Array.isArray(remote.categories))throw new Error('Respuesta incompleta de la nube');
    normalizeCategoryData(remote);
   const result=emptySyncData(remote)?{data:snap,conflicts:[]}:SyncCore.reconcile(base?.data||null,snap,remote);
   if(result.conflicts.length){writeSyncCache('conflict',{remote,rev:remote.rev},other);return false;}
-  const sent=result.data,res=await callSheets({action:'save',profile:other,data:sent,base:Number(remote.rev)||0});if(res.protocol!==2||!Number.isInteger(res.rev)||res.rev<=Number(remote.rev||0))throw new Error('Sin confirmación de Sheets');
+  const sent=result.data,res=await callSheets({action:'save',profile:other,data:sent,base:Number(remote.rev)||0});if(res.protocol!==2||!Number.isInteger(res.rev)||res.rev<=Number(remote.rev||0))throw new Error('Sin confirmación de la nube');
    const key=storeKey(other),before=localData.readText(key);
    if(!before||!sameSyncConnection(readSyncConfig()))return false;
    const latest=cleanState(JSON.parse(before));
@@ -198,7 +198,7 @@ $('#profEdit').addEventListener('change', e => {
   const pr = profOf(i.closest('[data-pid]').dataset.pid), v = i.value.trim().slice(0, 24) || (pr.id === 'p1' ? 'Usuario 1' : 'Usuario 2');
   if (v !== pr.name){ pr.name = v; commitProfiles(); toast('Nombre actualizado', {icon:'user'}); }
 });
-// La foto se reduce a 160 × 160 px para que viaje liviana a Sheets
+// La foto se reduce a 160 × 160 px para que viaje liviana a la nube
 function readPhoto(file){ return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => { const S = 160, c = document.createElement('canvas'); c.width = c.height = S; const k = Math.max(S / img.width, S / img.height), w = img.width * k, h = img.height * k;
     c.getContext('2d').drawImage(img, (S - w) / 2, (S - h) / 2, w, h); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', .82)); };
@@ -256,7 +256,7 @@ function otherStateFromRemote(id,data,prev=profileState(id)||{}){
   if (d.rev != null) out.rev = d.rev;
   delete out.methods; return out;
 }
-// Trae lo último del otro usuario desde Sheets (para «Ambos» y las metas compartidas), como máximo cada minuto
+// Trae lo último del otro usuario desde la nube (para «Ambos» y las metas compartidas), como máximo cada minuto
 let otherAt = 0;
 async function refreshOther(force){
   const other = otherProfile(), key=storeKey(other);

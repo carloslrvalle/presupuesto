@@ -125,7 +125,7 @@ let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#btnInstall').hidden = false; });
 $('#btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#btnInstall').hidden = true; };
 askPersist();
-if (window.__connFromLink === 'new') setTimeout(() => toast('Conectado con tu link: trayendo tus datos de Sheets', {icon:'link'}), 600);
+if (window.__connFromLink === 'new') setTimeout(() => toast('Conectado con tu link: trayendo tus datos de la nube', {icon:'link'}), 600);
 else if (window.__connFromLink === 'bad') setTimeout(() => toast('⚠️ El link de conexión no es válido'), 600);
 // Punto de partida del registro de cambios: desde aquí cada edición queda fechada para sincronizar
 if (!_snapRec) _snapRec = snapState();

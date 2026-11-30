@@ -6,7 +6,7 @@ const isTouchPhone = () => innerWidth <= 600;
 // Hoja (diálogo) en el celular: se cierra deslizándola hacia abajo desde su parte superior
 // ui.js gestiona el arrastre con Pointer Events para ratón, lápiz y tacto;
 // un único controlador respeta cancel y evita cierres duplicados o diferidos.
-// Deslizar a los lados cambia de mes; jalar hacia abajo (arriba de todo) sincroniza con Sheets
+// Deslizar a los lados cambia de mes; jalar hacia abajo (arriba de todo) sincroniza con la nube
 const ptr = document.createElement('div'); ptr.className = 'ptr'; ptr.innerHTML = ic('refresh-cw'); document.body.appendChild(ptr);
 let sw = null, ptrBusy = false;
 function returnRefreshIndicator(){
@@ -42,7 +42,7 @@ document.addEventListener('touchend', e => {
 document.addEventListener('touchcancel',cancelTouchGesture,{passive:true});
 async function pullRefresh(){
   ptrBusy = true; ptr.classList.add('spin', 'back'); ptr.style.opacity = 1; ptr.style.transform = 'translateY(44px)';
-  try { if (sync.pending && !await pushNow()) return toast('Los cambios siguen pendientes de confirmación'); if (!await startupLoad()) return toast('No se pudo confirmar la actualización con Sheets'); otherAt = 0; await refreshOther(true); renderAll(); toast('Actualizado con Sheets', {icon:'cloud'}); }
+  try { if (sync.pending && !await pushNow()) return toast('Los cambios siguen pendientes de confirmación'); if (!await startupLoad()) return toast('No se pudo confirmar la actualización con la nube'); otherAt = 0; await refreshOther(true); renderAll(); toast('Actualizado con la nube', {icon:'cloud'}); }
   catch(e){ toast('⚠️ No se pudo actualizar'); }
   finally { ptrBusy = false; ptr.classList.remove('spin'); returnRefreshIndicator(); }
 }
@@ -228,14 +228,14 @@ function setupSettings(){
  const configDetails=disclosure('Configurar conexión',config);configDetails.id='settingsConnectionConfig';stack.append(configDetails);
  const advanced=document.createElement('div');advanced.append($('#btnSyncPush'),$('#btnSyncPull'));advanced.className='toolbar';
  const advancedDetails=disclosure('Opciones avanzadas',advanced);
- connection.querySelector('p').textContent='Tus cambios se guardan en este dispositivo y se sincronizan con tu hoja cuando hay conexión.';
+ connection.querySelector('p').textContent='Tus cambios se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión.';
  const emptyToolbar=stack.querySelector('.toolbar');if(emptyToolbar)emptyToolbar.remove();
  $('#syncToken').type='password';$('#syncToken').insertAdjacentHTML('afterend','<button class="btn sm" type="button" id="settingsShowKey" aria-pressed="false">Mostrar clave</button>');
  $('#settingsShowKey').onclick=e=>{const show=$('#syncToken').type==='password';$('#syncToken').type=show?'text':'password';e.currentTarget.textContent=show?'Ocultar clave':'Mostrar clave';e.currentTarget.setAttribute('aria-pressed',String(show));};
  stack.append(configDetails,advancedDetails);
  const connHeading=$('#connBox .conn-h');if(connHeading)connHeading.lastChild.textContent='Conectar otro dispositivo';
  backup.querySelector('p').textContent='Descarga una copia para conservarla o restaura un respaldo anterior.';
- danger.querySelector('p').textContent='Borra movimientos y presupuestos del usuario activo. Con sincronización automática, el borrado también se enviará a Sheets. Exporta un respaldo antes de continuar.';
+ danger.querySelector('p').textContent='Borra movimientos y presupuestos del usuario activo. Con sincronización automática, el borrado también se enviará a la nube. Exporta un respaldo antes de continuar.';
  panel('data').append(connection,disclosure('Respaldos y exportación',backup),disclosure('Borrar datos',danger,'settings-danger'));
  root.addEventListener('click',e=>{const b=e.target.closest('[data-settings-target]');if(b)openSettingsSection(b.dataset.settingsTarget,true);});
  $('#settingsStatus').onclick=()=>{
@@ -268,10 +268,10 @@ function renderSettingsStatus(){
  const result = $('#syncCheckResult');
  if (result.textContent && syncCheckScope !== syncScope()) result.textContent = '';
  const config=$('#settingsConnectionConfig');
- if(config){const summary=config.querySelector('summary');summary.setAttribute('aria-disabled',String(!settingsConnectionReady()));summary.textContent=settingsConnectionReady()?'Configurar conexión':'Vincular hoja de cálculo';}
+ if(config){const summary=config.querySelector('summary');summary.setAttribute('aria-disabled',String(!settingsConnectionReady()));summary.textContent=settingsConnectionReady()?'Configurar conexión':'Conectar la nube';}
  const local=!settingsConnectionReady()&&!$('#syncBadge').classList.contains('err');
- $('#settingsStatusTitle').textContent=$('#syncBadge').classList.contains('err')?'Revisa el guardado':local?'Guardado en este dispositivo':sync.pending?'Cambios pendientes de sincronizar':'Google Sheets conectado';
- $('#settingsStatusInfo').textContent=local?'Vincular Google Sheets o gestionar respaldos':$('#syncInfo').textContent;renderSettingsHome();
+ $('#settingsStatusTitle').textContent=$('#syncBadge').classList.contains('err')?'Revisa el guardado':local?'Guardado en este dispositivo':sync.pending?'Cambios pendientes de sincronizar':'Nube conectada';
+ $('#settingsStatusInfo').textContent=local?'Conectar la nube o gestionar respaldos':$('#syncInfo').textContent;renderSettingsHome();
 }
 function renderSettingsHome(){
  if(!$('#settingsHomeUsers'))return;
@@ -279,7 +279,7 @@ function renderSettingsHome(){
  $('#settingsHomeAppearance').textContent=appearanceModeName();
  const methods=state.settings.methods||[];
  $('#settingsHomeMethods').textContent=methods.length?methods.slice(0,3).join(' · ')+(methods.length>3?' · +'+(methods.length-3):''):'Sin métodos definidos';
- $('#settingsHomeData').textContent=!syncOn()?'Datos en este dispositivo · Sin conectar a Sheets':$('#syncBadge').classList.contains('err')?'Revisar conexión con Google Sheets':sync.pending?'Google Sheets · Cambios pendientes':sync.lastSync?'Google Sheets · Última sincronización '+new Date(sync.lastSync).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Google Sheets · Esperando sincronización';
+ $('#settingsHomeData').textContent=!syncOn()?'Datos en este dispositivo · Sin conectar a la nube':$('#syncBadge').classList.contains('err')?'Revisar conexión con la nube':sync.pending?'Nube · Cambios pendientes':sync.lastSync?'Nube · Última sincronización '+new Date(sync.lastSync).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nube · Esperando sincronización';
 }
 function renderSettingsOverview(){
  if(!$('#settingsThemeName'))return;

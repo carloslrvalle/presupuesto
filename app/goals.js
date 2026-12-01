@@ -138,7 +138,7 @@ $('#goalForm').addEventListener('submit', e => {
 });
 $('#goalDelete').onclick = async () => {
   const g = state.goals.find(x => x.id === goalEdit), profile = activeProfile; if (!g) return;
-  if (!(await ask({title:`¿Eliminar "${g.name}"?`, msg:'Los aportes registrados se mantienen como movimientos, pero ya no estarán asociados a la meta.', icon:g.icon, iconColor:g.color}))) return;
+  if (!(await ask({title:`¿Eliminar «${g.name}»?`, msg:'Los aportes registrados se mantienen como movimientos, pero ya no estarán asociados a la meta.', icon:g.icon, iconColor:g.color}))) return;
   if (activeProfile !== profile || !saveChange(() => {
     state.goals = state.goals.filter(x => x.id !== g.id);
     state.transactions.forEach(t => { if (t.goalId === g.id) delete t.goalId; });

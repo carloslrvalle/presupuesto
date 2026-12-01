@@ -490,7 +490,7 @@ function renderCharts(txs,previous){
     ...v, borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, borderCapStyle:'round', borderJoinStyle:'round',
     cubicInterpolationMode:'monotone', spanGaps:false, borderDash:i ? [5,3] : [],
     pointRadius:ctx => ctx.dataIndex === months.length-1 || (v.data[ctx.dataIndex-1] == null && v.data[ctx.dataIndex+1] == null) ? 4 : 0,
-    pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:2, pointHoverBorderWidth:2, pointBorderColor:cssVar('--surface'), pointHoverBorderColor:cssVar('--surface'),
+    pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:2, pointHoverBorderWidth:2, pointBorderColor:cssVar('--bg'), pointHoverBorderColor:cssVar('--bg'),
     // El área la dibuja softEdges: lo rojo es lo gastado y lo verde, lo que queda encima.
     fill:false
   }));
@@ -527,7 +527,7 @@ function renderCharts(txs,previous){
         footer:items=>items.length===2?`Diferencia: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
       scales:{
         x:{offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback:monthTick,font:{size:12}}},
-        y:{beginAtZero:true,grid:chartGrid('--surface'),border:{display:false},ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:5,padding:8}}
+        y:{beginAtZero:true,grid:chartGrid('--bg'),border:{display:false},ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:5,padding:8}}
       }}
   });
   chBars.$signature = signature;

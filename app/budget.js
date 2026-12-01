@@ -419,7 +419,7 @@ $('#tab-cats').addEventListener('click', async e => {
     setMenuDisclosure(btn.closest('.cat-actions'),false);
     const used = state.transactions.filter(t => t.catId === c.id).length;
     const msg = used ? `Tiene ${plural(used, 'movimiento')}; quedarán como "Sin categoría".` : 'También se quitará de tus presupuestos.';
-    if (!(await ask({title:`¿Eliminar "${c.name}"?`, msg, icon:c.icon, iconColor:c.color}))) return;
+    if (!(await ask({title:`¿Eliminar «${c.name}»?`, msg, icon:c.icon, iconColor:c.color}))) return;
     await fadeOut(row);
     if (activeProfile !== profile) return;
     const saved = saveChange(() => {

@@ -6,7 +6,7 @@
 <title>Presupuesto</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
-<meta name="theme-color" content="#f7f7f8">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
 <meta name="apple-mobile-web-app-title" content="Presupuesto">
@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* Entrada crítica: visible antes de descargar estilos, fuentes o gráficas. */
-:root{--boot-bg:#f7f7f8;--boot-text:#18181b;--boot-muted:#52525b}
+:root{--boot-bg:#ffffff;--boot-text:#18181b;--boot-muted:#52525b}
 @media(prefers-color-scheme:dark){:root{--boot-bg:#09090b;--boot-text:#ededef;--boot-muted:#a1a1aa}}
 html[data-booting],html[data-booting] body{margin:0;background:var(--boot-bg)}
 html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
@@ -41,7 +41,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
   const storage=window.localStorage,systemDark=matchMedia('(prefers-color-scheme: dark)').matches;
   const preference=storage.getItem('budgetPlanner.colorScheme');
   const mode=preference==='light'?'light':preference==='dark'?'dark':systemDark?'dark':'light';
-  const bg=mode==='dark'?'#09090b':'#f7f7f8',text=mode==='dark'?'#ededef':'#18181b',muted=mode==='dark'?'#a1a1aa':'#52525b';
+  const bg=mode==='dark'?'#09090b':'#ffffff',text=mode==='dark'?'#ededef':'#18181b',muted=mode==='dark'?'#a1a1aa':'#52525b';
   if(mode)root.dataset.mode=mode;
   for(const [key,value] of Object.entries({bg,text,muted}))root.style.setProperty('--boot-'+key,value);
   document.querySelector('meta[name=theme-color]').content=bg;
@@ -113,7 +113,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
           <h2 class="section-title" id="dashboardEvolutionTitle">Ingresos y gastos</h2>
           <p id="dashboardEvolutionPeriod">Últimos 6 meses</p>
         </div>
-        <div class="trend-legend" aria-label="Series del gráfico"><button type="button" data-trend-series="0" aria-pressed="true">Ingresos</button><button type="button" data-trend-series="1" aria-pressed="true">Gastos</button><output id="trendReading"></output></div>
+        <div class="trend-legend" role="group" aria-label="Series del gráfico"><button type="button" data-trend-series="0" aria-pressed="true">Ingresos</button><button type="button" data-trend-series="1" aria-pressed="true">Gastos</button><output id="trendReading"></output></div>
         <div class="chart-wrap" id="barsWrap"><canvas id="chBars"></canvas></div>
         <div class="desktop-chart-values" id="dashboardEvolutionValues"></div>
       </section>

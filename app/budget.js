@@ -476,7 +476,6 @@ function renderIconGrid(){
 }
 function markSel(){ document.querySelectorAll('#emojiGrid [data-icon]').forEach(b => b.classList.toggle('sel', b.dataset.icon === previewIcon)); }
 const colorName = hex => (COLORS.find(([h]) => h.toLowerCase() === String(hex || '').toLowerCase()) || [, 'Personalizado'])[1];
-const swatchRow = (list, cur) => list.map(([hex, name]) => `<button type="button" class="swatch${hex === cur ? ' active' : ''}" data-frame="${hex}" style="background:${hex}" title="${name}"></button>`).join('');
 function renderFrameRow(){ $('#frameField').hidden=!frameCfg||frameCfg.soft;if(!$('#frameField').hidden)paintFrameHead(); }
 function openFrameColor(){
  if(!frameCfg)return;const frame=frameCfg;

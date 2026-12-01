@@ -329,7 +329,6 @@ function syncMotionTokens(){
 }
 syncMotionTokens();
 matchMedia('(max-width:700px)').addEventListener('change',syncMotionTokens);
-const motionDataEase=x=>1-Math.pow(1-x,4);
 // Recorrer un trazado requiere tiempo para seguir su trayectoria, sin frenar los controles.
 const motionTraceEase=x=>.5-.5*Math.cos(Math.PI*x);
 function motionAnimate(el,frames,kind='move',easing=kind==='data'?MOTION.dataEase:MOTION.ease,options={}){
@@ -456,8 +455,8 @@ function toggleDisclosure(details,summary,wanted,animate=true){
  const finish=()=>{details.open=open;details.style.overflow='';details._disclosure=null;};
  if(!animate||reduceMotion()||Math.abs(from-to)<1){finish();return;}
  details.open=true;
- const distribution=details.matches('.expense-distribution-more'),duration=open?MOTION.panel:MOTION.popup;
- const frames=distribution?[{opacity:previousOpacity??(open?0:1)},{opacity:open?1:0}]:[{opacity:previousOpacity??(open?0:1),transform:previousTransform??(open?'translateY(-5px)':'none')},{opacity:open?1:0,transform:'none'}];
+ const duration=open?MOTION.panel:MOTION.popup;
+ const frames=[{opacity:previousOpacity??(open?0:1),transform:previousTransform??(open?'translateY(-5px)':'none')},{opacity:open?1:0,transform:'none'}];
  const contentAnimation=holdUntilPainted(content?.animate(frames,{duration,easing:MOTION.ease}));
  const animation=holdUntilPainted(details.animate([{height:from+'px'},{height:to+'px'}],{duration,easing:MOTION.ease}));
  details._disclosure={animation,contentAnimation,open};animation.onfinish=finish;
@@ -826,11 +825,13 @@ function showTab(name, scrollTop = 0){
       if (name === 'dashboard') spinMobileHomeValues();
       if (enterMobileBudget) spinValue($('#mobileBudgetTotal'));
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
-      if (enterMobileBudget) revealMobileBudgetBars();
+      if (enterMobileBudget) revealBudgetBars(mobileBudgetChart);
     }
     if (name === 'dashboard' && !mobileLayout.matches) {
       $('#tab-dashboard .dashboard-kpis').querySelectorAll('.value').forEach(spinValue);
-      revealPlanMeter($('#dashboardPlanMeter'));
+      showPlanWeek(planWeek = -1);
+      revealBudgetBars($('#dashboardPlanMeter'));
+      document.querySelectorAll('.metric-trend>svg').forEach(revealTrend);
     }
     if (name === 'budget' && !mobileLayout.matches) revealPlanMeter($('#budgetOverview'));
     if (name === 'goals') revealGoalProgress();
@@ -1026,7 +1027,6 @@ function tickChanges(root, selector, render){
   });
 })();
 $('#btnSettings').onclick = () => { showTab('settings'); openSettingsSection(null); };
-const goTab = showTab;
 // Barras discretas en el calendario y el formulario; el espacio no cambia al ocultarlas.
 const scrollThumbTimers = new WeakMap();
 document.addEventListener('scroll', e => {

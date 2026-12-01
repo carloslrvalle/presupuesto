@@ -2,7 +2,6 @@
 /* ---------- Análisis ---------- */
 let chYear, analysisData, analysisSelectedMonth='', analysisDetailPeriod='', analysisChartMode='month', analysisMetric='income';
 const mobileAnalysis=()=>matchMedia('(max-width:700px)').matches;
-const curIdxOf = (y, tm) => tm.slice(0, 4) === y ? Number(tm.slice(5, 7)) - 1 : -1;
 const MONTHS_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
 const tableAmount = new Intl.NumberFormat('es-PE',{maximumFractionDigits:2});
 const fmt0 = n => n ? tableAmount.format(n) : '–';
@@ -167,22 +166,14 @@ function renderAnalysisChart(){
     unit:percentage?'pct':'money',
     data:indices.map(i=>values[i]),
     borderColor:color,
-    // El degradado comparte el punto cero con la línea, también con importes negativos.
-    fill: ctx=>{
-      const {chart}=ctx, area=chart.chartArea;
-      if(!area)return false;
-      const fade=chart.ctx.createLinearGradient(0,area.top,0,area.bottom);
-      fade.addColorStop(0,color+'38');
-      fade.addColorStop(1,color+'00');
-      return {target:'origin',above:fade,below:color+'1f'};
-    },
-    borderWidth:2.5,tension:0,spanGaps:false,
+    fill:false, // El área la dibuja softEdges.
+    borderWidth:2,borderCapStyle:'round',borderJoinStyle:'round',cubicInterpolationMode:'monotone',spanGaps:false,
     pointRadius:({dataIndex:i,dataset})=>{
       if(data.months[indices[i]]===analysisSelectedMonth)return 5;
       const points=dataset.data;
-      return points[i]!=null&&points[i-1]==null&&points[i+1]==null?3:0;
+      return points[i]!=null&&points[i-1]==null&&points[i+1]==null?4:0;
     },
-    pointHoverRadius:6,pointHitRadius:14,pointBackgroundColor:color,pointBorderColor:background,pointBorderWidth:1.5
+    pointHoverRadius:6,pointHitRadius:14,pointBackgroundColor:color,pointBorderColor:background,pointHoverBorderColor:background,pointBorderWidth:2,pointHoverBorderWidth:2
   };
   const valid=dataset.data.filter(v=>v!=null),lower=Math.min(0,...valid),upper=Math.max(0,...valid),span=upper-lower||1;
   const step=10**Math.floor(Math.log10(span));
@@ -197,14 +188,20 @@ function renderAnalysisChart(){
     beforeDatasetsDraw(chart){
       const t=chart.$analysisTrace;if(!t||t.progress>=1)return;
       if(reduceMotion()){t.progress=1;return;}
-      const points=chart.getDatasetMeta(0).data,valid=points.filter(p=>!p.skip),segments=[];
+      const data=chart.getDatasetMeta(0).data,area=chart.chartArea,valid=data.filter(p=>!p.skip),segments=[];
+      // El recorrido incluye los tramos que se difuminan en los bordes.
+      const points=[...(data[0]?.skip===false?[{x:area.left,y:data[0].y}]:[]),...data,...(data.at(-1)?.skip===false?[{x:area.right,y:data.at(-1).y}]:[])];
       let length=0;for(let i=1;i<points.length;i++){const a=points[i-1],b=points[i];if(a.skip||b.skip)continue;const distance=Math.hypot(b.x-a.x,b.y-a.y);segments.push({a,b,distance});length+=distance;}
       if(!valid.length){t.progress=1;return;}
-      let remaining=length*motionTraceEase(t.progress),head={x:valid[0].x,y:valid[0].y};
+      const start=points.find(p=>!p.skip);
+      let remaining=length*motionTraceEase(t.progress),head={x:start.x,y:start.y};
       for(const {a,b,distance} of segments){const fraction=distance?Math.min(1,remaining/distance):1;head={x:a.x+(b.x-a.x)*fraction,y:a.y+(b.y-a.y)*fraction};if(remaining<=distance)break;remaining-=distance;}
+      // El punto sigue la curva dibujada, no la recta entre dos meses.
+      const onCurve=chart.getDatasetMeta(0).dataset.interpolate({x:head.x},'x');
+      if(Number.isFinite(onCurve?.y))head=onCurve;
       t.head=head;chart.ctx.save();chart.ctx.beginPath();chart.ctx.rect(chart.chartArea.left-8,chart.chartArea.top-8,Math.max(0,head.x-chart.chartArea.left+8),chart.chartArea.height+16);chart.ctx.clip();t.clipped=true;
     },
-    afterDatasetsDraw(chart){const t=chart.$analysisTrace;if(!t?.clipped)return;chart.ctx.restore();t.clipped=false;const {ctx}=chart,{x,y}=t.head;ctx.save();ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fillStyle=chart.data.datasets[0].borderColor;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=cssVar('--surface');ctx.stroke();ctx.restore();},
+    afterDatasetsDraw(chart){const t=chart.$analysisTrace;if(!t?.clipped)return;chart.ctx.restore();t.clipped=false;const {ctx}=chart,{x,y}=t.head;ctx.save();ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fillStyle=chart.data.datasets[0].borderColor;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=cssVar('--bg');ctx.stroke();ctx.restore();},
     afterDraw(chart){
       const t=chart.$analysisTrace;
       if(!t||t.progress>=1||t.raf||activeTab()!=='analysis')return;
@@ -234,15 +231,15 @@ function renderAnalysisChart(){
         onComplete:({chart})=>{if(chart.$analysisUpdating){chart.$analysisUpdating=false;chart.draw();}}
       },
       transitions:{active:{animation:{duration:0}},resize:{animation:{duration:0}},analysisSelection:{animation:{duration:0}}},
-      interaction:{mode:'index',intersect:false},layout:{padding:{top:22,right:12,bottom:8}},
+      interaction:{mode:'index',intersect:false},layout:{padding:{top:22,bottom:8}},
       onClick:(event,items)=>{const item=items[0];if(item)selectAnalysisMonth(data.months[indices[item.index]]);},
       plugins:{legend:{display:false},tooltip:{enabled:!phone,callbacks:{title:items=>items.length?monthLong(data.months[indices[items[0].dataIndex]]):'',label:ctx=>' '+dataset.label+': '+analysisFormat(ctx.parsed.y)}}},
-      scales:{x:{offset:labels.length<2,grid:{display:false},border:{display:false},ticks:{maxRotation:0,autoSkip:false,maxTicksLimit:12,callback:function(value){
+      scales:{x:{offset:true,grid:{display:false},border:{display:false},ticks:{maxRotation:0,autoSkip:false,maxTicksLimit:12,callback:function(value){
         const selectedIndex=indices.findIndex(index=>data.months[index]===analysisSelectedMonth);
         if(phone&&labels.length>8&&value!==selectedIndex&&(value%2||Math.abs(value-selectedIndex)===1))return '';
         return this.getLabelForValue(value);
-      },color:ctx=>data.months[indices[ctx.index]]===analysisSelectedMonth?cssVar('--text'):cssVar('--muted'),font:ctx=>({size:phone?10:12,weight:data.months[indices[ctx.index]]===analysisSelectedMonth?700:400}),padding:10}},
-        y:{min:domainMin,max:domainMax,afterBuildTicks:trimTicks,grid:{color:ctx=>mixHex(cssVar(ctx.tick.value===0?'--muted':'--border'),background,ctx.tick.value===0?.42:.38),lineWidth:ctx=>ctx.tick.value===0?1.2:1},border:{display:false},ticks:{precision:2,callback:value=>percentage?Number(value).toLocaleString('es-PE',{maximumFractionDigits:1})+'%':value&&Math.abs(value)<1?fmt(value):compactS(value),maxTicksLimit:phone?4:5,font:{size:phone?11:12},padding:8}}}
+      },color:ctx=>data.months[indices[ctx.index]]===analysisSelectedMonth?cssVar('--text'):cssVar('--muted'),font:ctx=>({size:phone?11:12,weight:data.months[indices[ctx.index]]===analysisSelectedMonth?600:400}),padding:10}},
+        y:{min:domainMin,max:domainMax,afterBuildTicks:trimTicks,grid:chartGrid('--bg'),border:{display:false},ticks:{precision:2,callback:value=>percentage?Number(value).toLocaleString('es-PE',{maximumFractionDigits:1})+'%':value&&Math.abs(value)<1?fmt(value):compactS(value),maxTicksLimit:phone?4:5,font:{size:phone?11:12},padding:8}}}
   };
   if(chYear){
     if(!animate)finishAnalysisTrace(chYear);
@@ -256,7 +253,7 @@ function renderAnalysisChart(){
   } else {
     if(!$('#chYear'))$('#yearWrap').innerHTML='<canvas id="chYear"></canvas>';
     chYear=new Chart($('#chYear'),{
-      type:'line',plugins:[trace,selectedGuide], data:{labels,datasets:[dataset]},
+      type:'line',plugins:[trace,selectedGuide,softEdges], data:{labels,datasets:[dataset]},
       options:{...options,animation:false}
     });
     chYear.options.animation=options.animation;

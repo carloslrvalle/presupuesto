@@ -33,12 +33,10 @@ try {
 function appearanceModeName(){
  return colorSchemePreference==='system'?'Sistema · '+themeName(curTheme()):themeName(curTheme());
 }
-const logoHue = () => state.settings.appColor && hueOf(state.settings.appColor).s > .15 ? state.settings.appColor : '#4f46e5';
 function themeColors(t){
   if (t.uniform) return ROLES.map(() => t.uniform);
   return t.c;
 }
-function themeAccent(t){ return t.accent || logoHue(); }
 // Colores del tema para cada categoría (si dos comparten rol, la segunda varía un poco el tono)
 function themeMap(t){
   const cols = themeColors(t), used = {}, out = {};
@@ -59,7 +57,6 @@ function applyTheme(id){
 // ---- Tipografía ----
 // Desde 1.10.156: Geist Sans en títulos; Inter en texto, cifras y etiquetas pequeñas (mejor lectura a 11–14 px).
 const INTERFACE_FONT={id:'geist',name:'Geist Sans · Inter',body:'"Inter"'};
-function availableFonts(){return [INTERFACE_FONT];}
 function currentFont(){return INTERFACE_FONT;}
 function refreshFontLayout(){
   fitMetricValues();

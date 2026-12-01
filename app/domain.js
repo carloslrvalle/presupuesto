@@ -21,7 +21,6 @@ function txIndex(){
 }
 const txOfMonthAll = m => (txIndex().all.get(m) || []).slice();
 const txOfMonth = m => (txIndex().real.get(m) || []).slice();
-const plannedOf = (m, type, catId) => sum(txOfMonthAll(m).filter(t => isPlanned(t) && (!type || t.type === type) && (!catId || t.catId === catId)));
 const sum = arr => arr.reduce((a,t) => a + Number(t.amount||0), 0);
 // Un ingreso con día de pago en ciertos meses o fechas exactas solo se espera en esos meses
 const payActive = (c, m) => { if (!c || c.type !== 'income' || !c.pay) return true; const g = payCfg(c.pay);
@@ -56,7 +55,6 @@ function ensureCyclePlan(m){
 function cycleTx(m,all=false){const p=cyclePeriod(m);return BudgetFinance.transactions(state.transactions,p.start,p.end,todayISO(),all);}
 function cycleReal(m,id){return sum(cycleTx(m).filter(t=>t.catId===id));}
 function cycleTotal(m,type){return catsOf(type).filter(c=>!isArch(c,cyclePeriod(m).start.slice(0,7))||cycleReal(m,c.id)).reduce((s,c)=>s+cycleBudget(m,c.id),0);}
-function cyclePlanned(m,type,id){return sum(cycleTx(m,true).filter(t=>isPlanned(t)&&(!type||t.type===type)&&(!id||t.catId===id)));}
 function cycleSavings(m){const txs=cycleTx(m);return BudgetFinance.savings(txs,{savingIds:savingCategoryIds(),mode:saveMode(),pct:Number((state.settings.savePctM||{})[cycleBudgetKey(m)]??state.settings.savePct)||0,incomeBudget:sum(txs.filter(t=>t.type==='income'))>0?0:cycleTotal(m,'income')});}
 function cycleBalance(m){const p=cyclePeriod(m);return BudgetFinance.balance(state.transactions,p.start,p.end,todayISO());}
 function cycleProjection(m){
@@ -68,10 +66,6 @@ function planTxAll(m){return cycleView()?cycleTx(m,true):txOfMonthAll(m);}
 function planReal(m,id){const c=getCat(id);return sum(planTx(m).filter(t=>belongsToBudgetCategory(t,c)));}
 function planBudget(m,id){return cycleView()?cycleBudget(m,id):getBudget(m,id);}
 function planTotal(m,type){return cycleView()?cycleTotal(m,type):totalBudget(m,type);}
-function planPlanned(m,type,id){
-  if (!id) return cycleView()?cyclePlanned(m,type):plannedOf(m,type);
-  const c=getCat(id);return sum(planTxAll(m).filter(t=>isPlanned(t)&&belongsToBudgetCategory(t,c)));
-}
 function planSavings(m){return cycleView()?cycleSavings(m):savingsOf(m);}
 function planBalance(m){return cycleView()?cycleBalance(m):balanceOfMonth(m);}
 function planCurrentMonth(){return cycleView()?cycleMonthForDate():thisMonth();}
@@ -122,7 +116,6 @@ function payHumanCfg(c){ // frase completa
   if (c.mode === 'months') return c.months.length ? `Llega ${d ? d + ' ' : ''}en ${listY(c.months.map(n => MES_L[n - 1]))}` : 'Elige en qué meses llega';
   return d ? 'Llega ' + d + ', todos los meses' : 'Sin día de pago';
 }
-const payHuman = w => payHumanCfg({mode:'monthly', w, months:[], dates:[]});
 const payText = w => w.map(([a, b]) => a === b ? String(a) : `${a}-${b >= 31 ? 'fin' : b}`).join(', ');
 const payRange = (a, b, m) => { const dim = daysIn(m), B = Math.min(b, dim), A = Math.min(a, dim); return A === B ? `el ${A}` : A === 1 && B === dim ? 'este mes' : B === dim && b >= 28 ? `del ${A} a fin de mes` : `del ${A} al ${B}`; };
 // Ingresos que aún deben llegar en el mes según su día de pago (si ya hay un ingreso de esa categoría en la ventana, cuenta como recibido)

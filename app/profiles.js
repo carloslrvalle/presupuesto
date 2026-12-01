@@ -355,7 +355,7 @@ function renderBoth(){
       ${kpi('Ahorro conjunto', 'Ahorro', 'piggy-bank', fmt(saved),perProfile('saved',saved)+`<div class="small muted">${inc > 0 ? `${(saved / inc * 100).toFixed(1)}% de los ingresos de ambos` : 'Sin ingresos registrados'}</div>`, 'k-save')}
     </div>
     <div class="grid2 top">
-      <div class="card"><h2 class="section-title">Por usuario</h2><div class="both-users">${rows.map(r => `<div class="bu-row" data-both-profile="${esc(r.pr.id)}">${avatarBox(r.pr)}<div class="bu-identity"><b class="bu-name">${esc(r.pr.name)}</b><p class="both-user-period">${r.period?esc(r.period.label):'Sin datos disponibles'}</p></div>
+      <div><h2 class="section-title">Por usuario</h2><div class="both-users">${rows.map(r => `<div class="bu-row" data-both-profile="${esc(r.pr.id)}">${avatarBox(r.pr)}<div class="bu-identity"><b class="bu-name">${esc(r.pr.name)}</b><p class="both-user-period">${r.period?esc(r.period.label):'Sin datos disponibles'}</p></div>
         <dl class="bu-stats"><div><dt>Ingresos</dt><dd>${fmt(r.inc)}</dd></div><div><dt>Gastos</dt><dd>${fmt(r.exp)}</dd></div><div><dt>Resultado</dt><dd class="${r.result < 0 ? 'neg' : ''}">${fmt(r.result)}</dd></div><div><dt>Tasa de ahorro</dt><dd>${r.rate != null ? r.rate.toFixed(1) + '%' : '—'}</dd></div></dl></div>`).join('')}</div>
         <div class="both-share"><h3 class="section-title">Participación en los gastos</h3><div class="bu-share" aria-hidden="true">${rows.map((r,i) => `<i style="width:${exp>0?(r.exp / exp * 100).toFixed(1):0}%;background:${colors[i]}"></i>`).join('')}</div><div class="both-share-legend">${rows.map((r,i)=>`<div><span><i style="background:${colors[i]}"></i>${esc(r.pr.name)}</span><b>${exp>0?(r.exp/exp*100).toFixed(1)+'%':'—'}</b></div>`).join('')}</div></div></div>
       <section class="report-chart both-chart" aria-labelledby="bothChartTitle"><h2 class="section-title" id="bothChartTitle">Evolución de gastos</h2><p class="small muted">Últimos 6 ${cycles?'cierres según el período de cada usuario':'meses'}</p><div class="chart-wrap" id="bothWrap"><canvas id="chBoth"></canvas></div><div class="desktop-chart-values" id="bothEvolutionValues"></div></section>
@@ -364,6 +364,8 @@ function renderBoth(){
     <div class="card both-top"><h3 class="section-title">Mayores gastos ${cycles?'de los períodos':'del mes'}</h3>${top.length ? top.map(x => `<div class="prow"><span class="ico" style="background:${soft(x.c.color)}" aria-hidden="true">${iconHTML(x.c.icon,x.c.color)}</span><div class="pn"><b>${esc(x.t.desc || x.c.name)}</b><span>${esc(x.pr.name)} · ${esc(x.c.name)}</span><time datetime="${esc(x.t.date)}">${fmtDateLong(x.t.date)}</time></div><b class="both-top-amount">${fmt(x.t.amount)}</b></div>`).join('') : '<div class="small muted">Aún no hay gastos en los períodos seleccionados.</div>'}</div></div></details>`;
   renderDesktopChartValues($('#bothEvolutionValues'), months.map(monthShort), rows.map(r=>({label:r.pr.name,data:r.series,periods:cycles?r.periods:null})));
   requestAnimationFrame(fitMetricValues);
+  // Al cambiar de mes, las columnas parten de las alturas anteriores.
+  const previous = chartMorph && !reduceMotion() ? chBoth?.data.datasets.map(d => d.data) : null;
   if (chBoth){ chBoth.destroy(); chBoth = null; }
   if (!rows.some(row=>row.series.some(Boolean))){
     $('#bothWrap').innerHTML = emptyBox('chart-column','Aún no hay gastos registrados en estos períodos.');
@@ -380,17 +382,20 @@ function renderBoth(){
         if(type!=='data'||!chart.chartArea||!raw||active)return ink;
         const axis=chart.scales.y;
         const fade=chart.ctx.createLinearGradient(0,axis.getPixelForValue(raw),0,axis.getBasePixel());
-        fade.addColorStop(0,ink);
-        fade.addColorStop(.55,ink+'80');
-        fade.addColorStop(1,ink+'14');
+        for(const [at,alpha] of BAR_FADE)fade.addColorStop(at,withAlpha(ink,alpha));
         return fade;
       },
-      hoverBackgroundColor:ink, borderRadius:5, borderSkipped:'start', maxBarThickness:24, barPercentage:.85, categoryPercentage:.7
+      hoverBackgroundColor:ink, borderRadius:4, borderSkipped:'start', maxBarThickness:24, barPercentage:.85, categoryPercentage:.7
     };
   });
   chBoth = new Chart($('#chBoth'), {type:'bar', plugins:[legendGap],
-    data:{labels:months.map(m=>innerWidth<=700?monthAbbr(m):monthShort(m)), datasets},
-    options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index', intersect:false},
+    data:{labels:months.map(m=>innerWidth<=700?monthAbbr(m):monthShort(m)), datasets:previous?.length === datasets.length ? datasets.map((d,i) => ({...d,data:previous[i]})) : datasets},
+    options:{maintainAspectRatio:false, animation:previous ? false : stagger(), interaction:{mode:'index', intersect:false},
       plugins:{legend:LEGEND, tooltip:{callbacks:{label: c => [` ${c.dataset.label}: ${fmt(c.parsed.y)}`,c.dataset.periods?.[c.dataIndex]?.label||'Sin datos disponibles'], footer: items => 'Total: ' + fmt(items.reduce((a, i) => a + i.parsed.y, 0))}}},
-      scales:{x:{stacked:false, grid:{display:false}, border:{display:false}}, y:{stacked:false, beginAtZero:true, afterBuildTicks:trimTicks, grid:{color:cssVar('--border')}, border:{display:false}, ticks:{callback:compactS, maxTicksLimit:5, padding:8}}}}});
+      scales:{x:{stacked:false, grid:{display:false}, border:{display:false}}, y:{stacked:false, beginAtZero:true, afterBuildTicks:trimTicks, grid:chartGrid('--bg'), border:{display:false}, ticks:{callback:compactS, maxTicksLimit:5, padding:8}}}}});
+  if (previous) {
+    chBoth.options.animation = stagger();
+    chBoth.data.datasets.forEach((d,i) => { d.data = rows[i].series; });
+    chBoth.update();
+  }
 }

@@ -251,55 +251,6 @@ $('#syncBadge').onclick=()=>{if(syncConflict())return openSyncConflicts();showTa
 const snapshot = () => ({categories:state.categories, transactions:state.transactions, budgets:state.budgets,
   recurring:state.recurring, goals:state.goals, methods:state.settings.methods || [],
   settings:syncSettings(), meta:state.meta || {}, updatedAt:state.updatedAt || Date.now()});
-/* MERGE:start — fusión de datos entre dispositivos (idéntica en la app y en Codigo.gs) */
-/* a = una versión, b = la otra (gana en empates). Cada registro lleva u = fecha de su último cambio.
-   meta.del = borrados {id: fecha}, meta.bu = fecha por presupuesto "mes|categoría",
-   meta.su = fecha de los ajustes, meta.co = fecha del orden de categorías. */
-function mergeData(a, b) {
-  a = a || {}; b = b || {};
-  var ma = a.meta || {}, mb = b.meta || {}, now = Date.now(), KEEP = 180 * 864e5;
-  var num = function (v) { return Number(v) || 0; };
-  var del = {};
-  [ma.del || {}, mb.del || {}].forEach(function (d) {
-    Object.keys(d).forEach(function (k) { var t = num(d[k]); if (now - t < KEEP && (!(k in del) || t > del[k])) del[k] = t; });
-  });
-  var coll = function (name) {
-    var map = {}, order = [];
-    (a[name] || []).forEach(function (r) { if (!r || r.id == null) return; var k = String(r.id); if (!(k in map)) order.push(k); map[k] = r; });
-    (b[name] || []).forEach(function (r) {
-      if (!r || r.id == null) return; var k = String(r.id), x = map[k];
-      if (!x) { order.push(k); map[k] = r; } else if (num(r.u) >= num(x.u)) map[k] = r;
-    });
-    return order.map(function (k) { return map[k]; }).filter(function (r) { var t = del[String(r.id)]; return !(t != null && t >= num(r.u)); });
-  };
-  var cats = coll('categories');
-  // Orden de categorías: el del lado que lo cambió más recientemente
-  var first = num(mb.co) >= num(ma.co) ? (b.categories || []) : (a.categories || []), pos = {};
-  first.forEach(function (c, i) { if (c && !(String(c.id) in pos)) pos[String(c.id)] = i; });
-  cats = cats.map(function (c, i) { return {c: c, i: i}; }).sort(function (x, y) {
-    var px = String(x.c.id) in pos ? pos[String(x.c.id)] : 1e6 + x.i, py = String(y.c.id) in pos ? pos[String(y.c.id)] : 1e6 + y.i; return px - py;
-  }).map(function (x) { return x.c; });
-  // Presupuestos por mes y categoría
-  var flat = function (d) { var o = {}; Object.keys(d || {}).forEach(function (m) { Object.keys(d[m] || {}).forEach(function (c) { o[m + '|' + c] = d[m][c]; }); }); return o; };
-  var fa = flat(a.budgets), fb = flat(b.budgets), ua = ma.bu || {}, ub = mb.bu || {}, budgets = {}, bu = {}, keys = {};
-  [fa, fb, ua, ub].forEach(function (o) { Object.keys(o).forEach(function (k) { keys[k] = 1; }); });
-  Object.keys(keys).forEach(function (k) {
-    var ta = num(ua[k]), tb = num(ub[k]), v;
-    if (tb >= ta) v = (k in fb) ? fb[k] : (tb > 0 ? undefined : fa[k]);
-    else v = (k in fa) ? fa[k] : undefined;
-    var t = Math.max(ta, tb), has = v !== undefined && v !== null && v !== '';
-    if (t && (has || now - t < KEEP)) bu[k] = t;
-    if (has) { var i = k.indexOf('|'), m = k.slice(0, i), c = k.slice(i + 1); (budgets[m] = budgets[m] || {})[c] = v; }
-  });
-  var sb = num(mb.su) >= num(ma.su) && b.settings ? b : a;
-  return {
-    categories: cats, transactions: coll('transactions'), recurring: coll('recurring'), goals: coll('goals'), budgets: budgets,
-    methods: (Array.isArray(sb.methods) ? sb.methods : (Array.isArray(a.methods) ? a.methods : (Array.isArray(b.methods) ? b.methods : []))), settings: sb.settings || a.settings || b.settings || {},
-    meta: {del: del, bu: bu, su: Math.max(num(ma.su), num(mb.su)), co: Math.max(num(ma.co), num(mb.co))},
-    updatedAt: Math.max(num(a.updatedAt), num(b.updatedAt))
-  };
-}
-/* MERGE:end */
 
 function applyRemote(d, keepSync){
   if(localTabChanged||localRecovery)return false;

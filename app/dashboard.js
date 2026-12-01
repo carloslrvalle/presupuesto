@@ -139,7 +139,7 @@ function renderDashboard(){
   const exceeded = categories.filter(x=>!x.saving&&budgetStatus(x.real,x.budget)==='over').length;
   $('#bvaExpense').innerHTML = renderDashboardCategoryDetail(m, pm, categories);
   renderDashboardStatus(bExp, exceeded, planned);
-  renderDashboardPlan(bExp, exp);
+  renderDashboardPlan(bExp, exp, txs);
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderCharts(txs, previous);
 }
@@ -178,7 +178,7 @@ function renderDashboardStatus(budget, exceeded, planned) {
     <div class="dashboard-status-item">${statusCopy('calendar-clock', 'Programados', scheduled)}</div>`;
 }
 
-// Medidor del presupuesto (Inicio, Presupuesto y móvil), adaptado del Spending Meter de Motion Brew: 10 píldoras de un 10 %.
+// Medidor del presupuesto (Presupuesto en PC y móvil), adaptado del Spending Meter de Motion Brew: 10 píldoras de un 10 %.
 // El relleno se desliza dentro de cada píldora, así su punta sigue redonda con cualquier importe.
 const METER_STEPS = 10;
 const pillX = fill => `translateX(${((fill - 1) * 100).toFixed(1)}%)`;
@@ -193,26 +193,58 @@ function budgetMeter(budget, expense) {
   return `<div class="dashboard-plan-track" data-status="${budgetStatus(expense,budget)}" role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent}% usado">${steps}</div>`;
 }
 
-function renderDashboardPlan(budget, expense) {
-  const meter = $('#dashboardPlanMeter');
-  const status = budgetStatus(expense, budget);
-  const hasPlan = status !== 'none';
-  const value = hasPlan ? budget - expense : expense;
-  const percent = hasPlan ? Math.round(expense / budget * 100) : 0;
-  const label = !hasPlan ? 'Gasto registrado' : value < 0 ? 'Exceso' : 'Disponible';
-  const next = `
-    <div class="dashboard-plan-total">
-      <strong>${hasPlan ? percent + '<small>%</small>' : '—'}</strong>
-      <span>${hasPlan ? 'del presupuesto usado' : 'Sin plan de gastos'}</span>
-    </div>
-    ${budgetMeter(budget, expense)}
-    <div class="dashboard-plan-key"><span>${label} <b class="${status === 'over' ? 'neg' : ''}">${fmt(Math.abs(value))}</b></span>${hasPlan ? `<span>Plan <b>${fmt(budget)}</b></span>` : ''}</div>`;
-  if (meter._content === next) return;
-  const previousFill = visiblePlanFill(meter);
-  meter._content = next;
-  meter.innerHTML = next;
-  revealPlanMeter(meter,previousFill);
+let dashboardPlan = {budget:0, expense:0, weeks:[]}, planWeek = -1;
+// Sin semana elegida se lee el período completo; con una, lo gastado hasta su cierre.
+function showPlanWeek(index) {
+  const meter = $('#dashboardPlanMeter'), {budget, expense, weeks} = dashboardPlan, week = weeks[index];
+  const total = meter.querySelector('.dashboard-plan-total');
+  if (!total) return;
+  markMobileChartWeek(meter, index);
+  const spent = week ? week.total : expense;
+  total.querySelector('strong').innerHTML = budget > 0 ? Math.round(spent / budget * 100) + '<small>%</small>' : fmt(spent);
+  total.querySelector('span').textContent = (budget > 0 ? week ? 'usado' : 'del presupuesto usado' : week ? 'gastado' : 'gastado sin plan') +
+    (week ? ` al ${weekDate(week.until)}${budget > 0 ? ' · ' + fmt(spent) : ''}` : '');
 }
+
+function renderDashboardPlan(budget, expense, txs) {
+  const meter = $('#dashboardPlanMeter'), cycle = cycleView(), today = todayISO();
+  const spending = txs.filter(t => t.type === 'expense' && !isSavingTx(t));
+  let sumToDate = 0;
+  const weeks = mobilePeriodWeeks(cycle, true).map(week => week.start > today ? {...week, total:null}
+    : {...week, until:week.end < today ? week.end : today, total:sumToDate += weekTotal(spending, week)});
+  const period = JSON.stringify([activeProfile, currentMonth, cycle ? cycleDay() : null]);
+  const key = JSON.stringify([period, budget, expense, weeks]);
+  if (meter._content === key) return;
+  if (meter._period !== period) planWeek = -1;
+  meter._content = key;
+  meter._period = period;
+  dashboardPlan = {budget, expense, weeks};
+  if (!budget && !expense) {
+    meter.innerHTML = emptyBox('chart-column','Aún no hay gastos en este período.','expense','Registrar gasto');
+    return;
+  }
+  const from = visibleBarHeights(meter), percent = budget > 0 ? Math.round(expense / budget * 100) : 0, over = budgetStatus(expense, budget) === 'over';
+  const reading = budget > 0 ? ` role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent}% usado"` : '';
+  meter.innerHTML = `<div class="dashboard-plan-total"${reading}><strong></strong><span></span></div>
+    ${budgetWeekBars(weeks, budget, 'dashboardPlanWeeks')}
+    ${budget > 0 ? `<div class="dashboard-plan-key"><span>${over ? 'Exceso' : 'Disponible'} <b class="${over ? 'neg' : ''}">${fmt(Math.abs(budget - expense))}</b></span><span class="dashboard-plan-line">Plan <b>${fmt(budget)}</b></span></div>` : ''}`;
+  showPlanWeek(planWeek);
+  if (activeTab() === 'dashboard') revealBudgetBars(meter, from);
+}
+$('#dashboardPlanMeter').addEventListener('click', event => {
+  const button = event.target.closest('[data-budget-week]');
+  if (!button) return;
+  const index = Number(button.dataset.budgetWeek);
+  showPlanWeek(planWeek = planWeek === index ? -1 : index);
+});
+$('#dashboardPlanMeter').addEventListener('keydown', event => stepMobileChartWeek(event));
+// El puntero consulta una semana sin cambiar la elegida.
+$('#dashboardPlanMeter').addEventListener('pointerover', event => {
+  if (event.pointerType !== 'mouse') return;
+  const button = event.target.closest('[data-budget-week]');
+  showPlanWeek(button ? Number(button.dataset.budgetWeek) : planWeek);
+});
+$('#dashboardPlanMeter').addEventListener('pointerleave', () => showPlanWeek(planWeek));
 
 function visiblePlanFill(container) {
   return [...container.querySelectorAll('.dashboard-plan-track b')].map(fill => fill.offsetWidth && getComputedStyle(fill).opacity !== '0' ? 1 + new DOMMatrixReadOnly(getComputedStyle(fill).transform).e / fill.offsetWidth : 0);
@@ -252,10 +284,81 @@ function chartTheme(){
   Chart.defaults.color = cssVar('--muted');
   Chart.defaults.animation.duration=reduceMotion()?0:MOTION.data;
   Chart.defaults.animation.easing=MOTION.dataEasing;
+  Chart.defaults.transitions.active.animation.duration=reduceMotion()?0:MOTION.fast;
+  Chart.defaults.plugins.tooltip.animation={duration:reduceMotion()?0:MOTION.popup,easing:'easeOutQuart'};
   const tt = Chart.defaults.plugins.tooltip;
   const dk = isDarkUI();
-  Object.assign(tt, {backgroundColor: dk ? '#16181d' : cssVar('--text'), titleColor: dk ? cssVar('--text') : cssVar('--bg'), bodyColor: dk ? cssVar('--muted') : cssVar('--bg'), borderColor: dk ? '#2a2e37' : 'transparent', borderWidth: dk ? 1 : 0, padding:10, cornerRadius:10, boxPadding:4, usePointStyle:true, titleFont:{weight:'700'}});
+  Object.assign(tt, {backgroundColor: cssVar(dk ? '--surface-2' : '--text'), titleColor: dk ? cssVar('--text') : cssVar('--bg'), bodyColor: dk ? cssVar('--muted') : cssVar('--bg'), borderColor: dk ? cssVar('--border') : 'transparent', borderWidth: dk ? 1 : 0, padding:10, cornerRadius:8, boxPadding:4, usePointStyle:true, titleFont:{weight:'600'}, footerFont:{weight:'600'}, footerColor: cssVar(dk ? '--text' : '--bg')});
 }
+// Difuminado común de las áreas: cae en cuatro pasos, sin un corte visible, hasta desaparecer en cero.
+const WASH = [[0,.28],[.3,.17],[.62,.06],[1,0]];
+const BAR_FADE = [[0,1],[.3,.84],[.65,.54],[1,.26]]; // Igual que --bar-fade en app.css.
+const withAlpha = (hex, alpha) => hex + Math.round(alpha * 255).toString(16).padStart(2,'0');
+const washStops = color => WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:${color};stop-opacity:${alpha}"/>`).join('');
+// Empieza en el punto más alto de la serie (o en el más bajo, si es negativo) y termina en cero.
+function chartWash(chart, index) {
+  const {y} = chart.scales, {data, borderColor} = chart.data.datasets[index], values = data.filter(Number.isFinite);
+  const zero = y.getPixelForValue(0), top = y.getPixelForValue(Math.max(0,...values)), bottom = y.getPixelForValue(Math.min(0,...values));
+  const span = bottom - top;
+  if (!(span > 0)) return 'transparent';
+  const fade = chart.ctx.createLinearGradient(0,top,0,bottom), stop = (at, alpha) => fade.addColorStop(Math.min(1,Math.max(0,at)),withAlpha(borderColor,alpha));
+  for (const [at,alpha] of WASH) {
+    if (zero > top) stop(at * (zero-top) / span, alpha);
+    if (bottom > zero) stop(1 - at * (bottom-zero) / span, alpha);
+  }
+  return fade;
+}
+// Las líneas siguen planas hasta los bordes y se difuminan junto con la cuadrícula, como en móvil. Los puntos conservan su color.
+// Cada área es un solo contorno de borde a borde (dos tramos contiguos dejan una costura). Si hay otra serie debajo, solo se rellena lo que la supera.
+const softEdges = {id:'softEdges',
+  beforeDatasetsDraw(chart) {
+    const {ctx, chartArea} = chart, {left,right,top} = chartArea, zero = chart.scales.y.getPixelForValue(0), metas = chart.getSortedVisibleDatasetMetas();
+    const contour = ({dataset:line, data:points}, floor) => {
+      ctx.beginPath();
+      for (const segment of line.segments) {
+        const first = points[segment.start], last = points[segment.end];
+        const from = segment.start ? first.x : left, to = segment.end === points.length-1 ? right : last.x;
+        ctx.moveTo(from,first.y); ctx.lineTo(first.x,first.y);
+        line.pathSegment(ctx, segment, {move:false});
+        ctx.lineTo(to,last.y); ctx.lineTo(to,floor); ctx.lineTo(from,floor); ctx.closePath();
+      }
+    };
+    for (const meta of metas) meta.dataset.updateControlPoints(chartArea,'x');
+    metas.forEach((meta,i) => {
+      const {borderColor, borderDash = []} = chart.data.datasets[meta.index];
+      ctx.save();
+      if (metas[i+1]) { contour(metas[i+1], top-24); ctx.clip(); }
+      contour(meta, zero);
+      ctx.fillStyle = chartWash(chart, meta.index);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.lineWidth = 2; ctx.strokeStyle = borderColor; ctx.setLineDash(borderDash);
+      for (const [point,edge] of [[meta.data[0],left],[meta.data.at(-1),right]]) {
+        if (!point || point.skip) continue;
+        ctx.beginPath(); ctx.moveTo(point.x,point.y); ctx.lineTo(edge,point.y); ctx.stroke();
+      }
+      ctx.restore();
+    });
+  },
+  afterDatasetsDraw(chart) {
+    const {ctx, chartArea:{left,right,top,bottom}, scales:{x}} = chart, last = chart.data.labels.length-1;
+    ctx.save();
+    ctx.globalCompositeOperation = 'destination-out';
+    for (const [edge,point] of [[left,x.getPixelForValue(0)],[right,x.getPixelForValue(last)]]) {
+      const side = edge === left ? 1 : -1, inner = edge + side * Math.max(Math.abs(point-edge) - 8, 24), fade = ctx.createLinearGradient(edge,0,inner,0);
+      for (const [at,alpha] of [[0,1],[.25,.85],[.55,.5],[1,0]]) fade.addColorStop(at,`rgb(0 0 0 / ${alpha})`);
+      ctx.fillStyle = fade;
+      ctx.fillRect(Math.min(edge,inner)-(side > 0 ? 2 : 0), top-12, Math.abs(inner-edge)+2, bottom-top+24);
+    }
+    ctx.restore();
+    // Si hay poco espacio, el difuminado alcanza el primer o el último dato: su punto se dibuja encima, completo.
+    if (chart.$analysisTrace?.progress < 1) return;
+    for (const meta of chart.getSortedVisibleDatasetMetas()) for (const point of new Set([meta.data[0],meta.data.at(-1)])) point?.draw(ctx, chart.chartArea);
+  }
+};
+// Cuadrícula común: líneas finas y continuas. El cero solo se marca si sostiene columnas o separa importes negativos.
+const chartGrid = background => ({drawTicks:false, lineWidth:1, color:({chart,scale,tick}) => tick?.value === 0 && (chart.config.type === 'bar' || scale?.min < 0) ? mixHex(cssVar('--muted'),cssVar(background),.5) : mixHex(cssVar('--border'),cssVar(background),.35)});
 const stagger=()=>reduceMotion()?false:{duration:MOTION.data,easing:MOTION.dataEasing};
 const compactS = v => { const a = Math.abs(v), r = x => (Math.round(x * 10) / 10).toString().replace(/\.0$/, ''); return (v < 0 ? '−' : '') + 'S/ ' + (a >= 1e6 ? r(a / 1e6) + 'M' : a >= 1000 ? r(a / 1000) + 'k' : Math.round(a)); };
 // Quita la marca del borde del eje si queda pegada a la anterior (evita etiquetas encimadas como «S/ 440» sobre «S/ 400»)
@@ -264,7 +367,7 @@ function trimTicks(sc){ const t = sc.ticks; if (t.length < 4) return; const h = 
   if (t[1].value - t[0].value < step * .6) t.shift(); }
 // Separa la leyenda del gráfico y deja aire entre círculo y texto
 const legendGap = {id:'legendGap', beforeInit(chart){ const lg = chart.legend; if (!lg) return; const fit = lg.fit; lg.fit = function(){ fit.call(this); this.height += 14; }; }};
-const LEGEND = {position:'top', align:'center', labels:{usePointStyle:true, boxWidth:7, boxHeight:7, padding:20, font:{size:12, weight:'600'}}};
+const LEGEND = {position:'top', align:'start', labels:{usePointStyle:true, boxWidth:7, boxHeight:7, padding:10, font:{size:12, weight:'500'}}};
 // Colores de la dona: si varias categorías comparten color (temas de un solo color), se escalonan en claridad
 // Ajusta un color del tema para que se vea sobre el fondo actual (sin cambiar su carácter)
 
@@ -286,11 +389,17 @@ function renderDesktopChartValues(container, labels, series, hasData = series.so
   container.innerHTML = table ? `<details${open}><summary>Ver valores por período ${ic('chevron-down')}</summary>${table}</details>` : '';
 }
 
+// Curva monótona, como la de Chart.js: pasa por cada dato sin crear picos. Sus extremos son planos para unirse con los bordes.
 function trendLine(points, end, start = 0){
+  const slopes = points.slice(1).map(({x,y},i) => (y-points[i].y)/(x-points[i].x));
+  const tangents = points.map((_,i) => {
+    const before = slopes[i-1], after = slopes[i];
+    return before*after > 0 ? 2*before*after/(before+after) : 0;
+  });
   return points.map(({x,y},index) => {
     if (!index) return `M${start} ${y} H${x}`;
-    const prev = points[index-1], mid = (prev.x+x)/2;
-    return `C${mid} ${prev.y} ${mid} ${y} ${x} ${y}`;
+    const prev = points[index-1], step = (x-prev.x)/3;
+    return `C${prev.x+step} ${prev.y+tangents[index-1]*step} ${x-step} ${y-tangents[index]*step} ${x} ${y}`;
   }).join(' ') + ` H${end}`;
 }
 
@@ -315,41 +424,29 @@ function renderMetricTrend(id, data, role, labels) {
     if (value == null) { points = null; return; }
     if (!points) { points = []; runs.push(points); }
     // 6% por lado, igual que la máscara de .metric-trend: los extremos planos se difuminan, los datos no.
-    points.push({i:index, x:12 + index * 176 / (data.length - 1), y:high === low ? 13 : 23 - (value - low) * 20 / (high - low)});
+    points.push({i:index, x:12 + index * 176 / (data.length - 1), y:high === low ? 14 : 23 - (value - low) * 18 / (high - low)});
   });
   const paths = runs.map(group => {
     const first = group[0], last = group.at(-1);
     if (group.length === 1) return `<circle cx="${first.x}" cy="${first.y}" r="1.6" fill="currentColor"/>`;
     const start = first.i ? first.x : 0, path = trendLine(group, last.i === data.length - 1 ? 200 : last.x, start);
-    return `<path d="${path} V28 H${start} Z" fill="url(#fade-${id})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linecap="round"/>`;
+    return `<path d="${path} V28 H${start} Z" fill="url(#fade-${id})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>`;
   });
+  if (data.at(-1) != null && runs.at(-1).length > 1) {
+    const {x,y} = runs.at(-1).at(-1);
+    paths.push(`<path class="metric-trend-end" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`);
+  }
   const values = data.map((v,i)=>`${labels[i]}: ${v == null ? 'sin datos' : role === 'savings' ? pctTxt(v) : fmt(v)}`).join(', ');
-  trend.innerHTML = `<svg viewBox="0 0 200 28" preserveAspectRatio="none" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1"><stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>${paths.join('')}</svg>`;
+  trend.innerHTML = `<svg viewBox="0 0 200 28" preserveAspectRatio="none" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1">${washStops('currentColor')}</linearGradient></defs>${paths.join('')}</svg>`;
+  if (activeTab() === 'dashboard') revealTrend(trend.firstChild);
+}
+// Las tendencias se dibujan de izquierda a derecha, en el sentido del tiempo.
+function revealTrend(plot) {
+  return motionAnimate(plot, [{opacity:.5,clipPath:'inset(0 100% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
 }
 
 function renderCharts(txs,previous){
-  // Distribución horizontal: cada categoría se lee una vez, sin repetir el total del indicador.
   const m = currentMonth;
-  const expenses = new Map(), known = new Set(catsOf('expense').map(c=>c.id));
-  for(const t of txs){
-    if(t.type==='expense'&&!isSavingTx(t)) expenses.set(t.catId,(expenses.get(t.catId)||0)+Number(t.amount||0));
-  }
-  const data = catsOf('expense').map(c=>({c,v:expenses.get(c.id)||0})).filter(x=>x.v>0);
-  const orphan = [...expenses].reduce((total,[id,amount])=>known.has(id)?total:total+amount,0);
-  if (orphan) data.push({c:getCat(null), v:orphan});
-  data.sort((a,b)=>b.v-a.v);
-  const dw = $('#donutWrap'), totalD = data.reduce((a,x)=>a+x.v,0);
-  if(!data.length){delete dw.dataset.distributionSignature;dw.innerHTML=emptyBox('chart-bar','Aún no hay gastos en este período.','expense','Registrar gasto');}
-  else {
-    const rest=data.slice(3),shown=data.slice(0,3);
-    const tag=x=>x.c.id?'button':'div', open=x=>x.c.id?' type="button" data-go-cat="'+esc(x.c.id)+'" title="Ver movimientos de '+esc(x.c.name)+'"':'';
-    const row=(x,i)=>'<'+tag(x)+' class="expense-distribution-row"'+open(x)+'><span class="expense-distribution-label"><span>'+esc(x.c.name)+'</span><b>'+fmt(x.v)+'</b><small>'+(x.v/totalD*100).toFixed(0)+'%</small></span><span class="expense-distribution-track" aria-hidden="true"><span style="width:'+(x.v/totalD*100)+'%;--i:'+i+'"></span></span></'+tag(x)+'>';
-    const signature=JSON.stringify(data.map(x=>[x.c.id,x.c.name,x.v]));
-    if(dw.dataset.distributionSignature!==signature){dw.dataset.distributionSignature=signature;
-    dw.innerHTML='<div class="expense-distribution">'+shown.map(row).join('')+(rest.length?'<details class="expense-distribution-more"><summary>Otras '+rest.length+' categorías <b>'+fmt(rest.reduce((n,x)=>n+x.v,0))+'</b><span>'+Math.round(rest.reduce((n,x)=>n+x.v,0)/totalD*100)+'% '+ic('chevron-down')+'</span></summary><div>'+rest.map((x,i)=>row(x,i+shown.length)).join('')+'</div></details>':'')+'</div>';
-    }
-  }
-
   const periods = Array.from({length:6}, (_,i) => {
     const month = shiftMonth(m,i-5);
     return {month, items:i===5 ? txs : i===4 ? previous : planTx(month)};
@@ -387,19 +484,15 @@ function renderCharts(txs,previous){
   canvas.setAttribute('aria-description','Usa las flechas para consultar los períodos. Inicio y Fin llevan a los extremos.');
   $('#trendReading').value = '';
   const title = items => items.length ? planLabel(months[items[0].dataIndex]) : '';
+  const monthTick = index => monthShort(months[index]).slice(0,3);
   const colors = ['--income-chart','--expense-chart'].map(cssVar);
   const datasets = values.map((v,i)=>({
-    ...v, borderColor:colors[i], backgroundColor:colors[i], borderWidth:2.25,
+    ...v, borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, borderCapStyle:'round', borderJoinStyle:'round',
     cubicInterpolationMode:'monotone', spanGaps:false, borderDash:i ? [5,3] : [],
-    pointRadius:ctx => ctx.dataIndex === months.length-1 || (v.data[ctx.dataIndex-1] == null && v.data[ctx.dataIndex+1] == null) ? 3 : 0,
-    pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:1.5, pointBorderColor:cssVar('--surface'),
-    fill:ctx=>{
-      const {chart} = ctx, area = chart.chartArea;
-      if (!area) return false;
-      const fade = chart.ctx.createLinearGradient(0,area.top,0,area.bottom);
-      fade.addColorStop(0,colors[i]+'27'); fade.addColorStop(1,colors[i]+'00');
-      return {target:'origin',above:fade};
-    }
+    pointRadius:ctx => ctx.dataIndex === months.length-1 || (v.data[ctx.dataIndex-1] == null && v.data[ctx.dataIndex+1] == null) ? 4 : 0,
+    pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:2, pointHoverBorderWidth:2, pointBorderColor:cssVar('--surface'), pointHoverBorderColor:cssVar('--surface'),
+    // El área la dibuja softEdges: lo rojo es lo gastado y lo verde, lo que queda encima.
+    fill:false
   }));
   const signature = JSON.stringify([labels, income, expense, colors, cssVar('--border'), cycleView()]);
   if (chBars && chBars.canvas === wrap.querySelector('canvas')) {
@@ -410,9 +503,9 @@ function renderCharts(txs,previous){
       chBars.data.labels = labels;
       datasets.forEach((d,i)=>Object.assign(chBars.data.datasets[i],d));
       chBars.options.plugins.tooltip.callbacks.title = title;
+      chBars.options.scales.x.ticks.callback = monthTick;
       chBars.options.scales.x.ticks.color=cssVar('--muted');
       chBars.options.scales.y.ticks.color=cssVar('--muted');
-      chBars.options.scales.y.grid.color=cssVar('--border');
       chBars.update(chartMorph && !reduceMotion() ? undefined : 'none');
       chBars.$signature = signature;
     }
@@ -420,20 +513,21 @@ function renderCharts(txs,previous){
   }
   chBars?.destroy();
   chBars = new Chart(canvas, {
-    plugins:[{id:'periodGuide',beforeDatasetsDraw(chart){
+    plugins:[softEdges,{id:'periodGuide',beforeDatasetsDraw(chart){
       const hit = chart.tooltip?.getActiveElements()[0];
       if (!hit) return;
       const x = chart.scales.x.getPixelForValue(hit.index), {ctx,chartArea} = chart;
-      ctx.save(); ctx.globalAlpha=.5; ctx.strokeStyle=cssVar('--muted'); ctx.setLineDash([2,3]);
+      ctx.save(); ctx.globalAlpha=.5*chart.tooltip.opacity; ctx.strokeStyle=cssVar('--muted'); ctx.setLineDash([2,3]);
       ctx.beginPath(); ctx.moveTo(x,chartArea.top); ctx.lineTo(x,chartArea.bottom); ctx.stroke(); ctx.restore();
     }}],
     type:'line', data:{labels,datasets},
     options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index',intersect:false},
-      layout:{padding:{top:7,right:9}},
-      plugins:{legend:{display:false},tooltip:{filter:item=>item.raw!=null,callbacks:{title,label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`}}},
+      layout:{padding:{top:7}},
+      plugins:{legend:{display:false},tooltip:{filter:item=>item.raw!=null,callbacks:{title,label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
+        footer:items=>items.length===2?`Diferencia: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
       scales:{
-        x:{grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback(value){return this.getLabelForValue(value).slice(0,3);},font:{size:12}}},
-        y:{beginAtZero:true,grid:{color:cssVar('--border'),drawTicks:false},border:{display:false,dash:[3,4]},ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:5,padding:8}}
+        x:{offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback:monthTick,font:{size:12}}},
+        y:{beginAtZero:true,grid:chartGrid('--surface'),border:{display:false},ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:5,padding:8}}
       }}
   });
   chBars.$signature = signature;

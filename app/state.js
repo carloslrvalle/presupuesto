@@ -1,17 +1,25 @@
 // Presupuesto: state.js — ver README.md del proyecto para responsabilidades y orden de carga.
 const localData=BudgetStorage.create(()=>window.localStorage);
-const STORE = 'budgetPlanner.v1';
-// Usuarios: cada perfil guarda sus datos aparte (mismo link y misma clave)
-const PROF_KEY = 'budgetPlanner.profiles', ACT_KEY = 'budgetPlanner.activeProfile';
-let activeProfile = (() => { try { return localData.readText(ACT_KEY) === 'p2' ? 'p2' : 'p1'; } catch(e){ return 'p1'; } })();
+// Cada cuenta usa sus propias claves locales; sin sesión se usan las de siempre. Al entrar o salir se recarga la app.
+const SESSION_KEY = 'budgetPlanner.session';
+function readSession(){ try { const s = JSON.parse(localData.readText(SESSION_KEY)); return /^[\da-f-]{36}$/.test(s?.uid) ? s : null; } catch(e){ return null; } }
+const account = readSession()?.uid || '';
+const accountKey = key => account ? key + '.u.' + account : key;
+const STORE = accountKey('budgetPlanner.v1');
+// Con sesión, p1 es la cuenta y p2 la copia de solo lectura de la otra persona del círculo. Sin sesión, ambos son perfiles de este dispositivo.
+const PROF_KEY = accountKey('budgetPlanner.profiles'), ACT_KEY = accountKey('budgetPlanner.activeProfile');
+let activeProfile = (() => { try { return !account && localData.readText(ACT_KEY) === 'p2' ? 'p2' : 'p1'; } catch(e){ return 'p1'; } })();
 let bothMode = false;
 const storeKey = (id = activeProfile) => id === 'p1' ? STORE : STORE + '.' + id;
-const PROF_DEFAULT = () => ({u:0, list:[{id:'p1', name:'Usuario 1', icon:'svg:user', color:'#5e81ac', photo:''}, {id:'p2', name:'Usuario 2', icon:'svg:user-round', color:'#b48ead', photo:''}]});
+const PROF_DEFAULT = () => ({u:0, list:[{id:'p1', name:account ? 'Usuario' : 'Usuario 1', icon:'svg:user', color:'#5e81ac', photo:''}, {id:'p2', name:account ? 'Otra persona' : 'Usuario 2', icon:'svg:user-round', color:'#b48ead', photo:''}]});
 function validateProfilesData(o){
   if(!o||!Array.isArray(o.list)||o.list.length!==2||new Set(o.list.map(p=>p?.id)).size!==2||o.list.some(p=>!p||!['p1','p2'].includes(p.id)||typeof p.name!=='string'||p.icon!=null&&typeof p.icon!=='string'||p.photo!=null&&typeof p.photo!=='string'||p.color!=null&&!/^#[a-f\d]{6}$/i.test(p.color)))throw new Error('Perfiles inválidos');
   return o;
 }
-let profiles = (() => { try { return validateProfilesData(JSON.parse(localData.readText(PROF_KEY))); } catch(e){} return PROF_DEFAULT(); })();
+const readProfiles = () => { try { return validateProfilesData(JSON.parse(localData.readText(PROF_KEY))); } catch(e){} return PROF_DEFAULT(); };
+let profiles = readProfiles();
+const hasPartner = () => !account || !!profiles.partner;
+const visibleProfiles = () => hasPartner() ? profiles.list : profiles.list.slice(0, 1);
 function saveProfiles(touch){ if (touch) profiles.u = Date.now(); try { localData.writeText(PROF_KEY, JSON.stringify(profiles)); } catch(e){} }
 const profOf = id => profiles.list.find(x => x.id === id) || profiles.list[0];
 // Paso único a íconos vectoriales: convierte los emoji conocidos (categorías, metas y logo)

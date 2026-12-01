@@ -4,6 +4,7 @@ function avatarHTML(pr){ return /^data:image\//.test(pr.photo || '') ? `<img src
 function avatarBox(pr, cls = ''){ return `<span class="prof-av ${cls}" style="background:${pr.photo ? 'transparent' : soft(pr.color)}">${avatarHTML(pr)}</span>`; }
 function renderProfileUI(){
   const chip = $('#profChip'); if (!chip) return;
+  document.body.classList.toggle('no-partner', !hasPartner());
   if (bothMode){ $('#profAv').className = 'prof-av both'; $('#profAv').style.background = ''; $('#profAv').innerHTML = ic('users'); $('#profNm').textContent = 'Ambos'; }
   else { const pr = profOf(activeProfile); $('#profAv').className = 'prof-av'; $('#profAv').style.background = pr.photo ? 'transparent' : soft(pr.color); $('#profAv').innerHTML = avatarHTML(pr); $('#profNm').textContent = pr.name; }
   $('#profCv').innerHTML = ic('chevron-down'); chip.title = 'Usuario: ' + (bothMode ? 'Ambos' : profOf(activeProfile).name) + ' · tocar para cambiar';
@@ -18,9 +19,9 @@ const profMenu = document.createElement('div'); profMenu.className = 'prof-menu'
 function renderProfMenu(){
   const on = id => !bothMode && id === activeProfile;
   profMenu.innerHTML = '<div class="prof-menu-heading" aria-hidden="true">Usuarios</div>'
-    + profiles.list.map(pr => `<button type="button" role="menuitemradio" aria-checked="${on(pr.id)}" tabindex="-1" data-prof="${esc(pr.id)}" class="${on(pr.id) ? 'on' : ''}">${avatarBox(pr)}<span class="prof-menu-copy"><span class="prof-menu-name">${esc(pr.name)}</span></span>${on(pr.id) ? ic('check') : ''}</button>`).join('')
-    + `<button type="button" role="menuitemradio" aria-checked="${bothMode}" tabindex="-1" data-prof="both" class="${bothMode ? 'on' : ''}"><span class="prof-av both">${ic('users')}</span><span class="prof-menu-copy"><span class="prof-menu-name">Ambos</span><small>Solo lectura</small></span>${bothMode ? ic('check') : ''}</button><hr role="separator">`
-    + `<button type="button" role="menuitem" tabindex="-1" data-prof="edit"><span class="prof-av plain">${ic('pencil')}</span><span class="prof-menu-copy"><span class="prof-menu-name">Editar usuarios</span></span></button>`;
+    + profiles.list.filter(pr => !account || pr.id === 'p1').map(pr => `<button type="button" role="menuitemradio" aria-checked="${on(pr.id)}" tabindex="-1" data-prof="${esc(pr.id)}" class="${on(pr.id) ? 'on' : ''}">${avatarBox(pr)}<span class="prof-menu-copy"><span class="prof-menu-name">${esc(pr.name)}</span></span>${on(pr.id) ? ic('check') : ''}</button>`).join('')
+    + (hasPartner() ? `<button type="button" role="menuitemradio" aria-checked="${bothMode}" tabindex="-1" data-prof="both" class="${bothMode ? 'on' : ''}"><span class="prof-av both">${ic('users')}</span><span class="prof-menu-copy"><span class="prof-menu-name">Ambos</span><small>Solo lectura</small></span>${bothMode ? ic('check') : ''}</button>` : '') + '<hr role="separator">'
+    + `<button type="button" role="menuitem" tabindex="-1" data-prof="edit"><span class="prof-av plain">${ic('pencil')}</span><span class="prof-menu-copy"><span class="prof-menu-name">${account ? 'Perfil y círculo' : 'Editar usuarios'}</span></span></button>`;
 }
 const profileTrigger = $('#profChip');
 const mobileProfileTrigger = $('#mobileHomeProfile');
@@ -112,44 +113,16 @@ function loadProfileState(){
   _txIdx = null; _snapRec = snapState();
   if(localRecovery)setTimeout(showLocalRecovery,0);
 }
-let switching = false, otherPush = null;
-// Si el otro usuario dejó cambios sin subir en este dispositivo (p. ej. se cambió de usuario sin internet), se suben en segundo plano
-function pushOtherPending(){
- if(otherPush)return otherPush;const other=otherProfile(),bp=(sync.byProf||{})[other];if(!syncOn()||!sync.auto||!bp?.pending||syncConflict(other))return Promise.resolve(false);
- otherPush=(async()=>{try{
-  const loaded=await callSheets({action:'load',profile:other});if(loaded.protocol!==2)throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
-   const st=profileState(other);if(!st||!sync.auto||!sameSyncConnection(readSyncConfig()))return false;
-   const snap=SyncCore.clone(withState(st,()=>snapshot())),base=readSyncBase(other),remote=loaded.data;
-  if(!remote||!Array.isArray(remote.categories))throw new Error('Respuesta incompleta de la nube');
-   normalizeCategoryData(remote);
-  const result=emptySyncData(remote)?{data:snap,conflicts:[]}:SyncCore.reconcile(base?.data||null,snap,remote);
-  if(result.conflicts.length){writeSyncCache('conflict',{remote,rev:remote.rev},other);return false;}
-  const sent=result.data,res=await callSheets({action:'save',profile:other,data:sent,base:Number(remote.rev)||0});if(res.protocol!==2||!Number.isInteger(res.rev)||res.rev<=Number(remote.rev||0))throw new Error('Sin confirmación de la nube');
-   const key=storeKey(other),before=localData.readText(key);
-   if(!before||!sameSyncConnection(readSyncConfig()))return false;
-   const latest=cleanState(JSON.parse(before));
-   const latestSnap=SyncCore.clone(withState(latest,()=>snapshot()));const rebased=SyncCore.reconcile(snap,latestSnap,sent);if(rebased.conflicts.length)throw new Error('El otro perfil cambió durante el envío');
-   const d=rebased.data;d.rev=res.rev;
-   const next=JSON.stringify(otherStateFromRemote(other,d,latest));
-   if(localData.readText(key)!==before)return false;
-   if(next!==before)localData.writeText(key,next);
-   rememberSyncBase(sent,res.rev,other);
-   saveSync(other,{rev:res.rev,pending:!SyncCore.same(d,sent),lastSync:Date.now()});_oth=null;return true;
- }catch(err){if(err.code==='REV_CONFLICT'&&err.remote){/* La siguiente conciliación leerá la revisión nueva, sin escribir sobre ella. */}scheduleSyncRecovery({...err,retryable:err.retryable||err.code==='REV_CONFLICT'});return false;}})().finally(()=>{otherPush=null;if(!pushing&&!currentSyncIssue())setBadge(sync.pending?'pending':sync.lastSync?'ok':'local',sync.pending?'Pendiente de sincronizar':sync.lastSync?'Sincronizado':'Guardado en este dispositivo');updateSyncInfo();});return otherPush;
-}
+let switching = false;
 async function switchProfile(id){
   if (switching) return;
-  if (id === 'both'){ if (!bothMode) enterBoth(); return; }
+  if (id === 'both'){ if (!bothMode && hasPartner()) enterBoth(); return; }
   if (bothMode && id === activeProfile){ bothMode = false; document.body.classList.remove('both-on'); renderProfileUI(); showTab('dashboard'); renderAll(); return; }
-  if (id === activeProfile) return;
+  // Con sesión solo se editan los datos propios.
+  if (account || id === activeProfile) return;
   switching = true;
   try {
-    if (otherPush) await otherPush;
-    // Antes de cambiar, se suben los cambios pendientes del usuario actual
-    if (pushTask) await pushTask;
-    else if (syncOn() && sync.auto && sync.pending) await pushNow();
     if (document.querySelector('dialog[open]')) return;
-    resetSyncRecovery(); clearTimeout(pushTimer);
     if(!saveLocal())return;saveSync();
     const wasCycle = cycleView();
     const calendarMonth = wasCycle ? cycleCalendarMonths[activeProfile] || thisMonth() : currentMonth;
@@ -165,27 +138,101 @@ async function switchProfile(id){
     if (bothMode){ bothMode = false; document.body.classList.remove('both-on'); }
     Object.keys(numMemo).forEach(k => delete numMemo[k]);
     renderProfileUI(); if (activeTab() === 'both') showTab('dashboard'); renderAll(); updateSyncInfo();
-    if (syncOn()) setBadge('busy', '☁️ Conectando…'); else {setBadge();updateSyncInfo();}
+    setBadge();
     toast(`Ahora ves: ${profOf(id).name}`, {icon:'user'});
   } finally { switching = false; }
-  const connection = sync.url+'|'+sync.token;
-  if (syncOn()) await startupSync();
-  if (id !== activeProfile || connection !== sync.url+'|'+sync.token || localRecovery || localTabChanged) return;
-  refreshOther();
 }
 // Edición de usuarios en Ajustes
 let photoFor = null;
 function renderProfEdit(){
   renderSettingsHome();
   const box = $('#profEdit'); if (!box) return;
-  box.innerHTML = profiles.list.map(pr => `<div class="pe-row" data-pid="${esc(pr.id)}">
+  renderCircle();
+  box.innerHTML = profiles.list.filter(pr => !account || pr.id === 'p1').map(pr => `<div class="pe-row" data-pid="${esc(pr.id)}">
     <button type="button" class="prof-av lg" data-pe="icon" title="Cambiar ícono" style="background:${pr.photo ? 'transparent' : soft(pr.color)}">${avatarHTML(pr)}</button>
     <input type="text" class="pe-name" data-pe="name" maxlength="24" value="${esc(pr.name)}" aria-label="Nombre del usuario">
     <button type="button" class="btn sm" data-pe="photo" title="${pr.photo ? 'Cambiar foto' : 'Usar una foto'}">${ic('camera')}<span class="hide-m">${pr.photo ? 'Cambiar foto' : 'Foto'}</span></button>
     ${pr.photo ? `<button type="button" class="btn sm ghost" data-pe="nophoto" title="Quitar foto y usar ícono">${ic('x')}</button>` : ''}
-    ${!bothMode && pr.id === activeProfile ? '<span class="pe-cur">En uso</span>' : ''}</div>`).join('');
+    ${!account && !bothMode && pr.id === activeProfile ? '<span class="pe-cur">En uso</span>' : ''}</div>`).join('');
 }
-function commitProfiles(){ saveProfiles(true); renderProfileUI(); renderProfEdit(); if (syncOn()) schedulePush(); }
+function commitProfiles(){ if (account) profiles.pending = true; saveProfiles(true); renderProfileUI(); renderProfEdit(); pushProfile(); }
+// Envía el perfil propio. Si falla, queda pendiente para la siguiente sincronización.
+async function pushProfile(){
+  if (!syncOn() || !profiles.pending) return;
+  const {name, icon = '', color = '', photo = ''} = profOf('p1'), stamp = profiles.u;
+  let error = null;
+  try { await rpc('save_profile', {profile:{name, icon, color, photo}}); }
+  catch(err){ if (err.code !== 'INVALID') return; error = err; }
+  if (profiles.u === stamp){ profiles.pending = false; saveProfiles(); }
+  if (error) toast('⚠️ ' + error.message);
+}
+/* ---------- Círculo ---------- */
+// Adopta el círculo que informa el servidor. Si la otra persona ya no está, borra su copia de este dispositivo.
+function applyCircle({me, circle, people}){
+  if (me !== account || !Array.isArray(people) || localTabChanged) return;
+  const before = JSON.stringify(profiles), previous = readProfiles(), fallback = PROF_DEFAULT().list;
+  const mine = people.find(x => x.id === account)?.profile, other = people.find(x => x.id !== account);
+  const toLocal = (profile, base) => ({id:base.id, name:profile?.name || base.name, icon:profile?.icon || base.icon, color:profile?.color || base.color, photo:profile?.photo || ''});
+  const next = {...previous, circle:circle || null, partner:other?.id || null,
+    list:[previous.pending || !mine ? previous.list.find(x => x.id === 'p1') : toLocal(mine, fallback[0]), toLocal(other?.profile, fallback[1])]};
+  try { validateProfilesData(next); } catch(e){ return; }
+  if (next.partner !== (previous.partner || null)){ localData.remove(storeKey('p2')); otherAt = 0; circleInvite = null; $('#circleStatus').textContent = ''; }
+  profiles = next;
+  if (JSON.stringify(next) === before) return;
+  saveProfiles(); _oth = null; dirty.add('goals'); dirty.add('both');
+  if (bothMode && !hasPartner()) switchProfile(activeProfile);
+  renderProfileUI(); renderSettingsHome();
+  if (activeTab() === 'goals') renderView('goals'); else if (bothMode) renderBoth();
+}
+let circleInvite = null;
+function renderCircle(){
+  const box = $('#circleBox'); box.hidden = !account; if (!account) return;
+  const {circle, partner} = profiles, name = profOf('p2').name, key = JSON.stringify([circle, partner, name, circleInvite]);
+  // Solo se redibuja si cambió, para no borrar lo que se está escribiendo.
+  if (box.dataset.key === key) return;
+  box.dataset.key = key;
+  const form = (action, field, label, button, extra) => `<form class="conn-row" data-circle="${action}"><input type="text" name="${field}" aria-label="${label}" placeholder="${label}" required autocomplete="off" ${extra}><button type="submit" class="btn">${button}</button></form>`;
+  $('#circleBody').innerHTML = !circle
+    ? `<div class="conn-h">${ic('users')}<span>Círculo</span></div>
+      <p class="small muted">Comparte «Ambos» y las metas con otra persona. Cada quien verá <b>todos los datos</b> del otro, incluidos sus movimientos, pero no podrá cambiarlos.</p>
+      ${form('create_circle', 'name', 'Nombre del círculo', 'Crear', 'maxlength="40"')}${form('join_circle', 'code', 'Código de invitación', 'Unirme', 'maxlength="20" autocapitalize="characters" spellcheck="false"')}`
+    : `<div class="conn-h">${ic('users')}<span>${esc(circle.name)}</span></div>
+      <p class="small muted">${partner ? 'Compartes «Ambos» y las metas con ' + esc(name) + '. Cada quien ve todos los datos del otro, pero no puede cambiarlos.' : 'Invita a otra persona. Al unirse, cada quien verá <b>todos los datos</b> del otro, incluidos sus movimientos.'}</p>
+      ${!partner && circleInvite ? `<div class="conn-row"><input type="text" id="circleCode" readonly aria-label="Código de invitación" value="${esc(circleInvite.code)}"><button type="button" class="btn" data-circle-act="copy">Copiar</button></div>
+      <p class="small muted">Sirve una sola vez. Un código nuevo reemplaza al anterior. Vence: ${esc(new Date(circleInvite.expiresAt).toLocaleString('es-PE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}))}</p>` : ''}
+      <div class="conn-row">${partner ? '' : `<button type="button" class="btn" data-circle-act="invite">${circleInvite ? 'Otro código' : 'Invitar'}</button>`}<button type="button" class="btn ghost" data-circle-act="leave">Salir del círculo</button></div>`;
+}
+async function circleAction(name, body, done){
+  const box = $('#circleBox'), status = $('#circleStatus');
+  if (box.getAttribute('aria-busy') === 'true') return;
+  box.setAttribute('aria-busy', 'true'); status.textContent = 'Guardando…';
+  try {
+    const j = await rpc(name, body);
+    circleSeq++;
+    if (name === 'create_invite') circleInvite = {code:j.code, expiresAt:j.expiresAt};
+    else applyCircle(j);
+    renderCircle(); status.textContent = done;
+    if (name === 'join_circle') refreshOther(true);
+  } catch(err){ status.textContent = err.message; }
+  finally { box.setAttribute('aria-busy', 'false'); }
+}
+$('#circleBox').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = e.target, value = form.querySelector('input').value.trim(); if (!value) return;
+  if (form.dataset.circle === 'create_circle') return circleAction('create_circle', {name:value}, 'Círculo creado. Ya puedes invitar.');
+  if (await ask({title:'¿Unirte a este círculo?', msg:'Tú y la otra persona verán todos los datos del otro, incluidos los movimientos. Nadie podrá cambiar los datos del otro.', ok:'Unirme', danger:false, icon:'svg:users'}))
+    circleAction('join_circle', {code:value}, 'Te uniste al círculo.');
+});
+$('#circleBox').addEventListener('click', async e => {
+  const act = e.target.closest('[data-circle-act]')?.dataset.circleAct;
+  if (act === 'invite') circleAction('create_invite', {}, 'Comparte el código solo con la persona que quieres invitar.');
+  else if (act === 'copy'){
+    const input = $('#circleCode');
+    try { await navigator.clipboard.writeText(input.value); toast('Código copiado', {icon:'check'}); }
+    catch(err){ input.focus(); input.select(); toast('Mantén presionado el código para copiarlo'); }
+  } else if (act === 'leave' && await ask({title:'¿Salir del círculo?', msg:'Dejarán de ver los datos del otro. Cada quien conserva los suyos. Para volver hará falta otra invitación.', ok:'Salir', icon:'svg:users'}))
+    circleAction('leave_circle', {}, 'Saliste del círculo.');
+});
 $('#profEdit').addEventListener('click', e => {
   const b = e.target.closest('[data-pe]'), row = e.target.closest('[data-pid]'); if (!b || !row) return;
   const pr = profOf(row.dataset.pid);
@@ -195,7 +242,7 @@ $('#profEdit').addEventListener('click', e => {
 });
 $('#profEdit').addEventListener('change', e => {
   const i = e.target.closest('[data-pe="name"]'); if (!i) return;
-  const pr = profOf(i.closest('[data-pid]').dataset.pid), v = i.value.trim().slice(0, 24) || (pr.id === 'p1' ? 'Usuario 1' : 'Usuario 2');
+  const pr = profOf(i.closest('[data-pid]').dataset.pid), v = i.value.trim().slice(0, 24) || PROF_DEFAULT().list.find(x => x.id === pr.id).name;
   if (v !== pr.name){ pr.name = v; commitProfiles(); toast('Nombre actualizado', {icon:'user'}); }
 });
 // La foto se reduce a 160 × 160 px para que viaje liviana a la nube
@@ -246,7 +293,7 @@ async function enterBoth(){
   bothMode = true; document.body.classList.add('both-on'); renderProfileUI(); showTab('both');
   refreshOther(true);
 }
-// Sheets guarda los métodos fuera de settings: se rearma la copia local igual que applyRemote, sin perder métodos ni ajustes locales.
+// La nube guarda los métodos fuera de settings: se rearma la copia local igual que applyRemote, sin perder métodos ni ajustes locales.
 function otherStateFromRemote(id,data,prev=profileState(id)||{}){
   validateStateData(data);
   const d = cleanState(SyncCore.clone(data)), settings = {...(prev.settings || {})};
@@ -256,27 +303,26 @@ function otherStateFromRemote(id,data,prev=profileState(id)||{}){
   if (d.rev != null) out.rev = d.rev;
   delete out.methods; return out;
 }
-// Trae lo último del otro usuario desde la nube (para «Ambos» y las metas compartidas), como máximo cada minuto
+// Trae la copia de solo lectura de la otra persona (para «Ambos» y las metas compartidas), como máximo cada minuto
 let otherAt = 0;
 async function refreshOther(force){
-  const other = otherProfile(), key=storeKey(other);
-  if (!syncOn() || localTabChanged || syncConflict(other) || (!force && Date.now() - otherAt < 60000)) return;
+  const person = profiles.partner, key = storeKey('p2');
+  if (!syncOn() || !person || localTabChanged || (!force && Date.now() - otherAt < 60000)) return;
   try {
-    const stored=readSyncConfig(), before=localData.readText(key), status=stored.byProf?.[other];
-    if((sameSyncConnection(stored)&&status?.pending)||(before!==null&&!profileState(other)))return;
-    otherAt=Date.now();
-    const j = await callSheets({action:'load', profile:other});
-    if (j.protocol===2 && j.data && !emptySyncData(j.data) && other === otherProfile()&&!localTabChanged){
-      const next=JSON.stringify(otherStateFromRemote(other,j.data)),current=readSyncConfig(),latest=current.byProf?.[other];
-      if(!sameSyncConnection(current)||latest?.pending||syncConflict(other)||Number(j.data.rev)<Number(latest?.rev||0))return;
-      if(localData.readText(key)!==before)return;
-      try { if(next!==before)localData.writeText(key,next); }catch(e){localSaveFailed=true;setBadge('err','No se pudo guardar aquí');updateSyncInfo();return;}
-      rememberSyncBase(normalizeCategoryData(j.data),j.data.rev,other);
-      saveSync(other,{rev:Number(j.data.rev)||0,pending:false,lastSync:Date.now()});
-      _oth = null; dirty.add('goals'); dirty.add('both');
-      if (bothMode) renderBoth(); else if (activeTab() === 'goals') renderView('goals');
-    }
-  } catch(e){}
+    const before = localData.readText(key);
+    otherAt = Date.now();
+    const {data} = await callCloud({action:'load', person});
+    const saved = profileState('p2');
+    if (localTabChanged || profiles.partner !== person || localData.readText(key) !== before || emptySyncData(data) || Number(data.rev) < Number(saved?.rev || 0)) return;
+    const next = JSON.stringify(otherStateFromRemote('p2', data, saved || {}));
+    if (next === before) return;
+    try { localData.writeText(key, next); } catch(e){ localSaveFailed = true; setBadge('err', 'No se pudo guardar aquí'); updateSyncInfo(); return; }
+    _oth = null; dirty.add('goals'); dirty.add('both');
+    if (bothMode) renderBoth(); else if (activeTab() === 'goals') renderView('goals');
+  } catch(err){
+    // Ya no comparten un círculo: la carga propia actualiza el estado y borra la copia.
+    if (err.code === 'FORBIDDEN') callCloud({action:'load'}).catch(() => {});
+  }
 }
 function renderBoth(){
   const m = currentMonth, box = $('#bothBody'); if (!box) return;

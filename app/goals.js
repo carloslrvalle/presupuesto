@@ -11,6 +11,7 @@ function otherState(){
 }
 const foreignGoals = () => { const o = otherState(); return o ? (o.goals || []).filter(g => g.shared).map(g => Object.assign({}, g, {_foreign:true})) : []; };
 const myGoals = () => state.goals.concat(foreignGoals());
+const goalShared = g => !!g.shared && hasPartner();
 const goalOwner = g => g._foreign ? otherProfile() : activeProfile;
 // Aportes por persona (sin programados); el «ya ahorrado» inicial cuenta para quien creó la meta
 function goalTxs(g){
@@ -69,20 +70,20 @@ function renderGoals(){
     }
     // Compartida: quién la creó y cuánto aportó cada uno
     const owner = profOf(goalOwner(g)), other = profOf(goalOwner(g) === 'p1' ? 'p2' : 'p1'), sp = goalSplit(g), spT = sp.p1 + sp.p2;
-    const share = g.shared ? `<div class="goal-split"><div class="small muted">Aportes por persona</div><div class="gsp-leg">${profiles.list.map(pr => `<span>${avatarBox(pr, 'xs')}${esc(pr.name)} <b>${fmt(sp[pr.id])}</b>${spT > 0 ? ` <em>${Math.round(sp[pr.id] / spT * 100)}%</em>` : ''}</span>`).join('')}</div></div>` : '';
-    const shareTag = g.shared ? `<span class="share-tag">${ic('users')}${g._foreign ? 'De ' + esc(owner.name) : 'Con ' + esc(other.name)}</span>` : '';
+    const share = goalShared(g) ? `<div class="goal-split"><div class="small muted">Aportes por persona</div><div class="gsp-leg">${profiles.list.map(pr => `<span>${avatarBox(pr, 'xs')}${esc(pr.name)} <b>${fmt(sp[pr.id])}</b>${spT > 0 ? ` <em>${Math.round(sp[pr.id] / spT * 100)}%</em>` : ''}</span>`).join('')}</div></div>` : '';
+    const shareTag = goalShared(g) ? `<span class="share-tag">${ic('users')}${g._foreign ? 'De ' + esc(owner.name) : 'Con ' + esc(other.name)}</span>` : '';
     const withdrawn=goalOut(g),withdrawal=withdrawn?`<div class="goal-out">${ic('hand-coins')} ${g._foreign?esc(owner.name)+' retiró':'Retiraste'} ${fmt(withdrawn)} en total</div>`:'';
     const help = index === 0 && !completed ? `<button type="button" class="info-tip" aria-label="Ayuda sobre aportes" data-tip="Aporta con «Aportar», o elige la meta al registrar un ingreso o un gasto en tu categoría de ahorro.">${ic('info')}</button>` : '';
     const monthsLeft = g.deadline && !completed && g.deadline >= todayISO() ? monthsBetween(tm, g.deadline.slice(0, 7)) + 1 : 0;
     const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${monthsLeft > 0 ? ` · ${monthsLeft} ${monthsLeft === 1 ? 'mes' : 'meses'}` : ''}` : 'Sin fecha límite';
-    const segments = g.shared && spT > 0
+    const segments = goalShared(g) && spT > 0
       ? profiles.list.map((pr, i) => sp[pr.id] > 0 ? `<i style="width:${pct * sp[pr.id] / spT}%${i ? ';background:color-mix(in srgb,var(--savings-chart) 50%,var(--surface))' : ''}"></i>` : '').join('')
       : `<i style="width:${pct}%"></i>`;
     const detailKey = goalOwner(g) + ':' + g.id;
     return `<details class="card goal-card${completed ? ' completed' : ''}" data-goal-detail="${esc(detailKey)}"${openDetails.has(detailKey) ? ' open' : ''}>
       <summary>
         <span class="ico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</span>
-        <span class="goal-summary-copy"><b>${esc(g.name)}${g.shared ? ic('users') : ''}</b><span class="goal-amt"><strong>${fmt(saved)}</strong> <span class="muted">de ${fmt(target)}</span></span></span>
+        <span class="goal-summary-copy"><b>${esc(g.name)}${goalShared(g) ? ic('users') : ''}</b><span class="goal-amt"><strong>${fmt(saved)}</strong> <span class="muted">de ${fmt(target)}</span></span></span>
         <span class="goal-pct">${pct.toFixed(0)}%</span>${ic('chevron-down')}
         <span class="goal-progress" aria-hidden="true"><span>${segments}</span></span>
       </summary>
@@ -114,7 +115,7 @@ function openGoal(id){
   $('#gInitial').value = g && g.initial ? g.initial : ''; $('#gDeadline').value = (g && g.deadline) || '';
   $('#goalDelete').style.display = g ? '' : 'none';
   gPrio = g ? prioOf(g) : 'norm'; paintPrio();
-  $('#gShared').checked = !!(g && g.shared); $('#gSharedLbl').textContent = 'Compartir con ' + profOf(otherProfile()).name;
+  $('#gShared').checked = !!(g && g.shared); $('#gShared').closest('.share-field').hidden = !hasPartner(); $('#gSharedLbl').textContent = 'Compartir con ' + profOf(otherProfile()).name;
   paintGoalIcon(); goalDialog.showModal(); setTimeout(() => $('#gName').focus(), 50);
 }
 $('#gIcon').onclick = () => openIcon(ic => { gIcon = ic; paintGoalIcon(); }, {color:gColor, soft:true, themeColor: curThemeColorGoal(goalEdit), onColor: col => { gColor = col; paintGoalIcon(); }}, gIcon);

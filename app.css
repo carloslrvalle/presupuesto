@@ -2102,6 +2102,10 @@ tr.over td{background:color-mix(in srgb,var(--expense) 6%,transparent)}
 .persist-info.ok{color:var(--income)}
 .conn-box{margin-top:14px;padding:14px;border-radius:var(--radius);background:var(--surface-2);display:grid;gap:8px}
 .conn-box p{margin:0;line-height:1.45}
+.conn-box-body{display:grid;gap:8px}
+#circleBox{margin-top:20px}
+#circleStatus:empty,.no-partner [data-mobile-destination=both]{display:none}
+#accountName{min-width:0;overflow-wrap:anywhere}
 .conn-row{display:flex;gap:8px;min-width:0}
 @media(max-width:420px){
  .conn-row{flex-wrap:wrap}

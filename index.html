@@ -99,7 +99,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
   <section class="tab active" id="tab-dashboard"><div class="plan-period" data-plan-controls></div>
     <div class="card first-movement" id="firstMovement" hidden>
       <div><h2>Empieza tu presupuesto</h2><p>Registra un ingreso o un gasto. Tus datos se guardan en este dispositivo.</p></div>
-      <div class="first-movement-actions"><button type="button" class="btn primary" data-empty="tx">Registrar primer movimiento</button><button type="button" class="btn" id="firstConnect">Conectar la nube</button></div>
+      <div class="first-movement-actions"><button type="button" class="btn primary" data-empty="tx">Registrar primer movimiento</button><button type="button" class="btn" id="firstConnect">Iniciar sesión</button></div>
     </div>
     <div class="kpis dashboard-kpis">
       <details class="card kpi metric-disclosure k-inc"><summary><div class="label"><span class="dot ui-ic" data-e="⬇️"></span>Ingresos del mes</div><div class="value" id="kIncome"></div><div class="metric-preview small muted" id="kIncomePreview"></div><span class="metric-chevron" aria-hidden="true"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="metric-expanded"><div class="metric-details" id="kIncomeSub"></div><div class="metric-footer small muted" id="kIncomeFoot"></div><button type="button" class="metric-action" data-metric-go="income">Ver movimientos<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div></details>
@@ -264,9 +264,10 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
     <div class="toolbar"><div><h2 style="margin:0">Datos y ajustes</h2><div class="small muted">Personalización, respaldo, sincronización en la nube y métodos de pago.</div></div></div>
     <div class="card" style="margin-bottom:16px" id="profCard">
       <h3><span class="ui-ic" data-e="👥"></span>Usuarios</h3>
-      <p class="small muted" style="margin:-4px 0 12px">Cada usuario tiene sus propios movimientos, presupuestos, metas, categorías y tema, con el mismo link y la misma clave. Cambia de usuario con el botón de arriba; «Ambos» muestra un resumen de los dos.</p>
+      <p class="small muted" style="margin:-4px 0 12px">Cada usuario tiene sus propios movimientos, presupuestos, metas, categorías y tema, guardados en este dispositivo. Cambia de usuario con el botón de arriba; «Ambos» muestra un resumen de los dos.</p>
       <div class="prof-edit" id="profEdit"></div>
       <input type="file" id="profPhoto" accept="image/*" hidden>
+      <div class="conn-box" id="circleBox" role="group" aria-label="Círculo" hidden><div class="conn-box-body" id="circleBody"></div><div class="small" id="circleStatus" role="status"></div></div>
     </div>
     <div class="card" style="margin-bottom:16px">
       <h3><span class="ui-ic" data-e="🎨"></span>Personalización · Apariencia</h3>
@@ -286,13 +287,20 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
       </div>
       <div class="card">
         <h3><span class="ui-ic" data-e="☁️"></span>Sincronización en la nube</h3>
-        <p class="small muted">Pega la URL de tu servicio, de Cloudflare o Apps Script, y su clave.</p>
+        <p class="small muted">Inicia sesión para sincronizar tus datos.</p>
         <div class="stack">
-          <div class="field"><label for="syncUrl">URL del servicio</label><input type="text" id="syncUrl" placeholder="https://….workers.dev/" aria-describedby="syncUrlError"><span id="syncUrlError" class="field-error"></span></div>
-          <div class="field"><label for="syncToken">Clave (TOKEN)</label><input type="text" id="syncToken" placeholder="La clave de tu servicio" autocomplete="off" aria-describedby="syncTokenError"><span id="syncTokenError" class="field-error"></span></div>
+          <form class="stack" id="accountForm" novalidate>
+            <div class="field"><label for="accountEmail">Correo</label><input type="text" inputmode="email" id="accountEmail" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="accountEmailError"><span id="accountEmailError" class="field-error"></span></div>
+            <div class="field"><label for="accountPassword">Contraseña</label><input type="password" id="accountPassword" autocomplete="current-password" aria-describedby="accountPasswordError"><span id="accountPasswordError" class="field-error" role="alert"></span></div>
+            <button type="submit" class="btn primary" id="btnSignIn">Iniciar sesión</button>
+          </form>
+          <div class="conn-box" id="accountBox" hidden>
+            <div class="conn-h"><span id="accountIc"></span><span id="accountName"></span></div>
+            <p class="small muted" id="accountNote"></p>
+            <div class="conn-row"><button type="button" class="btn" id="btnSignOut">Cerrar sesión</button></div>
+          </div>
           <label class="check"><input type="checkbox" id="syncAuto" checked> Guardar en la nube automáticamente con cada cambio</label>
           <div class="toolbar" style="margin:0">
-            <button class="btn primary" id="btnSyncConnect"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> Conectar</button>
             <button class="btn" id="btnSyncPush"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg> Subir ahora</button>
             <button class="btn" id="btnSyncPull"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Traer de la nube</button>
           </div>
@@ -300,11 +308,6 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
           <button type="button" class="btn" id="btnSyncCheck" hidden>Comprobar lectura de la nube</button>
           <div class="small muted" id="syncCheckResult" role="status"></div>
           <div class="persist-info small" id="persistInfo" hidden></div>
-          <div class="conn-box" id="connBox" hidden>
-            <div class="conn-h"><span id="connIc"></span>Link de conexión</div>
-            <p class="small muted">Si borras los datos del navegador o cambias de celular, abre este enlace y la app se conectará a la nube. Incluye tu clave: guárdalo en un lugar privado, como tus notas.</p>
-            <div class="conn-row"><input type="text" id="connLink" readonly aria-label="Link de conexión"><button type="button" class="btn" id="btnConnCopy">Copiar</button><button type="button" class="btn" id="btnConnShare" hidden>Compartir</button></div>
-          </div>
         </div>
       </div>
       <div class="card">

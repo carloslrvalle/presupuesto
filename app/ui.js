@@ -757,7 +757,8 @@ function ask({title, msg = '', ok = 'Eliminar', cancel = 'Cancelar', danger = tr
 function cfDone(v){ if (cfResolve){ const r = cfResolve; cfResolve = null; r(v); } if (cfDialog.open) cfDialog.close(); }
 $('#cfYes').onclick = () => cfDone(true);
 $('#cfNo').onclick = () => cfDone(false);
-cfDialog.addEventListener('close', () => cfDone(null));
+// El aviso de un cierre anterior puede llegar con otra confirmación ya abierta.
+cfDialog.addEventListener('close', () => { if (!cfDialog.open) cfDone(null); });
 
 /* ---------- Tabs y mes ---------- */
 function showTab(name, scrollTop = 0){

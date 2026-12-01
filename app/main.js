@@ -113,35 +113,33 @@ positionDesktopNavigation();
 $('#firstConnect').onclick = () => {
   showTab('settings');
   openSettingsSection('data', true);
-  const field = $(FROM_SCRIPT ? '#syncToken' : '#syncUrl');
+  const field = $('#accountEmail');
   field.focus({preventScroll:true});
   field.scrollIntoView({block:'nearest'});
 };
 renderAll();
 updateSyncInfo();
 // App instalable (GitHub Pages u otro sitio https): funciona sin conexión y toma la versión nueva al abrir con internet
-if ('serviceWorker' in navigator && !window.__BUDGET_PREVIEW && !FROM_SCRIPT && (location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext))) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && !window.__BUDGET_PREVIEW && (location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext))) navigator.serviceWorker.register('sw.js').catch(() => {});
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#btnInstall').hidden = false; });
 $('#btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#btnInstall').hidden = true; };
 askPersist();
-if (window.__connFromLink === 'new') setTimeout(() => toast('Conectado con tu link: trayendo tus datos de la nube', {icon:'link'}), 600);
-else if (window.__connFromLink === 'bad') setTimeout(() => toast('⚠️ El link de conexión no es válido'), 600);
 // Punto de partida del registro de cambios: desde aquí cada edición queda fechada para sincronizar
 if (!_snapRec) _snapRec = snapState();
 setBadge(sync.pending?'pending':sync.lastSync?'ok':'local',sync.pending?'Pendiente de sincronizar':sync.lastSync?'Sincronizado':'Guardado en este dispositivo');updateSyncInfo();
-$('#appVer').textContent = `Versión ${window.__APP_VERSION} · ${fmtDateLong(window.__APP_DATE)}${FROM_SCRIPT ? ' · abierta desde Apps Script' : location.protocol === 'https:' ? ' · ' + location.host : ''}`;
+$('#appVer').textContent = `Versión ${window.__APP_VERSION} · ${fmtDateLong(window.__APP_DATE)}${location.protocol === 'https:' ? ' · ' + location.host : ''}`;
 { const b = document.getElementById('boot'); if (b && !window.__bootErrs.length){
   const release=()=>{if(window.__bootErrs.length||!b.isConnected)return;delete document.documentElement.dataset.booting;b.classList.add('gone');b.setAttribute('aria-hidden','true');if(!reduceMotion()){document.body.classList.add('app-enter');setTimeout(()=>document.body.classList.remove('app-enter'),1200);}if(reduceMotion())b.remove();else{b.addEventListener('transitionend',()=>b.remove(),{once:true});setTimeout(()=>b.remove(),400);}};
   requestAnimationFrame(release);
 } }
 // Sincronización inicial del perfil activo
-const startupProfile=activeProfile,startupConnection=sync.url+'|'+sync.token;
+const startupProfile=activeProfile;
 requestAnimationFrame(()=>setTimeout(()=>{
-if(activeProfile!==startupProfile||sync.url+'|'+sync.token!==startupConnection)return;
+if(activeProfile!==startupProfile)return;
 (syncOn() ? startupSync() : Promise.resolve(true)).then(() => {
-  if(activeProfile!==startupProfile||sync.url+'|'+sync.token!==startupConnection||localRecovery||localTabChanged||syncConflict())return;
-  pushOtherPending(); setTimeout(migratePastel, 600);
+  if(activeProfile!==startupProfile||localRecovery||localTabChanged||syncConflict())return;
+  setTimeout(migratePastel, 600);
   setTimeout(() => { if (document.querySelector('dialog[open]')) return;
     if (!state.settings.onboarded && state.transactions.length){ state.settings.onboarded = true; if (!state.settings.lastClose) state.settings.lastClose = thisMonth(); save(); }
     maybeMonthClose(); }, 900); });

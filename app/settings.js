@@ -96,10 +96,10 @@ function setupSettings(){
  root.replaceChildren();
  root.innerHTML=`<header class="settings-intro"><h2 aria-hidden="true">Ajustes</h2></header>
  <button type="button" class="settings-status" id="settingsStatus"><span class="status-icon">${ic('cloud')}</span><span class="settings-status-copy"><strong id="settingsStatusTitle"></strong><small id="settingsStatusInfo"></small></span>${ic('chevron-right')}</button>
- <div class="settings-layout"><nav class="settings-nav" aria-label="Secciones de ajustes"></nav><div class="settings-content"><div class="settings-home"><h2 class="section-title">Configuración actual</h2><div class="settings-home-rows"><button type="button" class="settings-home-row" data-settings-target="users"><span class="settings-home-icon">${ic('users')}</span><span class="settings-home-copy"><b>Usuarios</b><span class="settings-home-value" id="settingsHomeUsers"></span></span>${ic('chevron-right')}</button><button type="button" class="settings-home-row" data-settings-target="appearance"><span class="settings-home-icon">${ic('palette')}</span><span class="settings-home-copy"><b>Apariencia</b><span class="settings-home-value" id="settingsHomeAppearance"></span></span>${ic('chevron-right')}</button><button type="button" class="settings-home-row" data-settings-target="methods"><span class="settings-home-icon">${ic('credit-card')}</span><span class="settings-home-copy"><b>Métodos de pago</b><span class="settings-home-value" id="settingsHomeMethods"></span></span>${ic('chevron-right')}</button><button type="button" class="settings-home-row" data-settings-target="data"><span class="settings-home-icon">${ic('cloud')}</span><span class="settings-home-copy"><b>Datos y sincronización</b><span class="settings-home-value" id="settingsHomeData"></span></span>${ic('chevron-right')}</button></div></div></div></div>
+ <div class="settings-layout"><nav class="settings-nav" aria-label="Secciones de ajustes"></nav><div class="settings-content"><div class="settings-home"><h2 class="section-title">Configuración actual</h2><div class="settings-home-rows"><button type="button" class="settings-home-row" data-settings-target="users"><span class="settings-home-icon">${ic('users')}</span><span class="settings-home-copy"><b>${account?'Perfil y círculo':'Usuarios'}</b><span class="settings-home-value" id="settingsHomeUsers"></span></span>${ic('chevron-right')}</button><button type="button" class="settings-home-row" data-settings-target="appearance"><span class="settings-home-icon">${ic('palette')}</span><span class="settings-home-copy"><b>Apariencia</b><span class="settings-home-value" id="settingsHomeAppearance"></span></span>${ic('chevron-right')}</button><button type="button" class="settings-home-row" data-settings-target="methods"><span class="settings-home-icon">${ic('credit-card')}</span><span class="settings-home-copy"><b>Métodos de pago</b><span class="settings-home-value" id="settingsHomeMethods"></span></span>${ic('chevron-right')}</button><button type="button" class="settings-home-row" data-settings-target="data"><span class="settings-home-icon">${ic('cloud')}</span><span class="settings-home-copy"><b>Datos y sincronización</b><span class="settings-home-value" id="settingsHomeData"></span></span>${ic('chevron-right')}</button></div></div></div></div>
  <footer class="settings-footer"></footer>`;
  root.querySelector('.settings-footer').append(version,install);
- const entries=[['users','Usuarios','Nombres, fotos e íconos','users'],['appearance','Apariencia','Modo y colores de datos','palette'],['methods','Métodos de pago','Organiza cómo pagas','credit-card'],['data','Datos y sincronización','Conexión y respaldos','cloud']];
+ const entries=[account?['users','Perfil y círculo','Tu nombre y con quién compartes','users']:['users','Usuarios','Nombres, fotos e íconos','users'],['appearance','Apariencia','Modo y colores de datos','palette'],['methods','Métodos de pago','Organiza cómo pagas','credit-card'],['data','Datos y sincronización','Conexión y respaldos','cloud']];
  const nav=root.querySelector('.settings-nav'),content=root.querySelector('.settings-content');
  for(const [id,title,desc,icon] of entries){
   const button=document.createElement('button');button.type='button';button.dataset.settingsTarget=id;button.setAttribute('aria-controls','settings-panel-'+id);
@@ -114,13 +114,12 @@ function setupSettings(){
   const summary=document.createElement('summary');summary.textContent=title;details.append(summary);
   const body=document.createElement('div');body.className='settings-disclosure-body';body.append(card);details.append(body);
   details.setExpanded=open=>{
-   if(details.id==='settingsConnectionConfig'&&!settingsConnectionReady())open=true;
    toggleDisclosure(details,summary,open);
   };
   summary.addEventListener('click',e=>{e.preventDefault();details.setExpanded(details._disclosure?!details._disclosure.open:!details.open);});
   return details;
  }
- users.querySelector('p').textContent='Cada usuario conserva sus propios datos y preferencias. Toca su nombre, avatar o foto para editarlo.';
+ users.querySelector('p').textContent=account?'Toca tu nombre, avatar o foto para editarlos. También los verá tu círculo.':'Cada usuario conserva sus propios datos y preferencias. Toca su nombre, avatar o foto para editarlo.';
  users.querySelector('h3').remove();panel('users').append(users);
  const themeDetails=disclosure('Modo de apariencia',themes);
  themeDetails.querySelector('summary').insertAdjacentHTML('beforeend','<small id="settingsThemeName"></small>');
@@ -222,34 +221,25 @@ function setupSettings(){
  };
  $('#settingsMethods').resetEditor=resetMethodEditor;
  panel('data').append(connection,backup,danger);
- const stack=connection.querySelector('.stack'),config=document.createElement('div');
- for(const id of ['syncUrl','syncToken'])config.append($('#'+id).closest('.field'));
- config.append($('#btnSyncConnect'));
- const configDetails=disclosure('Configurar conexión',config);configDetails.id='settingsConnectionConfig';stack.append(configDetails);
+ const stack=connection.querySelector('.stack');
  const advanced=document.createElement('div');advanced.append($('#btnSyncPush'),$('#btnSyncPull'));advanced.className='toolbar';
- const advancedDetails=disclosure('Opciones avanzadas',advanced);
- connection.querySelector('p').textContent='Tus cambios se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión.';
+ const advancedDetails=disclosure('Opciones avanzadas',advanced);advancedDetails.id='settingsSyncAdvanced';
+ connection.querySelector('p').textContent=account?'Tus cambios se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión.':'Inicia sesión para usar tu cuenta en varios dispositivos. Se abrirá con sus propios datos; los de este dispositivo se quedan aquí y no se mezclan.';
  const emptyToolbar=stack.querySelector('.toolbar');if(emptyToolbar)emptyToolbar.remove();
- $('#syncToken').type='password';$('#syncToken').insertAdjacentHTML('afterend','<button class="btn sm" type="button" id="settingsShowKey" aria-pressed="false">Mostrar clave</button>');
- $('#settingsShowKey').onclick=e=>{const show=$('#syncToken').type==='password';$('#syncToken').type=show?'text':'password';e.currentTarget.textContent=show?'Ocultar clave':'Mostrar clave';e.currentTarget.setAttribute('aria-pressed',String(show));};
- stack.append(configDetails,advancedDetails);
- const connHeading=$('#connBox .conn-h');if(connHeading)connHeading.lastChild.textContent='Conectar otro dispositivo';
+ $('#accountPassword').insertAdjacentHTML('afterend','<button class="btn sm" type="button" id="settingsShowKey" aria-pressed="false">Mostrar contraseña</button>');
+ $('#settingsShowKey').onclick=e=>{const show=$('#accountPassword').type==='password';$('#accountPassword').type=show?'text':'password';e.currentTarget.textContent=show?'Ocultar contraseña':'Mostrar contraseña';e.currentTarget.setAttribute('aria-pressed',String(show));};
+ stack.append(advancedDetails);
  backup.querySelector('p').textContent='Descarga una copia para conservarla o restaura un respaldo anterior.';
  danger.querySelector('p').textContent='Borra movimientos y presupuestos del usuario activo. Con sincronización automática, el borrado también se enviará a la nube. Exporta un respaldo antes de continuar.';
  panel('data').append(connection,disclosure('Respaldos y exportación',backup),disclosure('Borrar datos',danger,'settings-danger'));
  root.addEventListener('click',e=>{const b=e.target.closest('[data-settings-target]');if(b)openSettingsSection(b.dataset.settingsTarget,true);});
  $('#settingsStatus').onclick=()=>{
   openSettingsSection('data',true);
-  configDetails.setExpanded(true);
-  if(!settingsConnectionReady())$('#syncUrl').focus({preventScroll:true});
+  if(!sessionActive())$('#accountEmail').focus({preventScroll:true});
  };
  new MutationObserver(()=>renderSettingsStatus()).observe($('#syncInfo'),{childList:true,characterData:true,subtree:true});
  new MutationObserver(()=>renderSettingsOverview()).observe($('#themeGrid'),{childList:true});
- // La primera conexión debe mantener visibles los campos que reciben el foco.
- if(!settingsConnectionReady())configDetails.setExpanded(true);
 }
-let settingsVerifiedConnection=syncOn()&&sync.lastSync?sync.url+'|'+sync.token:'';
-function settingsConnectionReady(){return syncOn()&&settingsVerifiedConnection===sync.url+'|'+sync.token;}
 function openSettingsSection(id,focus=false){
  const root=$('#tab-settings');
  const previous=root.dataset.settingsView||null,changed=previous!==id;
@@ -259,6 +249,8 @@ function openSettingsSection(id,focus=false){
  root.querySelectorAll('[data-settings-target]').forEach(b=>{if(b.dataset.settingsTarget===id)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
  const target=id?$('#settings-panel-'+id):root.querySelector('.settings-home');
  if(changed)revealContent(target);
+ // El círculo pudo cambiar desde otro dispositivo.
+ if(changed&&id==='users')startupSync();
  if(focus){if(id)$('#settings-heading-'+id).focus({preventScroll:true});else(root.querySelector(`.settings-home [data-settings-target="${previous}"]`)||root.querySelector('.settings-home [data-settings-target]')).focus({preventScroll:true});}
 }
 function renderSettingsStatus(){
@@ -267,19 +259,17 @@ function renderSettingsStatus(){
  check.hidden = !syncOn();
  const result = $('#syncCheckResult');
  if (result.textContent && syncCheckScope !== syncScope()) result.textContent = '';
- const config=$('#settingsConnectionConfig');
- if(config){const summary=config.querySelector('summary');summary.setAttribute('aria-disabled',String(!settingsConnectionReady()));summary.textContent=settingsConnectionReady()?'Configurar conexión':'Conectar la nube';}
- const local=!settingsConnectionReady()&&!$('#syncBadge').classList.contains('err');
- $('#settingsStatusTitle').textContent=$('#syncBadge').classList.contains('err')?'Revisa el guardado':local?'Guardado en este dispositivo':sync.pending?'Cambios pendientes de sincronizar':'Nube conectada';
- $('#settingsStatusInfo').textContent=local?'Conectar la nube o gestionar respaldos':$('#syncInfo').textContent;renderSettingsHome();
+ const local=!account&&!$('#syncBadge').classList.contains('err');
+ $('#settingsStatusTitle').textContent=account&&!sessionActive()?'Inicia sesión de nuevo':$('#syncBadge').classList.contains('err')?'Revisa el guardado':local?'Guardado en este dispositivo':sync.pending?'Cambios pendientes de sincronizar':sync.lastSync?'Nube conectada':'Esperando la primera sincronización';
+ $('#settingsStatusInfo').textContent=local?'Iniciar sesión o gestionar respaldos':$('#syncInfo').textContent;renderSettingsHome();
 }
 function renderSettingsHome(){
  if(!$('#settingsHomeUsers'))return;
- $('#settingsHomeUsers').textContent=profiles.list.map(p=>p.name).join(' · ');
+ $('#settingsHomeUsers').textContent=visibleProfiles().map(p=>p.name).join(' · ');
  $('#settingsHomeAppearance').textContent=appearanceModeName();
  const methods=state.settings.methods||[];
  $('#settingsHomeMethods').textContent=methods.length?methods.slice(0,3).join(' · ')+(methods.length>3?' · +'+(methods.length-3):''):'Sin métodos definidos';
- $('#settingsHomeData').textContent=!syncOn()?'Datos en este dispositivo · Sin conectar a la nube':$('#syncBadge').classList.contains('err')?'Revisar conexión con la nube':sync.pending?'Nube · Cambios pendientes':sync.lastSync?'Nube · Última sincronización '+new Date(sync.lastSync).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nube · Esperando sincronización';
+ $('#settingsHomeData').textContent=!syncOn()?'Datos en este dispositivo · Sin iniciar sesión':$('#syncBadge').classList.contains('err')?'Revisar conexión con la nube':sync.pending?'Nube · Cambios pendientes':sync.lastSync?'Nube · Última sincronización '+new Date(sync.lastSync).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nube · Esperando sincronización';
 }
 function renderSettingsOverview(){
  if(!$('#settingsThemeName'))return;

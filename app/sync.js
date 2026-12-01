@@ -1,40 +1,27 @@
 // Presupuesto: sync.js — ver README.md del proyecto para responsabilidades y orden de carga.
-/* ---------- Sincronización (Cloudflare D1 o Apps Script) ---------- */
-const SYNC_KEY = 'budgetPlanner.sync';
-const isWorkerUrl = url => /^https:\/\/[a-z\d-]+\.[a-z\d-]+\.workers\.dev\/?$/i.test(url);
-const validSyncUrl = url => isWorkerUrl(url) || /^https:\/\/script\.google\.com\/[^?#]+\/exec$/.test(url);
+/* ---------- Cuenta y sincronización (Supabase) ---------- */
+// La clave publicable es pública: los permisos se comprueban en supabase/schema.sql. La clave secreta nunca va en la app.
+const SUPABASE_URL = 'https://okbhaeggigrvkrcjalrs.supabase.co', SUPABASE_KEY = 'sb_publishable_SZS4RW91g3uHrVbKFnXsEg_WVY5tduw';
+const SYNC_KEY = accountKey('budgetPlanner.sync');
 const readSyncConfig = () => JSON.parse(localData.readText(SYNC_KEY)) || {};
 let sync = (() => { try { return readSyncConfig(); } catch(e){ return {}; } })();
 if (sync.auto === undefined) sync.auto = true;
 // Estado de sincronización del usuario activo (cada perfil lleva su propia revisión y pendientes)
 if (sync.byProf && sync.byProf[activeProfile]) Object.assign(sync, sync.byProf[activeProfile]);
 else if (sync.byProf && activeProfile !== 'p1') Object.assign(sync, {rev:0, pending:false, lastSync:0});
-// Link de conexión (#conectar=…): configura la sincronización y luego se borra de la barra de direcciones
-(function(){
-  const m = /[#&]conectar=([\w-]+)/.exec(location.hash || ''); if (!m) return;
-  try {
-    const b = m[1].split('-').join('+').split('_').join('/'), o = JSON.parse(decodeURIComponent(escape(atob(b + '==='.slice((b.length + 3) % 4)))));
-    if (!o || !validSyncUrl(o.u) || !o.t) throw new Error('link');
-    const changed = sync.url !== o.u || sync.token !== o.t;
-    sync.url = o.u; sync.token = o.t; if (changed){ sync.rev = 0; sync.byProf = {}; }
-    try { localData.writeText(SYNC_KEY, JSON.stringify(sync)); } catch(e){}
-    window.__connFromLink = changed ? 'new' : 'same';
-  } catch(e){ window.__connFromLink = 'bad'; }
-  try { history.replaceState(null, '', location.pathname + location.search); } catch(e){}
-})();
-const sameSyncConnection = config => config.url===sync.url && config.token===sync.token;
 function saveSync(profile=activeProfile,status={rev:Number(sync.rev)||0,pending:!!sync.pending,lastSync:sync.lastSync||0}){
   try{
-    const stored=readSyncConfig();
-    sync.byProf={...(sameSyncConnection(stored)?stored.byProf:sync.byProf),[profile]:status};
+    sync.byProf={...readSyncConfig().byProf,[profile]:status};
     localData.writeText(SYNC_KEY,JSON.stringify(sync));
     return true;
   }catch(e){localSaveFailed=true;return false;}
 }
-const syncOn = () => !localRecovery && !!(sync.url && sync.token);
+// Con la sesión vencida sigue activa: los cambios quedan pendientes hasta volver a entrar.
+const syncOn = () => !localRecovery && !!account;
+const sessionActive = () => !!account && !!readSession()?.refresh;
 let pushTimer = null, pushing = false, pushTask = null, changeSeq = 0;
 let syncIssue = null;
-const syncScope = () => JSON.stringify([activeProfile, sync.url, sync.token]);
+const syncScope = () => activeProfile;
 const currentSyncIssue = () => syncIssue?.scope === syncScope() ? syncIssue : null;
 const SYNC_TIMEOUT_MS = 30000;
 const SYNC_RETRY_DELAYS = [5000, 15000, 30000, 60000, 60000];
@@ -42,23 +29,21 @@ let syncRetryTimer = null, syncRetryAttempt = 0;
 function resetSyncRecovery(){ clearTimeout(syncRetryTimer); syncRetryTimer = null; syncRetryAttempt = 0; }
 function scheduleSyncRecovery(err){
   if (!err.retryable || !syncOn() || !sync.auto || syncRetryTimer || syncRetryAttempt >= SYNC_RETRY_DELAYS.length) return;
-  const connection = sync.url + '|' + sync.token, profile = activeProfile;
   const delay = SYNC_RETRY_DELAYS[syncRetryAttempt++];
   syncRetryTimer = setTimeout(async () => {
     syncRetryTimer = null;
-    if (!syncOn() || !sync.auto || navigator.onLine === false || profile !== activeProfile || connection !== sync.url + '|' + sync.token) return;
+    if (!syncOn() || !sync.auto || navigator.onLine === false) return;
     // Primero concilia con la nube: un envío interrumpido puede haberse guardado en el servidor.
-    await startupSync(); await pushOtherPending();
+    await startupSync();
   }, delay);
 }
 
-function syncConflict(profile=activeProfile){return readSyncCache('conflict',profile);}
+function syncConflict(profile=activeProfile){return account?readSyncCache('conflict',profile):null;}
 function setBadge(kind='local',text='Guardado en este dispositivo'){
  const b=$('#syncBadge');if(!b)return;
  if(localTabChanged){kind='err';text='Cambios en otra pestaña';}
  else if(localSaveFailed){kind='err';text='No se pudo guardar aquí';}
  else if(syncConflict()){kind='err';text='Cambios por revisar';}
- else if(syncConflict(otherProfile())){kind='err';text='Cambios por revisar de '+profOf(otherProfile()).name;}
  else if(!syncOn()){kind='local';text='Guardado en este dispositivo';}
  else if(navigator.onLine===false){kind='pending';text=sync.pending?'Guardado aquí · Sin conexión':'Sin conexión';}
  else if(sync.pending&&kind!=='busy'&&kind!=='err'){kind='pending';text='Pendiente de sincronizar';}
@@ -68,36 +53,29 @@ function setBadge(kind='local',text='Guardado en este dispositivo'){
  b.dataset.alerted=kind==='err'?text:'';
  b.hidden=false;b.className='sync-badge '+kind;b.title=text;b.setAttribute('aria-label',text+'. Ver estado del guardado');b.innerHTML='<span class="sb-t">'+esc(text)+'</span>';
  const dot=$('#mobileHomeSync');
- const dotStatus=kind==='ok'?'Sincronizado con la nube':kind==='local'?'Guardado en este dispositivo. Nube sin conectar':text;
+ const dotStatus=kind==='ok'?'Sincronizado con la nube':kind==='local'?'Guardado en este dispositivo. Sin iniciar sesión':text;
  dot.className='sync-badge '+kind;dot.title=dotStatus;dot.setAttribute('aria-label',dotStatus+'. Ver estado del guardado');
 }
 function updateSyncInfo(err, phase){
  if (err === null) syncIssue = null;
  else if (err) syncIssue = {scope:syncScope(), message:err, phase};
  const conflict = syncConflict();
- const status=localTabChanged?'Otra pestaña cambió los datos. Carga la copia más reciente para continuar.':localSaveFailed?'No se pudo guardar en este dispositivo. Mantén la app abierta.':conflict?'Hay cambios de dos dispositivos que necesitan revisión. Tu copia local se conserva.':!syncOn()?'Guardado en este dispositivo. Sin conectar a la nube.':sync.pending?'Guardado en este dispositivo. Pendiente de confirmación en la nube.':sync.lastSync?'Datos confirmados con la nube.':'Guardado en este dispositivo. Sin confirmación de la nube.';
+ const status=localTabChanged?'Otra pestaña cambió los datos. Carga la copia más reciente para continuar.':localSaveFailed?'No se pudo guardar en este dispositivo. Mantén la app abierta.':conflict?'Hay cambios de dos dispositivos que necesitan revisión. Tu copia local se conserva.':!syncOn()?'Guardado solo en este dispositivo.':sync.pending?'Guardado en este dispositivo. Pendiente de confirmación en la nube.':sync.lastSync?'Datos confirmados con la nube.':'Guardado en este dispositivo. Sin confirmación de la nube.';
  const issue = syncOn() && !conflict && !localSaveFailed && !localTabChanged ? currentSyncIssue() : null;
  const detail = issue ? (issue.phase === 'save' ? ' Falló el envío a la nube. ' : ' Falló la carga desde la nube. ') + issue.message : '';
- $('#syncInfo').textContent=status+detail+(sync.lastSync?' Última confirmación: '+new Date(sync.lastSync).toLocaleString('es-PE'):'');
- const button=$('#syncReview');if(button){button.hidden=!syncConflict()&&!syncConflict(otherProfile());button.textContent=syncConflict()?'Revisar cambios entre dispositivos':'Revisar cambios de '+profOf(otherProfile()).name;}renderConnBox();
+ $('#syncInfo').textContent=status+detail+(syncOn()&&sync.lastSync?' Última confirmación: '+new Date(sync.lastSync).toLocaleString('es-PE'):'');
+ const button=$('#syncReview');if(button)button.hidden=!conflict;renderAccount();
 }
-// Link personal que trae la URL y la clave (la parte después de # nunca sale del dispositivo)
-function connLink(){
-  const raw = btoa(unescape(encodeURIComponent(JSON.stringify({u:sync.url, t:sync.token}))));
-  return location.origin + location.pathname + '#conectar=' + raw.split('+').join('-').split('/').join('_').replace(/=+$/, '');
+function renderAccount(){
+  const session = readSession(), active = sessionActive();
+  $('#accountForm').hidden = active; $('#accountBox').hidden = !account;
+  $('#syncAuto').closest('label').hidden = !account;
+  const advanced = $('#settingsSyncAdvanced'); if (advanced) advanced.hidden = !account;
+  $('#accountIc').innerHTML = ic('user');
+  $('#accountName').textContent = session?.email || 'Tu cuenta';
+  $('#accountNote').textContent = active ? 'Al cerrar sesión se borra la copia de este dispositivo. Tus datos siguen en la nube.' : 'Tu sesión terminó. Inicia sesión de nuevo para sincronizar. Tus cambios siguen en este dispositivo.';
+  if (account && !active && !$('#accountEmail').value) $('#accountEmail').value = session?.email || '';
 }
-function renderConnBox(){
-  const box = $('#connBox'); if (!box) return;
-  const can = syncOn() && typeof window.__SCRIPT_URL !== 'string' && /^https?:$/.test(location.protocol);
-  box.hidden = !can; if (!can) return;
-  $('#connIc').innerHTML = ic('link'); $('#connLink').value = connLink(); $('#btnConnShare').hidden = !navigator.share;
-}
-$('#btnConnCopy').onclick = async () => {
-  const i = $('#connLink');
-  try { await navigator.clipboard.writeText(i.value); toast('Link copiado: guárdalo en tus notas', {icon:'link'}); }
-  catch(e){ i.focus(); i.select(); toast('Mantén presionado el link para copiarlo'); }
-};
-$('#btnConnShare').onclick = () => { navigator.share({title:'Presupuesto · link de conexión', text:'Mi link para conectar Presupuesto (no compartir)', url:$('#connLink').value}).catch(() => {}); };
 // Pide al navegador que no borre por su cuenta los datos de este dispositivo
 async function askPersist(){
   const el = $('#persistInfo'); if (!el || !navigator.storage || !navigator.storage.persist) return;
@@ -109,50 +87,85 @@ async function askPersist(){
   } catch(e){}
 }
 window.addEventListener('appinstalled', () => setTimeout(askPersist, 800));
-async function callSheets(payload, {verifyOnly = false} = {}){
-  const url = sync.url, token = sync.token, profile = activeProfile, worker = isWorkerUrl(url);
-  const {data, ...request} = payload;
-  // El Worker no procesa los datos para ahorrar CPU: van validados y en una segunda línea.
-  if (worker && data) validateStateData(data);
-  const body = JSON.stringify({token,profile,profiles,protocol:2,...(worker ? request : payload)}) + (worker && data ? '\n' + JSON.stringify(data) : '');
+async function cloudFetch(path, body, token){
   const controller = new AbortController(); let timer;
   const timeout = new Promise((_, reject) => { timer = setTimeout(() => {
     const err = new Error('La nube tardó demasiado. Tus cambios siguen guardados en este dispositivo.');
     err.retryable = true; reject(err); controller.abort();
   }, SYNC_TIMEOUT_MS); });
-  let j;
   try {
-    j = await Promise.race([timeout, (async () => {
+    return await Promise.race([timeout, (async () => {
       let res;
-      try { res = await fetch(url, {method:'POST', signal:controller.signal, headers:{'Content-Type':'text/plain;charset=utf-8'}, body}); }
+      try { res = await fetch(SUPABASE_URL + path, {method:'POST', signal:controller.signal, body:JSON.stringify(body),
+        headers:{apikey:SUPABASE_KEY, 'Content-Type':'application/json', ...(token ? {Authorization:'Bearer ' + token} : {})}}); }
       catch(e){ const err = new Error('Sin conexión a la nube. Tus cambios siguen en este dispositivo.'); err.retryable = true; throw err; }
-      if (!res.ok){ const err = new Error('HTTP ' + res.status); err.retryable = res.status === 408 || res.status === 429 || res.status >= 500; throw err; }
-      try { return await res.json(); } catch(e){ throw new Error(worker ? 'Respuesta inválida. Revisa la URL del Worker.' : 'Respuesta inválida. Revisa la URL y que la implementación sea "Cualquier persona".'); }
+      const json = await res.json().catch(() => null);
+      if (!res.ok){
+        const err = new Error('La nube respondió con un error (' + res.status + ').');
+        err.status = res.status; err.code = json?.error_code || json?.code;
+        err.retryable = res.status === 408 || res.status === 429 || res.status >= 500; throw err;
+      }
+      return json;
     })()]);
   } finally { clearTimeout(timer); }
-  if (sync.url !== url || sync.token !== token || (!payload.profile && activeProfile !== profile)) throw new Error('La conexión o el usuario cambió durante la sincronización.');
+}
+// El token de renovación se usa una sola vez: las pestañas se turnan para leerlo y reemplazarlo.
+const withSession = task => navigator.locks ? navigator.locks.request('budgetPlanner.session', task) : task();
+function saveSession(j){
+  if (!j?.access_token || !j.refresh_token || !/^[\da-f-]{36}$/.test(j.user?.id)) throw new Error('Respuesta inválida de la nube.');
+  localData.writeText(SESSION_KEY, JSON.stringify({uid:j.user.id, email:j.user.email || '', access:j.access_token, refresh:j.refresh_token, expires:Date.now() + (Number(j.expires_in) || 3600) * 1000}));
+}
+// «rejected» es el token que el servidor acaba de rechazar, para no volver a usarlo.
+function accessToken(rejected){
+  return withSession(async () => {
+    const s = readSession(), ended = () => Object.assign(new Error('Tu sesión terminó. Inicia sesión de nuevo.'), {code:'SESSION'});
+    if (s?.uid !== account) throw new Error('La cuenta cambió en otra pestaña.');
+    if (!s.refresh) throw ended();
+    if (s.access !== rejected && s.expires > Date.now() + 60000) return s.access;
+    let j;
+    try { j = await cloudFetch('/auth/v1/token?grant_type=refresh_token', {refresh_token:s.refresh}); }
+    catch(err){
+      if (err.status !== 400 && err.status !== 403) throw err;
+      // Otra pestaña pudo renovarla justo antes: lo que guardó puede tardar un instante en verse aquí.
+      await new Promise(r => setTimeout(r, 500));
+      const latest = readSession();
+      if (latest?.uid !== account) throw new Error('La cuenta cambió en otra pestaña.');
+      if (latest.refresh && latest.refresh !== s.refresh) return latest.access;
+      // Solo se descartan los tokens: los datos y los cambios pendientes se conservan.
+      localData.writeText(SESSION_KEY, JSON.stringify({uid:s.uid, email:s.email}));
+      throw ended();
+    }
+    if (j?.user?.id !== account) throw new Error('Respuesta inválida de la nube.');
+    saveSession(j); return j.access_token;
+  });
+}
+async function rpc(name, body = {}){
+  const path = '/rest/v1/rpc/' + name, token = await accessToken();
+  let j;
+  try { j = await cloudFetch(path, body, token); }
+  catch(err){ if (err.status !== 401) throw err; j = await cloudFetch(path, body, await accessToken(token)); }
+  if (readSession()?.uid !== account) throw new Error('La cuenta cambió en otra pestaña.');
   if (!j || typeof j !== 'object') throw new Error('Respuesta inválida de la nube.');
-  if (!j.ok){ const err = new Error(j.error || 'Error del servicio'); err.code=j.code;err.remote=j.data; err.retryable = /lock timeout|timed out|too many times|try again/i.test(err.message); throw err; }
+  if (!j.ok){ const err = new Error(j.error || 'Error del servicio'); err.code = j.code; err.remote = j.data; throw err; }
+  return j;
+}
+// Sin «person» usa los datos propios. El servidor solo permite guardar en la cuenta de la sesión.
+let circleSeq = 0;
+async function callCloud({action, person, data, base}, {verifyOnly = false} = {}){
+  if (data) validateStateData(data);
+  const seq = circleSeq;
+  const j = action === 'save' ? await rpc('save_data', {base, data}) : await rpc('load_data', person ? {person} : {});
+  if (j.protocol !== 2) throw new Error('Actualiza la app para seguir sincronizando.');
+  if (action === 'load' && !j.data) throw new Error('La nube devolvió datos incompletos.');
   if (j.data) validateStateData(j.data);
-  if (j.profiles?.list?.length) validateProfilesData(j.profiles);
-  if (verifyOnly) {
-    if (j.protocol !== 2) throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
-    if (!j.data) throw new Error('La nube devolvió datos incompletos.');
-    return j;
-  }
-  const connectionKey=sync.url+'|'+sync.token;
-  if(settingsVerifiedConnection!==connectionKey){
-    settingsVerifiedConnection=connectionKey;
-    const config=$('#settingsConnectionConfig');if(config&&config.setExpanded)config.setExpanded(false);
-    renderSettingsStatus();
-  }
-  if (j.profiles && Array.isArray(j.profiles.list) && j.profiles.list.length === 2 && (Number(j.profiles.u) || 0) > (Number(profiles.u) || 0)){ profiles = j.profiles; saveProfiles(); renderProfileUI(); }
+  // Una respuesta anterior a unirse o salir no debe restaurar el círculo viejo.
+  if (!verifyOnly && j.people && seq === circleSeq) applyCircle(j);
   return j;
 }
 var syncCacheMemory=new Map();
-function syncCacheKey(kind,profile=activeProfile){return 'budgetPlanner.sync.'+kind+'.'+profile;}
-function readSyncCache(kind,profile=activeProfile){const key=syncCacheKey(kind,profile);try{const value=JSON.parse(localData.readText(key)||'null')||syncCacheMemory.get(key);return value?.url===sync.url?value:null;}catch(e){return syncCacheMemory.get(key)||null;}}
-function writeSyncCache(kind,value,profile=activeProfile){const key=syncCacheKey(kind,profile),data={...value,url:sync.url};syncCacheMemory.set(key,data);try{localData.writeText(key,JSON.stringify(data));return true;}catch(e){localSaveFailed=true;setBadge('err','No se pudo guardar aquí');return false;}}
+function syncCacheKey(kind,profile=activeProfile){return accountKey('budgetPlanner.sync.'+kind+'.'+profile);}
+function readSyncCache(kind,profile=activeProfile){const key=syncCacheKey(kind,profile);try{return JSON.parse(localData.readText(key)||'null')||syncCacheMemory.get(key)||null;}catch(e){return syncCacheMemory.get(key)||null;}}
+function writeSyncCache(kind,value,profile=activeProfile){const key=syncCacheKey(kind,profile);syncCacheMemory.set(key,value);try{localData.writeText(key,JSON.stringify(value));return true;}catch(e){localSaveFailed=true;setBadge('err','No se pudo guardar aquí');return false;}}
 function rememberSyncBase(data,rev,profile=activeProfile){return writeSyncCache('base',{data:SyncCore.clone(data),rev:Number(rev)||0},profile);}
 function readSyncBase(profile=activeProfile){
   const base=readSyncCache('base',profile);
@@ -188,10 +201,10 @@ syncCheck.onclick = async () => {
   syncCheck.disabled = true;
   result.textContent = 'Comprobando la lectura de la nube…';
   try {
-    const checked = await callSheets({action:'load', profiles:undefined}, {verifyOnly:true});
+    await callCloud({action:'load'}, {verifyOnly:true});
     if (scope === syncScope()) {
-      const writeError = checked.writeStatus?.serviceEnabled === false ? checked.writeStatus.error : currentSyncIssue()?.phase === 'save' ? currentSyncIssue().message : '';
-      result.textContent = 'La hoja respondió y los datos son válidos. La comprobación solo hizo una lectura; no confirma que se pueda guardar.' + (writeError ? ' El guardado requiere atención: ' + writeError : '');
+      const writeError = currentSyncIssue()?.phase === 'save' ? currentSyncIssue().message : '';
+      result.textContent = 'La nube respondió y los datos son válidos. La comprobación solo hizo una lectura; no confirma que se pueda guardar.' + (writeError ? ' El guardado requiere atención: ' + writeError : '');
     }
   } catch (err) {
     if (scope === syncScope()) result.textContent = err.message;
@@ -224,16 +237,16 @@ function openSyncConflicts(){
  if(!result.conflicts.length){clearSyncConflict();acceptSyncRemote(saved.remote);if(sync.auto)pushNow();return;}
  syncConflictDialog.innerHTML='<form id="syncConflictForm"><div class="dlg-head"><h3 id="syncConflictTitle">Revisar cambios · '+esc(profOf(activeProfile).name)+'</h3><button type="button" class="iconbtn" data-sync-conflict-close aria-label="Cerrar">'+ic('x')+'</button></div><div class="dlg-body"><p>Dos dispositivos modificaron el mismo dato. Elige qué conservar. Los cambios compatibles se combinan automáticamente.</p><div class="sync-conflict-list">'+result.conflicts.map((item,i)=>'<fieldset><legend>'+esc(syncConflictLabel(item,saved.remote))+'</legend>'+['local','remote'].map(side=>'<label><input type="radio" required name="choice'+i+'" value="'+side+'"><span><small>'+(side==='local'?'En este dispositivo':'En la nube')+'</small><b>'+esc(syncConflictValue(item[side],item.path))+'</b></span></label>').join('')+'</fieldset>').join('')+'</div></div><div class="dlg-actions dlg-foot"><button type="button" class="btn" data-sync-conflict-close>Revisar después</button><button type="submit" class="btn primary">Conservar selección</button></div></form>';
  syncConflictDialog.querySelectorAll('[data-sync-conflict-close]').forEach(b=>b.onclick=()=>syncConflictDialog.close());
- const profile=activeProfile,url=sync.url;
- syncConflictDialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(profile!==activeProfile||url!==sync.url){syncConflictDialog.close();return;}
+ const profile=activeProfile;
+ syncConflictDialog.querySelector('form').onsubmit=e=>{e.preventDefault();if(profile!==activeProfile){syncConflictDialog.close();return;}
   const form=new FormData(e.target),choices={};result.conflicts.forEach((item,i)=>choices[item.key]=form.get('choice'+i));
   const latest=SyncCore.reconcile(readSyncBase()?.data||null,snapshot(),saved.remote,choices);if(latest.conflicts.length){openSyncConflicts();return;}
   latest.data.rev=saved.rev;if(!applyRemote(latest.data,true))return;rememberSyncBase(saved.remote,saved.rev);clearSyncConflict();syncConflictDialog.close();changeSeq++;saveSync();setBadge('pending','Selección guardada aquí · Pendiente');updateSyncInfo();if(sync.auto)pushNow();
  };
  if(!syncConflictDialog.open)syncConflictDialog.showModal();
 }
-syncReview.onclick=async()=>{if(!syncConflict()&&syncConflict(otherProfile()))await switchProfile(otherProfile());openSyncConflicts();};
-$('#syncBadge').onclick=()=>{if(syncConflict()||syncConflict(otherProfile()))return syncReview.onclick();showTab('settings');openSettingsSection('data',true);updateSyncInfo();};
+syncReview.onclick=openSyncConflicts;
+$('#syncBadge').onclick=()=>{if(syncConflict())return openSyncConflicts();showTab('settings');openSettingsSection('data',true);updateSyncInfo();};
 
 const snapshot = () => ({categories:state.categories, transactions:state.transactions, budgets:state.budgets,
   recurring:state.recurring, goals:state.goals, methods:state.settings.methods || [],
@@ -326,21 +339,21 @@ function pushNow(){
   return pushTask;
 }
 async function performPush(){
- if(!syncOn()||localTabChanged)return false;clearTimeout(pushTimer);const profile=activeProfile,connection=sync.url+'|'+sync.token;let succeeded=false;pushing=true;
+ if(!syncOn()||localTabChanged)return false;clearTimeout(pushTimer);const profile=activeProfile;let succeeded=false;pushing=true;
  let phase = 'load';
- const valid=()=>!localTabChanged&&!localRecovery&&profile===activeProfile&&connection===sync.url+'|'+sync.token;
+ const valid=()=>!localTabChanged&&!localRecovery&&profile===activeProfile;
  try{
   if(syncConflict()){setBadge('err','Cambios por revisar');updateSyncInfo();return false;}
   if(navigator.onLine===false){const err=new Error('Se enviará al recuperar la conexión.');err.retryable=true;throw err;}
   // Verifica siempre el servidor y su revisión antes de escribir, incluso al reintentar.
-  const loaded=await callSheets({action:'load'});if(loaded.protocol!==2)throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
+  const loaded=await callCloud({action:'load'});
   if(!valid())return false;
   if(!acceptSyncRemote(loaded.data,profile))return false;
   if(!sync.pending){setBadge('ok','Sincronizado');updateSyncInfo(null);return true;}
   const sent=SyncCore.clone(snapshot()),seq=changeSeq,base=Number(sync.rev)||0;setBadge('busy','Enviando a la nube…');
   phase = 'save';
-  const res=await callSheets({action:'save',data:sent,base});if(!valid())return false;
-  if(res.protocol!==2||!Number.isInteger(res.rev)||res.rev<=base)throw new Error('La nube no confirmó el guardado. Se conserva el pendiente.');
+  const res=await callCloud({action:'save',data:sent,base});if(!valid())return false;
+  if(!Number.isInteger(res.rev)||res.rev<=base)throw new Error('La nube no confirmó el guardado. Se conserva el pendiente.');
   if(res.rev<Number(sync.rev)){setBadge(sync.pending?'pending':'ok',sync.pending?'Pendiente de sincronizar':'Sincronizado');updateSyncInfo(null);return true;}
   rememberSyncBase(sent,res.rev,profile);sync.rev=res.rev;sync.lastSync=Date.now();
   sync.pending=seq!==changeSeq||!SyncCore.same(snapshot(),sent);saveSync();
@@ -359,42 +372,74 @@ function schedulePush(){
 }
 const startupTasks=new Map();
 async function startupSync(){
- if(!syncOn()||localTabChanged)return false;const key=activeProfile+'|'+sync.url+'|'+sync.token;if(startupTasks.has(key))return startupTasks.get(key);
+ if(!syncOn()||localTabChanged)return false;const key=activeProfile;if(startupTasks.has(key))return startupTasks.get(key);
  const task=startupLoad().finally(()=>startupTasks.delete(key));startupTasks.set(key,task);return task;
 }
 async function startupLoad(){
- const profile=activeProfile,connection=sync.url+'|'+sync.token;
+ const profile=activeProfile;
  try{
   if(syncConflict()){setBadge('err','Cambios por revisar');updateSyncInfo();return;}
   setBadge('busy','Consultando la nube…');
-  const j=await callSheets({action:'load'});if(j.protocol!==2)throw new Error('Actualiza el servicio de sincronización para guardar de forma protegida.');
-  if(localTabChanged||profile!==activeProfile||connection!==sync.url+'|'+sync.token)return false;
+  const j=await callCloud({action:'load'});
+  if(localTabChanged||profile!==activeProfile)return false;
+  pushProfile();
   if(!acceptSyncRemote(j.data,profile))return;
   if(sync.pending){setBadge('pending','Guardado aquí · Pendiente de sincronizar');if(sync.auto&&!await pushNow())return false;}
   else setBadge('ok','Sincronizado');
   if (currentSyncIssue()?.phase === 'load' || !sync.pending) updateSyncInfo(null);
   else updateSyncInfo();
   return true;
- }catch(err){if(localTabChanged||profile!==activeProfile||connection!==sync.url+'|'+sync.token)return false;setBadge('err','Sin confirmar en la nube');updateSyncInfo(err.message, 'load');scheduleSyncRecovery(err);return false;}
+ }catch(err){if(localTabChanged||profile!==activeProfile)return false;setBadge('err','Sin confirmar en la nube');updateSyncInfo(err.message, 'load');scheduleSyncRecovery(err);return false;}
 }
 
-$('#btnSyncConnect').onclick=async()=>{
- const url=$('#syncUrl').value.trim(),token=$('#syncToken').value.trim();
- // El error queda junto a su campo y el foco va al primero que requiere corrección.
- const errors=[['syncUrl',validSyncUrl(url)?'':'Usa la URL de tu Worker (workers.dev) o la de Apps Script que termina en /exec.'],['syncToken',token?'':'Ingresa la clave.']];
- for(const [id,msg] of errors){$('#'+id).setAttribute('aria-invalid',String(!!msg));$('#'+id+'Error').textContent=msg;}
- const invalid=errors.find(([,msg])=>msg);if(invalid)return $('#'+invalid[0]).focus();
- resetSyncRecovery();if(url!==sync.url||token!==sync.token){sync.rev=0;sync.lastSync=0;sync.byProf={};for(const pr of profiles.list){localData.remove(syncCacheKey('base',pr.id));localData.remove(syncCacheKey('conflict',pr.id));syncCacheMemory.delete(syncCacheKey('base',pr.id));syncCacheMemory.delete(syncCacheKey('conflict',pr.id));}}
- sync.url=url;sync.token=token;sync.auto=$('#syncAuto').checked;sync.pending=true;saveSync();await startupSync();
+$('#accountForm').onsubmit = async e => {
+  e.preventDefault();
+  const email = $('#accountEmail').value.trim(), password = $('#accountPassword').value, button = $('#btnSignIn');
+  // El error queda junto a su campo y el foco va al primero que requiere corrección.
+  const showErrors = errors => {
+    for (const [id, msg] of errors){ $('#' + id).setAttribute('aria-invalid', String(!!msg)); $('#' + id + 'Error').textContent = msg; }
+    const bad = errors.find(([, msg]) => msg); if (bad) $('#' + bad[0]).focus(); return !!bad;
+  };
+  if (button.disabled || showErrors([['accountEmail', /^\S+@\S+$/.test(email) ? '' : 'Escribe tu correo.'], ['accountPassword', password ? '' : 'Escribe tu contraseña.']])) return;
+  button.disabled = true;
+  try {
+    const j = await cloudFetch('/auth/v1/token?grant_type=password', {email, password});
+    await withSession(() => saveSession(j));
+    $('#accountPassword').value = '';
+    if (j.user.id !== account) return location.reload();
+    updateSyncInfo(null); await startupSync();
+  } catch(err){
+    showErrors([['accountPassword', err.code === 'invalid_credentials' ? 'El correo o la contraseña no son correctos.' : err.status === 429 ? 'Demasiados intentos. Espera unos minutos.' : err.status || err.retryable ? err.message : 'No se pudo iniciar sesión en este dispositivo.']]);
+  } finally { button.disabled = false; }
+};
+// Borra de este dispositivo los datos de la cuenta, incluida la copia de la otra persona.
+$('#btnSignOut').onclick = async () => {
+  const button = $('#btnSignOut'); if (localTabChanged || button.disabled) return;
+  button.disabled = true;
+  try {
+    clearTimeout(pushTimer);
+    if (sessionActive() && navigator.onLine !== false){ await pushProfile(); if (sync.pending && !syncConflict()) await pushNow(); }
+    const unsent = sync.pending || readSyncConfig().byProf?.p1?.pending || readProfiles().pending || syncConflict() || localRecovery;
+    if (!(await ask(unsent ? {title:'¿Cerrar sesión y perder cambios?', msg:'Hay cambios que solo están en este dispositivo y se borrarán. Para conservarlos, cancela y sincroniza o exporta un respaldo.', ok:'Borrar y cerrar sesión'}
+      : {title:'¿Cerrar sesión?', msg:'Se borrará la copia de este dispositivo. Tus datos siguen en la nube.', ok:'Cerrar sesión', danger:false, icon:'svg:user'}))) return;
+    if (sessionActive()) await accessToken().then(token => cloudFetch('/auth/v1/logout?scope=local', {}, token)).catch(() => {});
+    await withSession(() => {
+      // Desde aquí esta pestaña ya no puede volver a escribir los datos borrados.
+      localTabChanged = true;
+      for (const key of Object.keys(window.localStorage)) if (key.includes('.u.' + account)) localData.remove(key);
+      localData.remove(SESSION_KEY);
+    });
+    location.reload();
+  } finally { button.disabled = false; }
 };
 $('#btnSyncPush').onclick = async () => {
-  if (!syncOn()) return toast('Primero conecta la nube');
+  if (!syncOn()) return toast('Primero inicia sesión');
   changeSeq++; sync.pending=true;saveSync();
   const ok=await pushNow();toast(ok&&!sync.pending?'Datos confirmados en la nube':syncConflict()?'Revisa los cambios de ambos dispositivos':'Los cambios siguen pendientes de confirmación');
 };
-$('#btnSyncPull').onclick=async()=>{if(!syncOn())return toast('Primero conecta la nube');await startupSync();};
+$('#btnSyncPull').onclick=async()=>{if(!syncOn())return toast('Primero inicia sesión');await startupSync();};
 $('#syncAuto').addEventListener('change', e => { sync.auto = e.target.checked; saveSync(); resetSyncRecovery(); if (sync.auto && sync.pending) pushNow(); });
-window.addEventListener('online', () => { resetSyncRecovery(); if (syncOn() && sync.auto) startupSync().then(pushOtherPending); });
+window.addEventListener('online', () => { resetSyncRecovery(); if (syncOn() && sync.auto) startupSync(); });
 window.addEventListener('pagehide',()=>{if(saveLocal())saveSync();});
 function markLocalTabChanged(){
  if(localTabChanged)return;
@@ -402,10 +447,8 @@ function markLocalTabChanged(){
  const dialog=document.createElement('dialog');dialog.className='sync-tab-dialog';dialog.innerHTML='<h3>Hay cambios en otra pestaña</h3><p>Esta pestaña quedó desactualizada y dejará de guardar. Puedes descargar su copia antes de cargar los datos nuevos.</p><div class="dlg-actions"><button type="button" class="btn" data-tab-copy>Descargar esta copia</button><button type="button" class="btn primary" data-tab-reload>Cargar datos nuevos</button></div>';document.body.append(dialog);dialog.oncancel=e=>e.preventDefault();dialog.querySelector('[data-tab-copy]').onclick=()=>download('presupuesto-pestana-'+todayISO()+'.json',JSON.stringify(state,null,2),'application/json');dialog.querySelector('[data-tab-reload]').onclick=()=>location.reload();dialog.showModal();setBadge('err','Cambios en otra pestaña');updateSyncInfo();
 }
 window.addEventListener('storage',e=>{
+ if(e.key===SESSION_KEY){if((readSession()?.uid||'')!==account){localTabChanged=true;location.reload();}else renderAccount();return;}
  if(e.key===storeKey()&&e.newValue!==localStateRaw)markLocalTabChanged();
 });
 window.addEventListener('offline',()=>{setBadge('pending','Sin conexión');updateSyncInfo();});
-// Abierta desde el enlace de Apps Script (celular): la URL de sincronización se completa sola
-const FROM_SCRIPT = typeof window.__SCRIPT_URL === 'string' && /^https:[/][/]script\.google\.com[/]/.test(window.__SCRIPT_URL);
-if (FROM_SCRIPT && !sync.url){ sync.url = window.__SCRIPT_URL; saveSync(); }
-$('#syncUrl').value = sync.url || ''; $('#syncToken').value = sync.token || ''; $('#syncAuto').checked = sync.auto;
+$('#syncAuto').checked = sync.auto;

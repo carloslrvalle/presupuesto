@@ -136,9 +136,7 @@ function renderDashboard(){
   expensePreview.classList.remove('neg');
   expensePreview.innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
   const categories = budgetRows(m,'expense').filter(x=>x.real||x.budget||x.planned).sort((a,b)=>b.real-a.real||b.budget-a.budget);
-  const exceeded = categories.filter(x=>!x.saving&&budgetStatus(x.real,x.budget)==='over').length;
   $('#bvaExpense').innerHTML = renderDashboardCategoryDetail(m, pm, categories);
-  renderDashboardStatus(bExp, exceeded, planned);
   renderDashboardPlan(bExp, exp, txs);
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderCharts(txs, previous);
@@ -162,22 +160,6 @@ function renderDashboardCategoryDetail(m, pm, categories) {
     zeroGroup(categories.map(row), `categoría${categories.length > 1 ? 's' : ''} sin movimientos aún · ${fmt(categories.reduce((sum, x) => sum + (x.saving?0:x.budget), 0))} presupuestado`);
 }
 
-function renderDashboardStatus(budget, exceeded, planned) {
-  const goals = myGoals();
-  const completed = goals.filter(goalDone).length;
-  const progress = goals.length ? `${goals.length - completed} en curso · ${completed} ${completed === 1 ? 'lograda' : 'logradas'}` : 'Sin metas';
-  const scheduled = planned.length === 0 ? 'Sin movimientos pendientes' : `${planned.length} ${planned.length === 1 ? 'movimiento pendiente' : 'movimientos pendientes'}`;
-  const budgetSummary = budget <= 0 ? 'Sin plan de gastos' : exceeded === 0 ? 'Sin categorías excedidas' :
-    `${exceeded} ${exceeded === 1 ? 'categoría excedida' : 'categorías excedidas'}`;
-  const statusCopy = (icon, label, value) =>
-    `<span class="dashboard-status-icon" aria-hidden="true">${ic(icon)}</span>
-     <span class="dashboard-status-copy"><b>${label}</b><small>${value}</small></span>`;
-  $('#dashboardStatus').innerHTML = `
-    <button type="button" class="dashboard-status-item" data-gotab="budget">${statusCopy('wallet', 'Presupuesto', budgetSummary)}${ic('chevron-right')}</button>
-    <button type="button" class="dashboard-status-item" data-gotab="goals">${statusCopy('target', 'Metas', progress)}${ic('chevron-right')}</button>
-    <div class="dashboard-status-item">${statusCopy('calendar-clock', 'Programados', scheduled)}</div>`;
-}
-
 // Medidor del presupuesto (Presupuesto en PC y móvil), adaptado del Spending Meter de Motion Brew: 10 píldoras de un 10 %.
 // El relleno se desliza dentro de cada píldora, así su punta sigue redonda con cualquier importe.
 const METER_STEPS = 10;
@@ -193,58 +175,197 @@ function budgetMeter(budget, expense) {
   return `<div class="dashboard-plan-track" data-status="${budgetStatus(expense,budget)}" role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent}% usado">${steps}</div>`;
 }
 
-let dashboardPlan = {budget:0, expense:0, weeks:[]}, planWeek = -1;
-// Sin semana elegida se lee el período completo; con una, lo gastado hasta su cierre.
-function showPlanWeek(index) {
-  const meter = $('#dashboardPlanMeter'), {budget, expense, weeks} = dashboardPlan, week = weeks[index];
-  const total = meter.querySelector('.dashboard-plan-total');
-  if (!total) return;
-  markMobileChartWeek(meter, index);
-  const spent = week ? week.total : expense;
-  total.querySelector('strong').innerHTML = budget > 0 ? Math.round(spent / budget * 100) + '<small>%</small>' : fmt(spent);
-  total.querySelector('span').textContent = (budget > 0 ? week ? 'usado' : 'del presupuesto usado' : week ? 'gastado' : 'gastado sin plan') +
-    (week ? ` al ${weekDate(week.until)}${budget > 0 ? ' · ' + fmt(spent) : ''}` : '');
+// Gráfico mixto del presupuesto (adaptado del Mix chart de Motion Brew, sin React): gasto por categoría en barras apiladas.
+// Semana: días; Mes: semanas del período; Año: meses. Las dos categorías con más gasto del período y «Otras».
+const MIX_RANGES = [['week','Semana'],['month','Mes'],['year','Año']];
+const MIX_SPRING = 'cubic-bezier(.34,1.32,.64,1)';
+let mixRange = 'month', mixHidden = new Set(), mixBar = -1, mixSeg = -1, mixData = null, mixShown = 0;
+const mixReal = (start, end) => state.transactions.filter(t => t.date >= start && t.date <= end && t.type === 'expense' && !isSavingTx(t) && !isPlanned(t));
+const mixDay = new Intl.DateTimeFormat('es-PE',{weekday:'short',timeZone:'UTC'});
+function mixBuckets(range, shift = 0) {
+  const today = todayISO();
+  if (range === 'year') {
+    const year = Number(currentMonth.slice(0,4)) + shift;
+    return Array.from({length:12}, (_, i) => { const m = `${year}-${String(i+1).padStart(2,'0')}`;
+      return {label:monthShort(m).slice(0,3), title:monthLong(m), start:dateFor(m,1), end:dateFor(m,daysIn(m))}; });
+  }
+  const weeks = mobilePeriodWeeks(cycleView(), true);
+  if (range === 'month') {
+    if (!shift) return weeks.map(w => ({label:weekDate(w.end), title:`Semana al ${weekDate(w.end)}`, start:w.start, end:w.end}));
+    const pm = shiftMonth(currentMonth, -1);
+    return [cycleView() ? cyclePeriod(pm) : {start:dateFor(pm,1), end:dateFor(pm,daysIn(pm))}];
+  }
+  const last = weeks.at(-1).end < today ? weeks.at(-1).end : today, end = dateOffset(last, shift * 7);
+  return Array.from({length:7}, (_, i) => { const day = dateOffset(end, i - 6), name = mixDay.format(new Date(day+'T00:00:00Z')).replace('.','');
+    return {label:name[0].toUpperCase()+name.slice(1,3), title:`${name} ${weekDate(day)}`, start:day, end:day}; });
 }
-
+function mixSeries(range) {
+  const buckets = mixBuckets(range), period = mixBuckets('month');
+  const ranked = {};
+  for (const t of mixReal(period[0].start, period.at(-1).end)) ranked[t.catId] = (ranked[t.catId] || 0) + Number(t.amount || 0);
+  const top = Object.entries(ranked).sort((a,b) => b[1]-a[1]).slice(0,2).map(([id]) => id);
+  const sources = [...top.map(id => ({id, name:getCat(id).name})), {id:'other', name:'Otras'}];
+  const split = txs => sources.map(s => sum(txs.filter(t => s.id === 'other' ? !top.includes(t.catId) : t.catId === s.id)));
+  const previous = mixBuckets(range, -1), today = todayISO();
+  // El año en curso se compara con el mismo tramo del anterior, no con el año completo.
+  const lastYear = (Number(today.slice(0,4)) - 1) + today.slice(4), until = range === 'year' && previous.at(-1).end > lastYear ? lastYear : previous.at(-1).end;
+  return {range, sources, buckets:buckets.map(b => ({...b, values:split(mixReal(b.start, b.end))})),
+    before:split(mixReal(previous[0].start, until))};
+}
+const mixNice = v => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+function mixScale() {
+  const on = (_, j) => !mixHidden.has(j);
+  const max = mixNice(Math.max(0, ...mixData.buckets.map(b => b.values.filter(on).reduce((a,v) => a+v, 0))));
+  const total = mixData.buckets.reduce((a,b) => a + b.values.filter(on).reduce((x,v) => x+v, 0), 0);
+  const before = mixData.before.filter(on).reduce((a,v) => a+v, 0);
+  return {max, total, change: before > 0 ? Math.round((total - before) / before * 100) : null};
+}
+function mixCount(el, to) {
+  const from = el._mixValue ?? 0;
+  el._mixValue = to;
+  cancelAnimationFrame(el._mixFrame);
+  if (reduceMotion() || from === to) { el.textContent = fmt(to); return; }
+  const start = performance.now();
+  const step = now => { const k = Math.min(1, (now - start) / MOTION.number), e = 1 - (1 - k) ** 3;
+    el.textContent = fmt(from + (to - from) * e); if (k < 1) el._mixFrame = requestAnimationFrame(step); };
+  el._mixFrame = requestAnimationFrame(step);
+}
+// Cada cambio de escala o de categorías reescribe las alturas; la transición las lleva desde las actuales.
+function mixApply(root) {
+  const {max, total, change} = mixScale();
+  root.querySelectorAll('.mix-grid>div').forEach((line, i, all) => {
+    const value = max * (all.length - 1 - i) / (all.length - 1);
+    line.querySelector('span').textContent = compactS(value);
+  });
+  root.querySelectorAll('.mix-bar').forEach((bar, i) => {
+    const values = mixData.buckets[i].values;
+    bar.querySelectorAll('.mix-seg').forEach((seg, j) => { const off = mixHidden.has(j) || !values[j];
+      seg.classList.toggle('off', off); seg.style.setProperty('--v', off ? 0 : values[j] / max); });
+    const shown = values.reduce((a,v,j) => a + (mixHidden.has(j) ? 0 : v), 0);
+    bar.setAttribute('aria-label', `${mixData.buckets[i].title}: ${fmt(shown)}`);
+  });
+  root.querySelectorAll('[data-mix-source]').forEach(key => key.setAttribute('aria-pressed', String(!mixHidden.has(Number(key.dataset.mixSource)))));
+  mixCount(root.querySelector('.mix-total strong'), total);
+  const chip = root.querySelector('.mix-chip');
+  chip.hidden = change == null;
+  if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
+    chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${Math.abs(change)}%`;
+    chip.title = `Frente ${mixRange === 'week' ? 'a los 7 días anteriores' : mixRange === 'month' ? 'al período anterior' : 'al año anterior'}`; }
+  mixFocus(root, mixBar, mixSeg);
+}
+function mixFocus(root, bar, seg = -1) {
+  const bars = [...root.querySelectorAll('.mix-bar')], tip = root.querySelector('.mix-tip');
+  mixBar = Math.max(0, Math.min(bars.length - 1, bar));
+  bars.forEach((b, i) => { b.classList.toggle('on', i === mixBar); b.tabIndex = i === mixBar ? 0 : -1; });
+  const segs = [...bars[mixBar].querySelectorAll('.mix-seg')];
+  mixSeg = segs[seg] && !segs[seg].classList.contains('off') ? seg : -1;
+  segs.forEach((s, j) => s.classList.toggle('hot', j === mixSeg));
+  bars[mixBar].classList.toggle('picking', mixSeg >= 0);
+  tip.classList.toggle('show', mixSeg >= 0);
+  if (mixSeg < 0) { tip.textContent = ''; return; }
+  const plot = root.querySelector('.mix-plot').getBoundingClientRect(), box = segs[mixSeg].getBoundingClientRect();
+  const value = mixData.buckets[mixBar].values[mixSeg];
+  tip.innerHTML = `<span style="--c:var(--mix-${mixSeg})"></span>${esc(mixData.sources[mixSeg].name)} <b>${fmt(value)}</b>`;
+  // El globo se queda dentro del gráfico aunque la barra esté en un borde.
+  const half = tip.offsetWidth / 2, x = Math.max(half, Math.min(plot.width - half, box.left - plot.left + box.width / 2));
+  tip.style.transform = `translate(${x - half}px, ${box.top - plot.top - tip.offsetHeight - 6}px)`;
+}
+function mixGrow(root) {
+  if (reduceMotion() || !root.isConnected) return;
+  root.querySelectorAll('.mix-grid>div').forEach((line, i) => line.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration:MOTION.data, delay:i * 40, easing:MOTION.ease, fill:'backwards'}));
+  root.querySelectorAll('.mix-bar').forEach((bar, i) => bar.querySelectorAll('.mix-seg:not(.off)').forEach((seg, j) =>
+    seg.animate([{height:'0px', marginTop:'0px'},{height:seg.offsetHeight + 'px', marginTop:'2px'}], {duration:MOTION.data, delay:i * 40 + j * 90, easing:MIX_SPRING, fill:'backwards'})));
+}
+function mixPill(root, animate) {
+  const pill = root.querySelector('.mix-pill'), button = root.querySelector('.mix-switch [aria-pressed=true]');
+  if (!button) return;
+  pill.style.transition = animate && !reduceMotion() ? '' : 'none';
+  pill.style.width = button.offsetWidth + 'px';
+  pill.style.transform = `translateX(${button.offsetLeft - 3}px)`;
+}
+function renderMixChart(meter, footer) {
+  mixData = mixSeries(mixRange);
+  const today = todayISO(), current = mixData.buckets.findLastIndex(b => b.start <= today && b.values.some(Boolean));
+  mixBar = current < 0 ? mixData.buckets.length - 1 : current; mixSeg = -1;
+  meter.innerHTML = `<div class="mix" style="--mix-n:${mixData.buckets.length}">
+    <div class="mix-top">
+      <div class="mix-total"><strong></strong><span class="mix-chip" hidden></span></div>
+      <div class="mix-switch" role="group" aria-label="Rango del gráfico"><span class="mix-pill" aria-hidden="true"></span>${MIX_RANGES.map(([id,label]) => `<button type="button" data-mix-range="${id}" aria-pressed="${id === mixRange}">${label}</button>`).join('')}</div>
+    </div>
+    <div class="mix-legend" role="group" aria-label="Categorías del gráfico">${mixData.sources.map((s,j) => `<button type="button" data-mix-source="${j}" aria-pressed="true" style="--c:var(--mix-${j})">${esc(s.name)}</button>`).join('')}</div>
+    <div class="mix-plot">
+      <div class="mix-grid" aria-hidden="true">${Array.from({length:5}, () => '<div><span></span></div>').join('')}</div>
+      <div class="mix-bars" role="toolbar" aria-label="Gasto por ${mixRange === 'week' ? 'día' : mixRange === 'month' ? 'semana' : 'mes'}. Flechas izquierda y derecha cambian de barra; arriba y abajo, de categoría.">
+        ${mixData.buckets.map(b => `<button type="button" class="mix-bar"><span class="mix-stack">${mixData.sources.map((_,j) => `<span class="mix-seg" style="--c:var(--mix-${j})"></span>`).join('')}</span><span class="mix-x">${esc(b.label)}</span></button>`).join('')}
+      </div>
+      <div class="mix-tip" role="status" aria-live="polite"></div>
+    </div>
+    ${footer}
+  </div>`;
+  const root = meter.querySelector('.mix');
+  mixApply(root);
+  mixPill(root, false);
+  if (activeTab() === 'dashboard') requestAnimationFrame(() => mixGrow(root));
+}
+let dashboardPlan = {budget:0, expense:0, txs:[]};
 function renderDashboardPlan(budget, expense, txs) {
-  const meter = $('#dashboardPlanMeter'), cycle = cycleView(), today = todayISO();
-  const spending = txs.filter(t => t.type === 'expense' && !isSavingTx(t));
-  let sumToDate = 0;
-  const weeks = mobilePeriodWeeks(cycle, true).map(week => week.start > today ? {...week, total:null}
-    : {...week, until:week.end < today ? week.end : today, total:sumToDate += weekTotal(spending, week)});
-  const period = JSON.stringify([activeProfile, currentMonth, cycle ? cycleDay() : null]);
-  const key = JSON.stringify([period, budget, expense, weeks]);
+  const meter = $('#dashboardPlanMeter');
+  const key = JSON.stringify([activeProfile, currentMonth, cycleView() ? cycleDay() : null, budget, expense, mixRange, txs.length, state.transactions.length]);
   if (meter._content === key) return;
-  if (meter._period !== period) planWeek = -1;
   meter._content = key;
-  meter._period = period;
-  dashboardPlan = {budget, expense, weeks};
+  dashboardPlan = {budget, expense, txs};
   if (!budget && !expense) {
     meter.innerHTML = emptyBox('chart-column','Aún no hay gastos en este período.','expense','Registrar gasto');
     return;
   }
-  const from = visibleBarHeights(meter), percent = budget > 0 ? Math.round(expense / budget * 100) : 0, over = budgetStatus(expense, budget) === 'over';
-  const reading = budget > 0 ? ` role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent}% usado"` : '';
-  meter.innerHTML = `<div class="dashboard-plan-total"${reading}><strong></strong><span></span></div>
-    ${budgetWeekBars(weeks, budget, 'dashboardPlanWeeks')}
-    ${budget > 0 ? `<div class="dashboard-plan-key"><span>${over ? 'Exceso' : 'Disponible'} <b class="${over ? 'neg' : ''}">${fmt(Math.abs(budget - expense))}</b></span><span class="dashboard-plan-line">Plan <b>${fmt(budget)}</b></span></div>` : ''}`;
-  showPlanWeek(planWeek);
-  if (activeTab() === 'dashboard') revealBudgetBars(meter, from);
+  const percent = budget > 0 ? Math.round(expense / budget * 100) : 0, over = budgetStatus(expense, budget) === 'over';
+  const footer = budget > 0 ? `<div class="mix-foot"><span role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent}% usado"><b>${percent}%</b> del plan usado</span><span>${over ? 'Exceso' : 'Disponible'} <b class="${over ? 'neg' : ''}">${fmt(Math.abs(budget - expense))}</b></span><span>Plan <b>${fmt(budget)}</b></span></div>` : '';
+  renderMixChart(meter, footer);
 }
+const mixRoot = () => $('#dashboardPlanMeter .mix');
 $('#dashboardPlanMeter').addEventListener('click', event => {
-  const button = event.target.closest('[data-budget-week]');
-  if (!button) return;
-  const index = Number(button.dataset.budgetWeek);
-  showPlanWeek(planWeek = planWeek === index ? -1 : index);
+  const root = mixRoot(), range = event.target.closest('[data-mix-range]'), source = event.target.closest('[data-mix-source]'), bar = event.target.closest('.mix-bar');
+  if (!root) return;
+  if (range && range.dataset.mixRange !== mixRange) {
+    mixRange = range.dataset.mixRange;
+    root.querySelectorAll('[data-mix-range]').forEach(b => b.setAttribute('aria-pressed', String(b === range)));
+    mixPill(root, true);
+    $('#dashboardPlanMeter')._content = '';
+    // La píldora termina de deslizarse antes de que crezcan las barras nuevas.
+    setTimeout(() => { const {budget, expense, txs} = dashboardPlan; renderDashboardPlan(budget, expense, txs); $('#dashboardPlanMeter [data-mix-range][aria-pressed=true]')?.focus({preventScroll:true}); }, reduceMotion() ? 0 : MOTION.fast);
+  } else if (source) {
+    const j = Number(source.dataset.mixSource);
+    if (mixHidden.has(j)) mixHidden.delete(j);
+    else if (mixHidden.size < mixData.sources.length - 1) mixHidden.add(j);
+    mixApply(root);
+  } else if (bar) mixFocus(root, [...root.querySelectorAll('.mix-bar')].indexOf(bar), mixSeg);
 });
-$('#dashboardPlanMeter').addEventListener('keydown', event => stepMobileChartWeek(event));
-// El puntero consulta una semana sin cambiar la elegida.
-$('#dashboardPlanMeter').addEventListener('pointerover', event => {
-  if (event.pointerType !== 'mouse') return;
-  const button = event.target.closest('[data-budget-week]');
-  showPlanWeek(button ? Number(button.dataset.budgetWeek) : planWeek);
+$('#dashboardPlanMeter').addEventListener('pointermove', event => {
+  const root = mixRoot(), bar = event.target.closest('.mix-bar');
+  if (!root || !bar) return;
+  const seg = event.target.closest('.mix-seg');
+  const i = [...root.querySelectorAll('.mix-bar')].indexOf(bar), j = seg ? [...bar.querySelectorAll('.mix-seg')].indexOf(seg) : -1;
+  if (i !== mixBar || j !== mixSeg) mixFocus(root, i, j);
 });
-$('#dashboardPlanMeter').addEventListener('pointerleave', () => showPlanWeek(planWeek));
+$('#dashboardPlanMeter').addEventListener('pointerleave', () => { const root = mixRoot(); if (root && mixSeg >= 0) mixFocus(root, mixBar, -1); });
+$('#dashboardPlanMeter').addEventListener('keydown', event => {
+  const root = mixRoot();
+  if (!root || !event.target.closest('.mix-bar')) return;
+  const bars = root.querySelectorAll('.mix-bar'), visible = mixData.sources.map((_, j) => j).filter(j => !mixHidden.has(j) && mixData.buckets[mixBar].values[j]);
+  let bar = mixBar, seg = mixSeg;
+  if (event.key === 'ArrowLeft') bar--; else if (event.key === 'ArrowRight') bar++;
+  else if (event.key === 'Home') bar = 0; else if (event.key === 'End') bar = bars.length - 1;
+  else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+    if (!visible.length) return;
+    const at = visible.indexOf(seg), next = event.key === 'ArrowUp' ? (at < 0 ? 0 : Math.min(visible.length - 1, at + 1)) : (at <= 0 ? 0 : at - 1);
+    seg = visible[next];
+  } else if (event.key === 'Escape') seg = -1;
+  else return;
+  event.preventDefault();
+  if (bar !== mixBar) seg = -1;
+  mixFocus(root, bar, seg);
+  root.querySelectorAll('.mix-bar')[mixBar].focus({preventScroll:true});
+});
 
 function visiblePlanFill(container) {
   return [...container.querySelectorAll('.dashboard-plan-track b')].map(fill => fill.offsetWidth && getComputedStyle(fill).opacity !== '0' ? 1 + new DOMMatrixReadOnly(getComputedStyle(fill).transform).e / fill.offsetWidth : 0);
@@ -291,7 +412,7 @@ function chartTheme(){
   Object.assign(tt, {backgroundColor: cssVar(dk ? '--surface-2' : '--text'), titleColor: dk ? cssVar('--text') : cssVar('--bg'), bodyColor: dk ? cssVar('--muted') : cssVar('--bg'), borderColor: dk ? cssVar('--border') : 'transparent', borderWidth: dk ? 1 : 0, padding:10, cornerRadius:8, boxPadding:4, usePointStyle:true, titleFont:{weight:'600'}, footerFont:{weight:'600'}, footerColor: cssVar(dk ? '--text' : '--bg')});
 }
 // Difuminado común de las áreas: cae en cuatro pasos, sin un corte visible, hasta desaparecer en cero.
-const WASH = [[0,.28],[.3,.17],[.62,.06],[1,0]];
+const WASH = [[0,.16],[.3,.09],[.62,.03],[1,0]]; // Relleno apenas sugerido: la línea lleva el dato.
 const BAR_FADE = [[0,1],[.3,.84],[.65,.54],[1,.26]]; // Igual que --bar-fade en app.css.
 const withAlpha = (hex, alpha) => hex + Math.round(alpha * 255).toString(16).padStart(2,'0');
 const washStops = color => WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:${color};stop-opacity:${alpha}"/>`).join('');

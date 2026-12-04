@@ -544,7 +544,9 @@ function renderCalendar(){
   let col = 0, week = 0, idx = 0, weekStart = 1;
   const weeks = [];
   const closeWeek = end => { weeks.push({start:weekStart,end,total:week});weekStart=end+1;week=0;col=0; };
-  for (let i = 0; i < first; i++){ html += '<div class="cal-pad"></div>'; col++; }
+  // Los días de los meses vecinos se ven atenuados y, al elegirlos, cambian de mes.
+  const outDay = iso => `<button type="button" class="cal-d out" data-out="${iso}" tabindex="-1" aria-label="${esc(fmtDateLong(iso))}, otro mes"><span class="cd-n">${Number(iso.slice(8))}</span></button>`;
+  for (let i = 0; i < first; i++){ html += outDay(dateOffset(dateFor(m,1), i - first)); col++; }
   for (let d = 1; d <= dim; d++){
     const o = byDay[d], iso = dateFor(m, d), we = col > 4;
     if (o) week += o.exp;
@@ -557,8 +559,12 @@ function renderCalendar(){
       </button>`;
     if (++col === 7) closeWeek(d);
   }
-  if (col){ while (col < 7){ html += '<div class="cal-pad"></div>'; col++; } closeWeek(dim); }
-  $('#calGrid').innerHTML = html;
+  if (col){ let next = 1; while (col < 7){ html += outDay(dateOffset(dateFor(m,dim), next++)); col++; } closeWeek(dim); }
+  const grid = $('#calGrid'), previousMonth = grid._month;
+  grid.innerHTML = html;
+  grid._month = m;
+  if (previousMonth && previousMonth !== m && movementsVisible()) slideCalendar([grid], m > previousMonth ? 1 : -1);
+  requestAnimationFrame(() => placeCalendarDisc(grid, 'ink', grid.querySelector('.cal-d.sel .cd-n'), false));
   $('#calWeekTotals').innerHTML=weeks.map(w=>`<div><dt>${w.start===w.end?'Día '+w.start:'Días '+w.start+'–'+w.end}</dt><dd>${fmt(w.total)}</dd></div>`).join('');
   // Estadísticas del mes
   const top = Object.entries(byDay).sort((a, b) => b[1].exp - a[1].exp)[0];
@@ -600,7 +606,12 @@ function renderCalDay(){
       <div class="row-actions"><button class="iconbtn" data-edit="${esc(t.id)}" title="Editar">${ic('pencil')}</button><button class="iconbtn" data-del="${esc(t.id)}" title="Eliminar">${ic('trash-2')}</button></div></div>`; }).join('')}
     ${!list.length ? emptyBox('calendar-days', 'Sin movimientos este día.', 'calendar-tx', 'Registrar movimiento', false, 'es-sm') : ''}</div>`;
 }
-$('#calGrid').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (!b) return; calSel = b.dataset.day;
+trackCalendarHover($('#calGrid'), '.cal-d', cell => cell.querySelector('.cd-n'));
+$('#calGrid').addEventListener('click', e => {
+  const out = e.target.closest('[data-out]');
+  if (out){ calSel = out.dataset.out; goMonth(calSel.slice(0,7)); $(`#calGrid [data-day="${calSel}"]`)?.focus({preventScroll:true}); return; }
+  const b = e.target.closest('[data-day]'); if (!b) return; calSel = b.dataset.day;
+  placeCalendarDisc($('#calGrid'), 'ink', b.querySelector('.cd-n'));
   document.querySelectorAll('#calGrid .cal-d').forEach(x => {
     const selected=x===b;
     x.classList.toggle('sel',selected);
@@ -612,12 +623,14 @@ $('#calGrid').addEventListener('click', e => { const b = e.target.closest('[data
 });
 $('#calGrid').addEventListener('keydown', e => {
   const day=e.target.closest('[data-day]'), offset={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key];
-  if(!day || (!offset && e.key!=='Home' && e.key!=='End'))return;
+  if(!day || (!offset && !['Home','End','PageUp','PageDown'].includes(e.key)))return;
   e.preventDefault();
-  const m=currentMonth, last=daysIn(m);
-  const d=e.key==='Home'?1:e.key==='End'?last:Number(day.dataset.day.slice(8))+offset;
-  if(d<1 || d>last)return;
-  const next=$(`#calGrid [data-day="${dateFor(m,d)}"]`);
+  const iso=day.dataset.day, m=currentMonth, weekday=(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7;
+  // Inicio y Fin van al principio y al final de la semana; Re Pág y Av Pág, al mismo día del mes vecino. Salir del mes lo cambia.
+  const shift=n=>{const to=shiftMonth(m,n);return dateFor(to,Math.min(Number(iso.slice(8)),daysIn(to)));};
+  const target=offset?dateOffset(iso,offset):e.key==='Home'?dateOffset(iso,-weekday):e.key==='End'?dateOffset(iso,6-weekday):shift(e.key==='PageUp'?-1:1);
+  if(target.slice(0,7)!==m){calSel=target;goMonth(target.slice(0,7));$(`#calGrid [data-day="${target}"]`)?.focus();return;}
+  const next=$(`#calGrid [data-day="${target}"]`);
   next?.click();
   next?.focus();
 });

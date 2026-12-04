@@ -126,7 +126,7 @@ function toneHex(hex, light, minSat){
 // El trazo toma la tinta del marco (--icon-ink), igual en claro y oscuro.
 const strokeOn = () => 'currentColor';
 const isV = ic => typeof ic === 'string' && ic.startsWith('svg:');
-VICONS.ellipsis = '<g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g>';
+VICONS.ellipsis = '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>';
 const svgIcon = (name, stroke) => VICONS[name = VICONS[name] ? name : 'circle-help'] ? `<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VICONS[name]}</svg>` : '❔';
 // Ícono de categoría/meta: emoji o vectorial. solidBg = color de fondo sólido (logo) para elegir trazo blanco u oscuro
 function iconHTML(icon, color, solidBg){
@@ -418,6 +418,15 @@ function revealNavigationView(view,change){
   motionAnimate(view,[{opacity:returning?change.returning:0},{opacity:1}],'panel',MOTION.ease,{duration});
  }
 }
+// Chart.js guarda la densidad de pantalla al configurar el gráfico: con zoom o en otro monitor dibujaría con la anterior y las líneas se verían escalonadas.
+function redrawAtPixelRatio(){
+ if(typeof Chart==='undefined')return;
+ for(const chart of Object.values(Chart.instances))if(chart.currentDevicePixelRatio!==devicePixelRatio){chart.update('none');chart.resize();}
+}
+addEventListener('resize',redrawAtPixelRatio);
+(function followPixelRatio(){
+ matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change',()=>{redrawAtPixelRatio();followPixelRatio();},{once:true});
+})();
 function replayBarChart(chart){
  if(!chart?.canvas?.offsetWidth)return;
  const animate=!reduceMotion();
@@ -829,8 +838,7 @@ function showTab(name, scrollTop = 0){
     }
     if (name === 'dashboard' && !mobileLayout.matches) {
       $('#tab-dashboard .dashboard-kpis').querySelectorAll('.value').forEach(spinValue);
-      showPlanWeek(planWeek = -1);
-      revealBudgetBars($('#dashboardPlanMeter'));
+      const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix);
       document.querySelectorAll('.metric-trend>svg').forEach(revealTrend);
     }
     if (name === 'budget' && !mobileLayout.matches) revealPlanMeter($('#budgetOverview'));
@@ -1096,3 +1104,39 @@ let chartMorph = false;
 function goMonth(v){ if (!v || v === currentMonth) return; currentMonth = v; monthInput.value = v; chartMorph = true; try { renderAll(); } finally { chartMorph = false; } }
 $('#prevM').onclick = () => goMonth(shiftMonth(currentMonth, -1));
 $('#nextM').onclick = () => goMonth(shiftMonth(currentMonth, 1));
+
+// Calendarios (adaptado del Month calendar de Motion Brew, sin React): un disco gris sigue al puntero y uno de tinta salta con resorte al día elegido.
+// Son una sola pieza cada uno, como layoutId: se deslizan entre celdas en vez de aparecer en cada una.
+function calendarDisc(grid, kind){
+  let disc = grid.querySelector(`:scope>.cal-disc.${kind}`);
+  if (!disc){ disc = document.createElement('span'); disc.className = `cal-disc ${kind}`; disc.setAttribute('aria-hidden','true'); grid.prepend(disc); }
+  return disc;
+}
+function placeCalendarDisc(grid, kind, target, animate = true){
+  const disc = calendarDisc(grid, kind);
+  if (!target || !target.offsetParent){ disc.classList.remove('show'); return; }
+  // En rejillas de meses el disco toma la forma de la celda.
+  if (grid.classList.contains('months')){ disc.style.width = target.offsetWidth + 'px'; disc.style.height = target.offsetHeight + 'px'; disc.style.borderRadius = getComputedStyle(target).borderRadius; }
+  // Medidas de maquetación, no de pantalla: el selector puede estar escalándose al abrirse.
+  let x = target.offsetWidth / 2 - disc.offsetWidth / 2, y = target.offsetHeight / 2 - disc.offsetHeight / 2;
+  for (let node = target; node && node !== grid; node = node.offsetParent){ x += node.offsetLeft; y += node.offsetTop; if (node.offsetParent !== grid && node.offsetParent) { x += node.offsetParent.clientLeft; y += node.offsetParent.clientTop; } }
+  // Al aparecer, nace en su sitio; después viaja.
+  if (!animate || !disc.classList.contains('show') || reduceMotion()){ disc.style.transition = 'none'; disc.style.transform = `translate(${x}px,${y}px)`; disc.offsetWidth; disc.style.transition = ''; }
+  else disc.style.transform = `translate(${x}px,${y}px)`;
+  disc.classList.add('show');
+}
+function trackCalendarHover(grid, cellSelector, anchor = cell => cell){
+  grid.addEventListener('pointerover', event => {
+    if (event.pointerType === 'touch') return;
+    const cell = event.target.closest(cellSelector);
+    if (cell && !cell.disabled) placeCalendarDisc(grid, 'hover', anchor(cell));
+  });
+  grid.addEventListener('pointerleave', () => calendarDisc(grid, 'hover').classList.remove('show'));
+}
+// El mes entra desde el lado hacia el que se viaja, con un leve desenfoque; con movimiento reducido solo se funde.
+function slideCalendar(nodes, direction){
+  if (!direction) return;
+  for (const node of nodes) if (node?.isConnected) node.animate(reduceMotion() ? [{opacity:.4},{opacity:1}] :
+    [{transform:`translateX(${direction * 18}px)`, filter:'blur(3px)', opacity:.3},{transform:'none', filter:'blur(0)', opacity:1}],
+    {duration:MOTION.panel, easing:MOTION.ease});
+}

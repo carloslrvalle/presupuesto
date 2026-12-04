@@ -262,7 +262,8 @@ function dpOpen(anchor, o){
   dpClose();
   clearTimeout(dpEl._hideTimer);
   const v = o.value || '';
-  dpS = {anchor, ...o, view: o.mode === 'month' ? 'months' : 'days',
+  // Los días con movimientos llevan un punto bajo el número.
+  dpS = {anchor, ...o, view: o.mode === 'month' ? 'months' : 'days', events: new Set(state.transactions.map(t => o.mode === 'month' ? t.date.slice(0,7) : t.date)),
     y: Number((v || todayISO()).slice(0, 4)), m: Number((v || todayISO()).slice(5, 7))};
   anchor.classList.add('open');
   if (anchor.hasAttribute('aria-expanded')) anchor.setAttribute('aria-expanded', 'true');
@@ -314,7 +315,7 @@ function dpRender(){
       const selected = k === cur.slice(0,7), current = k === currentPeriod;
       const label = S.cycle ? `Ciclo con cierre en ${monthLong(k)}, ${cycleLabel(k)}` : monthLong(k);
       const period = S.cycle ? cyclePeriod(k) : null;
-      return `<button class="dp-c${selected ? ' sel' : ''}${current ? ' now' : ''}" data-dp="m" data-v="${i + 1}" aria-label="${esc(label)}" aria-pressed="${selected}"${current?' aria-current="date"':''}>
+      return `<button class="dp-c${selected ? ' sel' : ''}${current ? ' now' : ''}${!S.cycle && S.events.has(k) ? ' ev' : ''}" data-dp="m" data-v="${i + 1}" aria-label="${esc(label)}" aria-pressed="${selected}"${current?' aria-current="date"':''}>
         ${n}${period ? `<small><span>${fmtDate(period.start).slice(0,5)}</span> <span>– ${fmtDate(period.end).slice(0,5)}</span></small>` : ''}
       </button>`; }).join('')}</div>`;
   } else {
@@ -322,8 +323,7 @@ function dpRender(){
     const cells = [];
     for (let i = 0; i < 42; i++){
       const d = new Date(S.y, S.m - 1, 1 - off + i), iso = ym(d) + '-' + pad2(d.getDate());
-      if (i >= 35 && d.getMonth() !== S.m - 1 && i % 7 === 0) break;
-      cells.push(`<button class="dp-c${d.getMonth() !== S.m - 1 ? ' out' : ''}${iso === cur ? ' sel' : ''}${iso === now ? ' now' : ''}" data-dp="d" data-v="${iso}"${S.max && iso > S.max ? ' disabled' : ''}>${d.getDate()}</button>`);
+      cells.push(`<button class="dp-c${d.getMonth() !== S.m - 1 ? ' out' : ''}${iso === cur ? ' sel' : ''}${iso === now ? ' now' : ''}${S.events.has(iso) ? ' ev' : ''}" data-dp="d" data-v="${iso}" aria-label="${esc(fmtDateLong(iso))}${S.events.has(iso) ? ', con movimientos' : ''}"${iso === cur ? ' aria-pressed="true"' : ''}${iso === now ? ' aria-current="date"' : ''}${S.max && iso > S.max ? ' disabled' : ''}>${d.getDate()}</button>`);
     }
     head = `<button class="dp-nav" data-dp="pm" aria-label="Mes anterior">${ic('chevron-left')}</button><button class="dp-t" data-dp="tomonths" title="Elegir mes">${monthLong(S.y + '-' + pad2(S.m))}</button><button class="dp-nav" data-dp="nm" aria-label="Mes siguiente">${ic('chevron-right')}</button>`;
     body = `<div class="dp-g days">${DP_W.map(w => `<div class="dp-wd">${w}</div>`).join('')}${cells.join('')}</div>`;
@@ -331,28 +331,63 @@ function dpRender(){
   const foot = S.mode === 'month' ? `<button data-dp="today">${S.cycle ? 'Este ciclo' : 'Este mes'}</button>${S.editPeriod ? `<button class="dp-period-edit" data-dp="period" aria-haspopup="dialog" aria-controls="periodDialog">Mes o ciclo ${ic('chevron-right')}</button>` : ''}`
     : `${S.clearable ? '<button class="muted-b" data-dp="clear">Quitar fecha</button>' : '<span></span>'}<button data-dp="today">Hoy</button>`;
   dpEl.innerHTML = `<div class="dp-h">${head}</div><div class="dp-body">${body}</div><div class="dp-f">${foot}</div>`;
+  const grid = dpEl.querySelector('.dp-g');
+  if (grid) requestAnimationFrame(() => placeCalendarDisc(grid, 'ink', grid.querySelector('.dp-c.sel'), false));
 }
-function dpPick(v){ const S = dpS; if(S.max && v > S.max)return; dpClose(true); S.onPick(v); }
+// Al elegir un día, el disco de tinta salta hasta él y el selector se cierra al terminar.
+function dpPick(v, cell){
+  const S = dpS; if(S.max && v > S.max)return;
+  const days = cell?.closest('.dp-g');
+  if (!days || reduceMotion()){ dpClose(true); S.onPick(v); return; }
+  days.querySelectorAll('.dp-c.sel').forEach(c => c.classList.remove('sel')); cell.classList.add('sel');
+  placeCalendarDisc(days, 'ink', cell);
+  dpEl.inert = true;
+  setTimeout(() => { if (dpS !== S) return; dpClose(true); S.onPick(v); }, MOTION.panel);
+}
 dpEl.addEventListener('click', e => {
   const b = e.target.closest('[data-dp]'); if (!b || !dpS) return;
-  const a = b.dataset.dp, S = dpS;
+  const a = b.dataset.dp, S = dpS, direction = {py:-1, pm:-1, ny:1, nm:1}[a] || 0;
   if (a === 'py') S.y--; else if (a === 'ny') S.y++;
   else if (a === 'pm'){ if (--S.m < 1){ S.m = 12; S.y--; } }
   else if (a === 'nm'){ if (++S.m > 12){ S.m = 1; S.y++; } }
   else if (a === 'tomonths') S.view = 'months';
-  else if (a === 'm'){ if (S.mode === 'month') return dpPick(S.y + '-' + pad2(b.dataset.v)); S.m = Number(b.dataset.v); S.view = 'days'; }
-  else if (a === 'd') return dpPick(b.dataset.v);
+  else if (a === 'm'){ if (S.mode === 'month') return dpPick(S.y + '-' + pad2(b.dataset.v), b); S.m = Number(b.dataset.v); S.view = 'days'; }
+  else if (a === 'd') return dpPick(b.dataset.v, b);
   else if (a === 'today') return dpPick(S.cycle ? cycleMonthForDate() : S.mode === 'month' ? thisMonth() : todayISO());
   else if (a === 'period'){ dpClose(true); return openPeriodEditor(true); }
   else if (a === 'clear') return dpPick('');
   else return;
   dpRender(); dpPlace();
+  slideCalendar([dpEl.querySelector('.dp-g'), dpEl.querySelector('.dp-t')], direction);
   (dpEl.querySelector('[data-dp="'+a+'"]')||dpEl.querySelector('.dp-c.sel:not(:disabled),.dp-c:not(:disabled)'))?.focus({preventScroll:true});
 });
 dpEl.addEventListener('keydown', e => {
   const cell=e.target.closest('.dp-c');
   if(!cell||!dpS)return;
+  if(dpS.view==='days'){
+    // Flechas, Re Pág/Av Pág (mes) e Inicio/Fin (semana); al salir del mes, el calendario lo cambia.
+    const iso=cell.dataset.v,weekday=(new Date(iso+'T00:00:00Z').getUTCDay()+6)%7,S=dpS;
+    const month=n=>{const m=shiftMonth(iso.slice(0,7),n);return dateFor(m,Math.min(Number(iso.slice(8)),daysIn(m)));};
+    const next={ArrowLeft:()=>dateOffset(iso,-1),ArrowRight:()=>dateOffset(iso,1),ArrowUp:()=>dateOffset(iso,-7),ArrowDown:()=>dateOffset(iso,7),
+      Home:()=>dateOffset(iso,-weekday),End:()=>dateOffset(iso,6-weekday),PageUp:()=>month(-1),PageDown:()=>month(1)}[e.key]?.();
+    if(!next)return;
+    e.preventDefault();
+    if(S.max&&next>S.max)return;
+    const target=S.y+'-'+pad2(S.m),landing=next.slice(0,7);
+    if(landing!==target){S.y=Number(landing.slice(0,4));S.m=Number(landing.slice(5,7));dpRender();dpPlace();slideCalendar([dpEl.querySelector('.dp-g'),dpEl.querySelector('.dp-t')],landing>target?1:-1);}
+    dpEl.querySelector('[data-v="'+next+'"]')?.focus();
+    return;
+  }
   const columns=dpS.view==='months'?(dpS.cycle?2:3):7;
+  if(dpS.view==='months'&&['PageUp','PageDown','Home','End'].includes(e.key)){
+    // Re Pág y Av Pág cambian de año sin perder el mes; Inicio y Fin van a los extremos de la fila.
+    e.preventDefault();
+    const cells=[...dpEl.querySelectorAll('.dp-c')],at=cells.indexOf(cell);
+    if(e.key==='Home'||e.key==='End'){cells[e.key==='Home'?at-at%columns:Math.min(cells.length-1,at-at%columns+columns-1)]?.focus();return;}
+    const direction=e.key==='PageUp'?-1:1;dpS.y+=direction;dpRender();dpPlace();
+    slideCalendar([dpEl.querySelector('.dp-g'),dpEl.querySelector('.dp-t')],direction);
+    dpEl.querySelectorAll('.dp-c')[at]?.focus();return;
+  }
   const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-columns,ArrowDown:columns}[e.key];
   if(!step)return;
   e.preventDefault();
@@ -360,6 +395,11 @@ dpEl.addEventListener('keydown', e => {
   const next=cells[cells.indexOf(cell)+step];
   if(next&&!next.disabled)next.focus();
 });
+dpEl.addEventListener('pointerover', e => {
+  const cell = e.target.closest('.dp-g .dp-c');
+  if (cell && e.pointerType !== 'touch' && !cell.disabled) placeCalendarDisc(cell.parentElement, 'hover', cell);
+});
+dpEl.addEventListener('pointerleave', () => { const days = dpEl.querySelector('.dp-g'); if (days) calendarDisc(days, 'hover').classList.remove('show'); });
 document.addEventListener('pointerdown', e => { if (dpS && !dpEl.contains(e.target) && !dpS.anchor.contains(e.target)) dpClose(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dpS){ e.preventDefault(); e.stopPropagation(); dpClose(true); } }, true);
 addEventListener('resize', () => dpClose());

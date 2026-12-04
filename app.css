@@ -3730,8 +3730,6 @@ html[data-large-text] .month-nav{height:auto}
  .nav-section:not(:first-of-type){margin-top:8px}
  .nav-section::after{content:"";position:absolute;left:12px;width:16px;border-top:1px solid var(--border);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
  html[data-sidebar-rail] .nav-section::after{opacity:1}
- @keyframes navDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
- @media(hover:hover){html[data-desktop-nav=side] #tabs>button:hover .tb-i :is(path,rect,circle,line,polyline,polygon,ellipse){stroke-dasharray:1;animation:navDraw 520ms var(--motion-ease)}}
  /* Fila de cuenta: avatar, estado de guardado, nombre, correo y engranaje que gira al apuntar. */
  .desktop-sidebar-footer{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:12px;border-top:1px solid var(--border)}
  .desktop-sidebar-footer>.desktop-profile-host{flex:1;min-width:0}
@@ -4301,3 +4299,53 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 #calGrid .cal-d.out .cd-n{color:color-mix(in srgb,var(--muted) 60%,transparent);font-weight:500}
 @media(prefers-reduced-motion:reduce){.cal-disc,.dp-nav .vi,.month-nav>button .vi{transition:none}}
 @media(forced-colors:active){.cal-disc.ink{forced-color-adjust:none;background:Highlight}.dp-g.days .dp-c.sel,#calGrid .cal-d.sel .cd-n{color:HighlightText}}
+
+/* ==================== 1.10.210: secciones en cápsulas, barra lateral angosta y hover parejo ==================== */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Barra de 224 px y el alta arriba del menú: sin margen propio para el «+», el grupo queda centrado con 12 px de lienzo a cada lado. */
+ html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--card-lift:0 1px 2px rgb(17 24 39 / .04)}
+ html[data-desktop-nav=side] body{--frame-end:var(--sidebar-inset)}
+ #desktopSidebar #fab{position:relative;inset:auto;display:flex;align-items:center;width:100%;min-width:0;height:40px;padding:0;overflow:hidden;white-space:nowrap;border-radius:var(--radius)!important;box-shadow:none;font:inherit;font-size:var(--type-item);font-weight:500;transition:background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
+ #desktopSidebar #fab[hidden]{display:flex!important;visibility:hidden}
+ /* «Volver arriba» ocupa la esquina que dejó el «+», dentro del contenido. */
+ html[data-desktop-nav=side] .to-top{right:calc(var(--frame-right) + 16px);bottom:calc(var(--sidebar-inset) + 16px)}
+ #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px;transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1)}
+ #desktopSidebar #fab::after{content:attr(aria-label);transition:opacity var(--motion-panel) var(--motion-ease) 80ms,filter var(--motion-panel) var(--motion-ease) 80ms}
+ html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0;filter:blur(4px);transition-duration:120ms;transition-delay:0ms}
+ #desktopSidebar #fab:active{transform:scale(.97)}
+ @media(hover:hover){#desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary-fill,var(--primary)) 86%,var(--bg))}#desktopSidebar #fab:hover>.vi{transform:rotate(90deg)}}
+ /* Sin capa fija que tape el contenido: la página se desplaza entera y nada queda cortado al pie. */
+ html[data-desktop-nav=side] body::before,html[data-desktop-nav=side]::after{content:none}
+ html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){position:relative;top:auto;background:var(--bg);border:1px solid var(--border);border-bottom:0;box-shadow:none}
+ /* Cabecera y contenido forman una cápsula como la barra lateral. */
+ html[data-desktop-nav=side] main.wrap{margin-bottom:var(--sidebar-inset);padding-bottom:32px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
+ /* Inicio: la cabecera sigue en las cifras y cada bloque es su propia cápsula, separada por el mismo lienzo. */
+ html[data-desktop-nav=side] main.wrap:has(>#tab-dashboard.active){padding:0;background:none;border:0;box-shadow:none}
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement){margin:0;padding:4px var(--page-gutter) 24px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity,.dashboard-secondary),
+ html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-secondary{padding-block:0}
+ html[data-desktop-nav=side] #tab-dashboard>#firstMovement[hidden]{display:none}
+ html[data-mode=dark][data-desktop-nav=side]{--card-lift:none}
+ /* Nombre y correo completos: bajan de línea (el correo, después de «@») en vez de recortarse. */
+ html:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host :is(.prof-nm,.prof-mail){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+ #desktopSidebar #syncBadge{width:28px;min-width:28px;padding:0}
+ #desktopSidebar #syncBadge::after{content:none}
+ /* Iconos de la barra: un leve impulso con resorte en lugar de redibujarse desde cero. */
+ html[data-desktop-nav=side] #tabs .tb-i>.vi{transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1)}
+ @media(hover:hover){html[data-desktop-nav=side] #tabs>button:hover .tb-i>.vi{transform:translateY(-1px) scale(1.08)}}
+ /* Filas: fondo redondeado que entra y sale suave; la línea vecina se oculta para que el realce no quede cortado. */
+ #topExp>.dashboard-activity-row{position:relative;width:calc(100% + 20px);margin-inline:-10px;padding-inline:10px;border-top:0;border-radius:var(--radius);transition:background-color var(--motion-fast) var(--motion-ease)}
+ #topExp>.dashboard-activity-row::before{content:"";position:absolute;top:0;left:10px;right:10px;border-top:1px solid var(--border);transition:opacity var(--motion-fast) var(--motion-ease)}
+ #topExp .dashboard-activity-row .ico{transition:background-color var(--motion-fast) var(--motion-ease)}
+ @media(hover:hover) and (pointer:fine){
+  #topExp>.dashboard-activity-row:hover::before,#topExp>.dashboard-activity-row:hover+.dashboard-activity-row::before{opacity:0}
+  #topExp>.dashboard-activity-row:hover .ico{background:var(--bg)}
+ }
+ :is(.insight-category,#movBody .ledger-row,#tab-budget .bud-table tbody tr,#tab-budget .bud-table tbody td){transition:background-color var(--motion-fast) var(--motion-ease)}
+}
+/* Sin tramas ni guías punteadas en el gráfico mixto: tinte suave y líneas continuas. */
+.mix-grid>div{border-top-style:solid;border-top-color:color-mix(in srgb,var(--muted) 18%,var(--bg))}
+.mix-seg{background:color-mix(in srgb,var(--c) 30%,var(--bg))}
+:is(.prow,.cd-tx,button.prow.link){border-bottom-style:solid}
+:is(.q-chip,.pp-add,.bva-more){border-style:solid}

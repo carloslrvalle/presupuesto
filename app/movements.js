@@ -1164,10 +1164,12 @@ function keepFocus(render){
 function updateCreationControls(){
  const button=$('#fab'),tab=activeTab();
  const inline=fabDock.matches&&tab==='movs'&&movView==='cal';
- const parent=inline?$('#tab-movs>.toolbar'):document.body;
+ // Con barra lateral, el alta vive arriba del menú y no ocupa un margen propio.
+ const side=document.documentElement.dataset.desktopNav==='side'&&$('#desktopSidebar .desktop-create-host');
+ const parent=inline?$('#tab-movs>.toolbar'):side||document.body;
  if(button.parentElement!==parent){
   const focused=document.activeElement===button;
-  if(inline)parent.append(button);
+  if(inline||side)parent.append(button);
   else parent.insertBefore(button,$('#toTop').nextSibling);
   button.classList.toggle('calendar-create',inline);
   showFloatingNew();

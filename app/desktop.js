@@ -4,7 +4,7 @@ const desktopSidebarSpace=matchMedia('(min-width:1050px)');
 // Barra lateral adaptada del Sidebar nav de Motion Brew (sin React): 256 px con nombres o 64 px solo con iconos.
 const desktopSidebar=document.createElement('aside');
 desktopSidebar.id='desktopSidebar';desktopSidebar.setAttribute('aria-label','Menú lateral');
-desktopSidebar.innerHTML='<div class="desktop-sidebar-head"><span class="desktop-logo" aria-hidden="true"><img src="logo.png" alt="" width="28" height="28"></span><div class="desktop-brand-host"></div></div><div class="desktop-navigation-host"></div><div class="desktop-sidebar-footer"><div class="desktop-profile-host"></div></div>';
+desktopSidebar.innerHTML='<div class="desktop-sidebar-head"><span class="desktop-logo" aria-hidden="true"><img src="logo.png" alt="" width="28" height="28"></span><div class="desktop-brand-host"></div></div><div class="desktop-create-host"></div><div class="desktop-navigation-host"></div><div class="desktop-sidebar-footer"><div class="desktop-profile-host"></div></div>';
 document.body.append(desktopSidebar);
 const desktopSettings=document.createElement('button');
 desktopSettings.type='button';desktopSettings.className='desktop-settings';desktopSettings.setAttribute('aria-label','Ajustes');
@@ -58,7 +58,7 @@ desktopSidebarSpace.addEventListener('change',()=>applySidebarMode());
  const tabs=$('#tabs'),section=(name,before)=>{const title=document.createElement('div');title.className='nav-section';title.setAttribute('aria-hidden','true');title.innerHTML=`<span>${name}</span>`;tabs.insertBefore(title,before);};
  section('General',tabs.querySelector('[data-tab="dashboard"]'));
  section('Herramientas',tabs.querySelector('[data-tab="analysis"]'));
- tabs.querySelectorAll(':scope>button').forEach((button,i)=>{button.style.setProperty('--i',i);button.querySelectorAll('.tb-i :is(path,rect,circle,line,polyline,polygon,ellipse)').forEach(shape=>shape.setAttribute('pathLength','1'));});
+ tabs.querySelectorAll(':scope>button').forEach((button,i)=>{button.style.setProperty('--i',i);});
  const hover=document.createElement('span');hover.className='nav-hover';hover.setAttribute('aria-hidden','true');tabs.prepend(hover);
  tabs.addEventListener('pointerover',event=>{
   const button=event.target.closest('#tabs>button');
@@ -130,7 +130,9 @@ function updateDesktopNavigation(){
  // Fila de cuenta: el correo con sesión; sin ella, este dispositivo.
  const chip=$('#profChip');let mail=chip.querySelector('.prof-mail');
  if(!mail){mail=document.createElement('span');mail.className='prof-mail';$('#profNm').after(mail);}
- mail.textContent=(typeof sessionActive==='function'&&sessionActive()&&readSession()?.email)||'Este dispositivo';
+ const address=(typeof sessionActive==='function'&&sessionActive()&&readSession()?.email)||'Este dispositivo',at=address.indexOf('@')+1;
+ // Punto de corte después de «@»: en la barra angosta el correo baja de línea en vez de recortarse.
+ if(mail.title!==address){mail.title=address;mail.replaceChildren(...(at?[address.slice(0,at),document.createElement('wbr'),address.slice(at)]:[address]));}
 }
 function positionDesktopNavigation(){
  const side=desktopSurface.matches;
@@ -145,6 +147,7 @@ function positionDesktopNavigation(){
   }
   else if(node.previousSibling!==anchor)anchor.after(node);
  }
+ if(typeof activeTab==='function')updateCreationControls();
  if(focused!==document.activeElement&&focused instanceof HTMLElement)focused.focus({preventScroll:true});
  moveTabInd(false);
  requestAnimationFrame(()=>{moveTabInd(false);fitMetricValues();});
@@ -155,4 +158,4 @@ mobileLayout.addEventListener('change',()=>{positionDesktopNavigation();updateDe
 positionDesktopNavigation();
 applySidebarMode();
 // Las filas suben en cascada la primera vez que se muestra la barra.
-if(desktopSurface.matches&&!reduceMotion())desktopSidebar.querySelectorAll('.desktop-sidebar-head,.nav-section,#tabs>button,.desktop-sidebar-footer').forEach((row,i)=>row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:MOTION.panel,delay:300+i*30,easing:MOTION.ease,fill:'backwards'}));
+if(desktopSurface.matches&&!reduceMotion())desktopSidebar.querySelectorAll('.desktop-sidebar-head,.desktop-create-host,.nav-section,#tabs>button,.desktop-sidebar-footer').forEach((row,i)=>row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:MOTION.panel,delay:300+i*30,easing:MOTION.ease,fill:'backwards'}));

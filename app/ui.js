@@ -838,10 +838,10 @@ function showTab(name, scrollTop = 0){
     }
     if (name === 'dashboard' && !mobileLayout.matches) {
       $('#tab-dashboard .dashboard-kpis').querySelectorAll('.value').forEach(spinValue);
-      const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix);
       document.querySelectorAll('.metric-trend>svg').forEach(revealTrend);
+      revealActivity($('#activityCard'));
     }
-    if (name === 'budget' && !mobileLayout.matches) revealPlanMeter($('#budgetOverview'));
+    if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix); }
     if (name === 'goals') revealGoalProgress();
     if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
     if (name === 'analysis') {

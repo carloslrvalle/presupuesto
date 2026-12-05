@@ -1,5 +1,5 @@
 /* Estilos de Presupuesto, ordenados por componente.
-   Botones y campos usan --radius (8px); pestañas laterales --radius-sm (6px); iconos y «+» --radius-lg (12px); las tarjetas comparten --radius-card (20px).
+   Botones y campos usan --radius (8px); pestañas laterales --radius-sm (6px); iconos y «+» --radius-lg (12px); las tarjetas comparten --radius-card (28px, el de las cápsulas de la cabecera).
    El orden respeta la cascada: una regla solo se adelanta a otra con la que no compite. */
 
 /* ==================== Tokens y temas ==================== */
@@ -15,7 +15,7 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 /* Sistema de movimiento: respuesta, navegación, paneles y datos. */
 /* Escala compartida por función: igual contenido, igual tipografía en todas las vistas. */
-:root{--bg:#ffffff;--surface:#ffffff;--surface-2:#f3f3f5;--text:#18181b;--muted:#52525b;--border:#e4e4e7;--primary:#18181b;--primary-soft:#ececee;--on-primary:#ffffff;--income:#217053;--income-soft:#e6f3ed;--income-chart:#319e77;--expense:#a43c42;--expense-soft:#fbecec;--expense-chart:#db666a;--savings:#6945a7;--savings-soft:#f2edfa;--savings-chart:#9670d1;--balance:#34659b;--balance-soft:#eaf1f9;--balance-chart:#528dce;--on-expense:#fff;--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Inter",system-ui,sans-serif;--font-head:"Geist",var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--ease-in:var(--motion-ease);--type-title:1.5rem;--type-section:1rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 rgba(0,0,0,.05);--shadow-sm:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--ring:color-mix(in srgb,var(--text) 40%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:20px;--radius-pill:999px;--bar-fade:linear-gradient(#000,rgb(0 0 0 / .84) 30%,rgb(0 0 0 / .54) 65%,rgb(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px rgba(30,40,120,.15));--shadow-fab:0 3px 10px rgb(17 24 39 / .14);--shadow-float:0 12px 32px -8px rgba(20,25,40,.22),0 2px 6px rgba(20,25,40,.06)}
+:root{--bg:#ffffff;--surface:#ffffff;--surface-2:#f3f3f5;--text:#18181b;--muted:#52525b;--border:#e4e4e7;--primary:#18181b;--primary-soft:#ececee;--on-primary:#ffffff;--income:#217053;--income-soft:#e6f3ed;--income-chart:#319e77;--expense:#a43c42;--expense-soft:#fbecec;--expense-chart:#db666a;--savings:#6945a7;--savings-soft:#f2edfa;--savings-chart:#9670d1;--balance:#34659b;--balance-soft:#eaf1f9;--balance-chart:#528dce;--on-expense:#fff;--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Inter",system-ui,sans-serif;--font-head:"Geist",var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--ease-in:var(--motion-ease);--type-title:1.5rem;--type-section:1rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 rgba(0,0,0,.05);--shadow-sm:0 1px 3px 0 rgba(0,0,0,.1),0 1px 2px -1px rgba(0,0,0,.1);--ring:color-mix(in srgb,var(--text) 40%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-pill:999px;--bar-fade:linear-gradient(#000,rgb(0 0 0 / .84) 30%,rgb(0 0 0 / .54) 65%,rgb(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px rgba(30,40,120,.15));--shadow-fab:0 3px 10px rgb(17 24 39 / .14);--shadow-float:0 12px 32px -8px rgba(20,25,40,.22),0 2px 6px rgba(20,25,40,.06)}
 @media(max-width:600px){
  :root{--metric-title-size:.75rem;--metric-value-size:1.5rem;--metric-meta-size:.75rem;--metric-padding:.875rem}
 }
@@ -172,7 +172,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dp-c{border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:600;height:40px;border-radius:var(--radius);cursor:pointer;position:relative;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--spring)}
 .dp-g.days .dp-c{height:36px;font-size:13px}
 @media(hover:hover){.dp-c:hover{background:var(--surface-2)}}
-.dp-c:active{transform:scale(.92)}
+.dp-c:active{transform:scale(.97)}
 .dp-c.out{color:color-mix(in srgb,var(--muted) 55%,transparent);font-weight:500}
 .dp-c.now{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--primary) 55%,transparent);color:var(--accent-ink,var(--primary))}
 .dp-c.sel{background:var(--primary-fill,var(--primary));color:var(--on-primary,#fff);box-shadow:none}
@@ -360,7 +360,7 @@ button:disabled{transform:none!important}
  .month-nav .month-label{white-space:nowrap;flex:1;min-width:0}
 }
 .gear-btn.active .vi{transform:rotate(90deg)}
-.gear-btn:active{transform:scale(.92)}
+.gear-btn:active{transform:scale(.97)}
 .ptr.spin .vi{animation:btSpin .8s linear infinite}
 @keyframes btSpin{to{transform:rotate(1turn)}}
 .ptr.back{transition:transform var(--motion-panel) var(--ease-out),opacity var(--motion-fast) var(--motion-ease)}
@@ -672,7 +672,7 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
 #bothBody>.period-overview{margin:0}
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  #tab-dashboard.active>*{margin-block:0}
- #tab-dashboard>:is(.dashboard-charts,.dashboard-activity,.dashboard-secondary){display:none!important}
+ #tab-dashboard>:is(.dashboard-charts,.dashboard-activity){display:none!important}
  #tab-dashboard .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;grid-auto-rows:auto!important;align-items:start}
  #tab-dashboard .dashboard-kpis>.kpi>summary{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(42px,auto) minmax(40px,auto) minmax(18px,auto);align-content:start;align-items:center;gap:10px;padding:20px 16px;text-align:left;min-height:160px}
  #tab-dashboard .dashboard-kpis>.kpi:nth-child(3){order:-1;grid-column:1/-1;background:var(--surface-2);border-color:transparent}
@@ -1946,10 +1946,6 @@ button.catcell{width:100%;margin:0;padding:0;border:0;border-radius:var(--radius
 .quick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 0;align-items:center}
 .quick::-webkit-scrollbar{display:none}
 .q-l{font-size:12px;font-weight:600;color:var(--muted);flex:none;margin-right:2px}
-.bva-ok .vi{width:16px;height:16px}
-.bva-more{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;margin-top:10px;padding:9px;border:1px dashed var(--border);border-radius:var(--radius);background:transparent;color:var(--accent-ink,var(--primary));font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)}
-@media(hover:hover){.bva-more:hover{background:var(--accent-bg,var(--primary-soft));border-color:transparent}}
-.bva-more .vi{width:15px;height:15px}
 .pr-top{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}
 .pr-top .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .pr-amt{margin-left:auto;white-space:nowrap;font-size:14px}
@@ -2071,7 +2067,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .pp-sub span{font-weight:500;text-transform:none;letter-spacing:0}
 @media(hover:hover){.pp-mo:hover{background:var(--surface-2)}}
 .pp-mo.on{background:var(--income);border-color:var(--income)}
-.pp-mo:active{transform:scale(.92)}
+.pp-mo:active{transform:scale(.97)}
 .pp-d::before{content:"";position:absolute;inset:2px 0;z-index:-1;border-radius:0;background:transparent;transition:background-color var(--motion-fast) var(--motion-ease)}
 .pp-d::after{content:"";position:absolute;inset:2px;z-index:-1;border-radius:var(--radius-sm);transition:background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--spring)}
 @media(hover:hover){.pp-d:hover::after{background:var(--surface-2)}}
@@ -2316,7 +2312,6 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .q-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border:1px dashed var(--border);border-radius:var(--radius-pill);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--spring);max-width:100%;white-space:normal}
 @media(hover:hover){.q-chip:hover{border-style:solid;border-color:var(--primary);background:var(--accent-bg,var(--primary-soft))}}
 .q-chip b{font-weight:600;color:var(--muted)}
-.bva-ok{display:flex;align-items:center;gap:8px;padding:10px 12px;margin-bottom:6px;border-radius:var(--radius);background:var(--income-soft);color:var(--income);font-size:13px;font-weight:600}
 .ico{width:34px;height:34px;border-radius:var(--radius);display:grid;place-items:center;font-size:17px}
 .bar{height:8px;background:var(--data-track);border-radius:var(--radius-pill);overflow:hidden;margin-top:6px}
 .prow .bar{height:var(--bar-row)}
@@ -3698,10 +3693,6 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) calc(var(--frame-left) + var(--sidebar-inset));gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04);transition:width var(--motion-panel) var(--motion-ease)}
  #desktopSidebar.no-motion,#desktopSidebar.no-motion *{transition:none!important}
  .desktop-sidebar-head{position:relative;display:flex;align-items:center;gap:4px;min-height:40px;transition:min-height var(--motion-panel) var(--motion-ease)}
- .desktop-logo{display:grid;place-items:center;flex:none;width:40px;height:40px}
- .desktop-logo img{width:28px;height:28px;transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1)}
- @media(hover:hover){.desktop-sidebar-head:hover .desktop-logo img{transform:rotate(-12deg) scale(1.06)}}
- html[data-mode=dark] .desktop-logo img{filter:invert(1)}
  .desktop-sidebar-head>.desktop-brand-host{flex:1;min-width:0}
  .desktop-brand-host .brand{padding:0;font-size:16px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
  /* El botón de plegar se desliza del final de la fila de marca a debajo del logo; sus dos iconos se cruzan. */
@@ -3721,8 +3712,8 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side] #tabs .tb-i{width:40px;height:40px}
  html[data-desktop-nav=side] #tabs .tb-i>.vi{width:18px;height:18px}
  html[data-desktop-nav=side] #tabs>#tabInd{background:var(--surface-2);box-shadow:none}
- html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-panel) var(--motion-ease) calc(80ms + var(--i,0) * 30ms),transform var(--motion-panel) var(--motion-ease) calc(80ms + var(--i,0) * 30ms),filter var(--motion-panel) var(--motion-ease) calc(80ms + var(--i,0) * 30ms)}
- html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transform:translateX(-6px);filter:blur(4px);transition-duration:120ms;transition-delay:0ms}
+ html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3)),transform var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3)),filter var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3))}
+ html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transform:translateX(-6px);filter:blur(4px);transition-duration:var(--motion-fast);transition-delay:0ms}
  .nav-hover{position:absolute;z-index:0;top:0;left:0;right:0;height:40px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface-2) 55%,transparent);opacity:0;pointer-events:none;transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
  .nav-hover.show{opacity:1}
  .nav-hover:not(.show){transition:opacity var(--motion-fast) var(--motion-ease)}
@@ -3738,14 +3729,14 @@ html[data-large-text] .month-nav{height:auto}
  .desktop-profile-host .prof-nm{display:block;-webkit-line-clamp:unset;overflow:hidden;text-overflow:ellipsis;font-size:13px}
  .desktop-profile-host .prof-mail{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px;line-height:1.3;text-align:left}
  .desktop-settings{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer}
- .desktop-settings>.vi{width:18px;height:18px;transition:transform 520ms var(--motion-ease)}
+ .desktop-settings>.vi{width:18px;height:18px;transition:transform var(--motion-number) var(--motion-ease)}
  .desktop-settings.active{color:var(--text);background:var(--surface-2)}
  .desktop-settings:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:-2px}
  @media(hover:hover){.desktop-settings:hover{color:var(--text);background:var(--surface-2)}.desktop-settings:hover>.vi{transform:rotate(90deg)}}
  html[data-sidebar-rail] .desktop-sidebar-footer{flex-direction:column;align-items:flex-start}
  html[data-sidebar-rail] .desktop-profile-host>.top-pair{flex-direction:column;align-items:flex-start;gap:4px}
  /* Globo único de la barra estrecha: salta de fila en fila con resorte. */
- .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1),opacity var(--motion-fast) var(--motion-ease)}
+ .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:transform var(--motion-panel) var(--motion-spring),opacity var(--motion-fast) var(--motion-ease)}
  .nav-tip.show{opacity:1}
  .nav-tip small{opacity:.72;font-size:11px}
  @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] #desktopSidebar *,.nav-tip{transition:none!important;animation:none!important}}
@@ -3984,21 +3975,16 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  .metric-trend svg{display:block;width:100%;height:100%}
  .metric-trend-end{stroke:currentColor;stroke-width:7;stroke-linecap:round}
  /* Inicio: el mismo aire separa cada bloque; las líneas solo separan filas dentro de un bloque. */
- #tab-dashboard>.dashboard-kpis ~ :is(.dashboard-activity,.dashboard-secondary){margin-top:calc(var(--section-gap) * 2)}
+ #tab-dashboard>.dashboard-kpis ~ .dashboard-activity{margin-top:calc(var(--section-gap) * 2)}
  #tab-dashboard>.dashboard-charts{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:24px 40px;margin:calc(var(--section-gap) * 2) 0 0}
  .dashboard-charts>.dashboard-figure{display:flex;flex-direction:column;min-width:0;align-self:stretch;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
  #tab-dashboard .dashboard-chart-heading{min-height:var(--control-height-compact);display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin:0 0 8px}
  #tab-dashboard .dashboard-chart-heading :is(.section-title,p){margin:0}
  #tab-dashboard .dashboard-chart-heading p{font-size:var(--type-meta);color:var(--muted)}
  #tab-dashboard .dashboard-charts #barsWrap{flex:none;height:clamp(168px,21cqi,248px);min-height:0;margin:6px 0 0}
- .trend-legend{display:flex;align-items:center;gap:4px 14px;flex-wrap:wrap}
  #trendReading{flex:1 1 12rem;text-align:end;font-size:var(--type-meta);color:var(--muted)}
  #trendReading:empty{display:none}
  #barsWrap canvas:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
- .trend-legend button{border:0;padding:4px 0;background:none;color:var(--muted);font:inherit;font-size:var(--type-meta);cursor:pointer}
- .trend-legend button::before{content:"";display:inline-block;width:17px;margin-right:6px;border-top:2px solid var(--income-chart);vertical-align:middle}
- .trend-legend button+button::before{border-top:2px dashed var(--expense-chart)}
- .trend-legend button[aria-pressed=false]{text-decoration:line-through}
  .dashboard-evolution .desktop-chart-values{margin-top:auto}
  #dashboardPlanMeter{display:flex;flex-direction:column;flex:1}
  #dashboardPlanMeter .mobile-budget-chart-label{margin-top:8px;font-weight:400}
@@ -4009,8 +3995,6 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #dashboardPlanMeter .mobile-budget-plan-marker>span{display:none}
  /* La línea del plan ya marca el tope: sin columnas de fondo, cada semana es solo su barra. */
  #dashboardPlanMeter .mobile-budget-bar-plot::before{content:none}
- #tab-dashboard>.dashboard-secondary{border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none}
- #tab-dashboard>.dashboard-secondary>summary{padding-inline:0}
  @media(hover:hover) and (pointer:fine){
   #tab-dashboard .dashboard-kpis .metric-chevron{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-panel) var(--motion-ease)}
   #tab-dashboard .dashboard-kpis :is(summary:hover,summary:focus-visible,details[open]>summary) .metric-chevron{opacity:1}
@@ -4200,7 +4184,6 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #tab-budget .bud-table .bud-group-head th{text-transform:none;letter-spacing:0}
  @media(hover:hover){
   .insight-category:enabled:hover,#movBody .ledger-row:hover,#tab-budget .bud-table tbody tr:not(.bud-group-head):hover{background:var(--surface-2)}
-  .trend-legend button:hover{color:var(--text)}
  }
  @container movements (max-width:759px){
   #tab-movs #view-list:not([hidden]){grid-template-columns:minmax(0,1fr);gap:12px}
@@ -4248,7 +4231,7 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 .mix-bars{position:absolute;inset:0 44px 0 0;display:grid;grid-template-columns:repeat(var(--mix-n),minmax(0,1fr));gap:6px}
 .mix-bar{display:grid;grid-template-rows:var(--mix-plot) 22px;justify-items:center;min-width:0;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer}
 .mix-stack{display:flex;flex-direction:column-reverse;justify-content:flex-start;align-self:end;width:min(70%,30px);height:100%}
-.mix-seg{height:calc(var(--v,0) * (var(--mix-plot) - 6px));margin-top:2px;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--bg)) 0 2px,color-mix(in srgb,var(--c) 14%,var(--bg)) 2px 5px);transition:height var(--motion-data) cubic-bezier(.34,1.32,.64,1),margin var(--motion-data) var(--motion-ease),background var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
+.mix-seg{height:calc(var(--v,0) * (var(--mix-plot) - 6px));margin-top:2px;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--bg)) 0 2px,color-mix(in srgb,var(--c) 14%,var(--bg)) 2px 5px);transition:height var(--motion-data) var(--motion-spring),margin var(--motion-data) var(--motion-ease),background var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
 .mix-seg.off{margin-top:0}
 .mix-bar.on .mix-seg{background:var(--c)}
 .mix-bar.on.picking .mix-seg:not(.hot){background:color-mix(in srgb,var(--c) 30%,var(--bg))}
@@ -4270,7 +4253,7 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 .cal-disc{position:absolute;z-index:1;top:0;left:0;width:var(--disc,34px);height:var(--disc,34px);border-radius:50%;pointer-events:none;opacity:0;transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
 .cal-disc.show{opacity:1}
 .cal-disc.hover{background:var(--surface-2)}
-.cal-disc.ink{z-index:1;background:var(--primary-fill,var(--primary));transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1),opacity var(--motion-fast) var(--motion-ease)}
+.cal-disc.ink{z-index:1;background:var(--primary-fill,var(--primary));transition:transform var(--motion-panel) var(--motion-spring),opacity var(--motion-fast) var(--motion-ease)}
 .dp-g .dp-c{z-index:2;background:transparent}
 .dp-g.days .dp-c{border-radius:50%}
 @media(hover:hover){.dp-g .dp-c:hover{background:transparent}}
@@ -4309,9 +4292,9 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  #desktopSidebar #fab[hidden]{display:flex!important;visibility:hidden}
  /* «Volver arriba» ocupa la esquina que dejó el «+», dentro del contenido. */
  html[data-desktop-nav=side] .to-top{right:calc(var(--frame-right) + 16px);bottom:calc(var(--sidebar-inset) + 16px)}
- #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px;transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1)}
- #desktopSidebar #fab::after{content:attr(aria-label);transition:opacity var(--motion-panel) var(--motion-ease) 80ms,filter var(--motion-panel) var(--motion-ease) 80ms}
- html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0;filter:blur(4px);transition-duration:120ms;transition-delay:0ms}
+ #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px;transition:transform var(--motion-panel) var(--motion-spring)}
+ #desktopSidebar #fab::after{content:attr(aria-label);transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * 3),filter var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * 3)}
+ html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0;filter:blur(4px);transition-duration:var(--motion-fast);transition-delay:0ms}
  #desktopSidebar #fab:active{transform:scale(.97)}
  @media(hover:hover){#desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary-fill,var(--primary)) 86%,var(--bg))}#desktopSidebar #fab:hover>.vi{transform:rotate(90deg)}}
  /* Sin capa fija que tape el contenido: la página se desplaza entera y nada queda cortado al pie. */
@@ -4322,9 +4305,8 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  /* Inicio: la cabecera sigue en las cifras y cada bloque es su propia cápsula, separada por el mismo lienzo. */
  html[data-desktop-nav=side] main.wrap:has(>#tab-dashboard.active){padding:0;background:none;border:0;box-shadow:none}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement){margin:0;padding:4px var(--page-gutter) 24px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
- html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity,.dashboard-secondary),
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),
  html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
- html[data-desktop-nav=side] #tab-dashboard>.dashboard-secondary{padding-block:0}
  html[data-desktop-nav=side] #tab-dashboard>#firstMovement[hidden]{display:none}
  html[data-mode=dark][data-desktop-nav=side]{--card-lift:none}
  /* Nombre y correo completos: bajan de línea (el correo, después de «@») en vez de recortarse. */
@@ -4332,7 +4314,7 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  #desktopSidebar #syncBadge{width:28px;min-width:28px;padding:0}
  #desktopSidebar #syncBadge::after{content:none}
  /* Iconos de la barra: un leve impulso con resorte en lugar de redibujarse desde cero. */
- html[data-desktop-nav=side] #tabs .tb-i>.vi{transition:transform var(--motion-panel) cubic-bezier(.34,1.32,.64,1)}
+ html[data-desktop-nav=side] #tabs .tb-i>.vi{transition:transform var(--motion-panel) var(--motion-spring)}
  @media(hover:hover){html[data-desktop-nav=side] #tabs>button:hover .tb-i>.vi{transform:translateY(-1px) scale(1.08)}}
  /* Filas: fondo redondeado que entra y sale suave; la línea vecina se oculta para que el realce no quede cortado. */
  #topExp>.dashboard-activity-row{position:relative;width:calc(100% + 20px);margin-inline:-10px;padding-inline:10px;border-top:0;border-radius:var(--radius);transition:background-color var(--motion-fast) var(--motion-ease)}
@@ -4348,4 +4330,213 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 .mix-grid>div{border-top-style:solid;border-top-color:color-mix(in srgb,var(--muted) 18%,var(--bg))}
 .mix-seg{background:color-mix(in srgb,var(--c) 30%,var(--bg))}
 :is(.prow,.cd-tx,button.prow.link){border-bottom-style:solid}
-:is(.q-chip,.pp-add,.bva-more){border-style:solid}
+:is(.q-chip,.pp-add){border-style:solid}
+
+/* ==================== 1.10.211: cápsulas alineadas, etiquetas con fondo y tendencias nítidas ==================== */
+/* Controles dentro de las cápsulas de la cabecera: concéntricos con el radio de la tarjeta (borde 1 px + relleno 2 px). */
+:is(.top-pair,.month-nav,.year-nav)>button,.topbar .plan-period :is(.period-trigger,.info-tip){border-radius:calc(var(--radius-card) - 3px)}
+html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Inicio sin el tope de 1440 px: las cápsulas llenan el mismo ancho que la cabecera y no quedan cortadas en pantallas anchas. */
+ html[data-desktop-nav=side] main.wrap>#tab-dashboard.active{max-width:none}
+ /* Barra estrecha: avatar, estado y ajustes en el mismo eje que los iconos del menú. */
+ html[data-sidebar-rail] :is(.desktop-sidebar-footer,.desktop-profile-host>.top-pair){align-items:center}
+ html[data-sidebar-rail] .desktop-profile-host .prof-chip{column-gap:0}
+ html[data-sidebar-rail] #desktopSidebar #syncBadge{width:40px;min-width:40px}
+ /* Etiquetas de las cifras con fondo suave, para ubicarlas de un vistazo. */
+ #tab-dashboard .dashboard-kpis>.kpi>summary .label{justify-self:start;width:max-content;max-width:100%;padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-weight:500}
+ /* Tendencias sin máscara lateral: la línea termina en su último dato y el relleno se desvanece dentro del SVG. */
+ .metric-trend{height:40px;-webkit-mask-image:none;mask-image:none}
+}
+/* Tendencias como tarjetas de métricas: la curva llega al borde inferior de su tarjeta, con halo y relleno que cae hasta el fondo. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ .metric-trend{height:64px;margin-top:8px}
+ #tab-dashboard .dashboard-kpis>.kpi>summary .label::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--trend-c)}
+ .kpi.k-inc{--trend-c:var(--income-chart)}.kpi.k-exp{--trend-c:var(--expense-chart)}.kpi.k-balance{--trend-c:var(--balance-chart)}.kpi.k-save{--trend-c:var(--savings-chart)}
+}
+
+/* Inicio: cada cifra en su propia tarjeta, cabecera sin título ni ayuda y la curva a la derecha; la columna izquierda queda libre para otro gráfico. */
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]:has(#tab-dashboard.active) #desktopSectionTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ html:has(#tab-dashboard.active) .topbar .plan-period .info-tip{display:none}
+ #tab-dashboard>.dashboard-kpis{gap:12px}
+ #tab-dashboard .dashboard-kpis>.kpi{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);transition:border-color var(--motion-fast) var(--motion-ease)}
+ #tab-dashboard .dashboard-kpis>.kpi>summary{padding:16px 16px 0;gap:0}
+ /* Cerrada, la cifra ocupa toda la tarjeta: las cuatro curvas tocan el borde inferior aunque las alturas varíen. */
+ #tab-dashboard .dashboard-kpis>.kpi:not([open])>summary{height:100%;box-sizing:border-box;grid-template-rows:auto auto auto 1fr}
+ #tab-dashboard .dashboard-kpis>.kpi .metric-expanded{padding:12px 16px 16px}
+ #tab-dashboard .dashboard-kpis .metric-chevron{right:16px;top:18px}
+ #tab-dashboard .dashboard-kpis>.kpi>summary .label{max-width:calc(100% - 24px)}
+ #tab-dashboard .dashboard-kpis summary:focus-visible{outline-offset:-2px;border-radius:var(--radius-card)}
+ #tab-dashboard .dashboard-kpis .metric-trend{margin-inline:-16px}
+ @media(hover:hover){#tab-dashboard .dashboard-kpis>.kpi:hover{border-color:color-mix(in srgb,var(--muted) 35%,var(--border))}}
+ #tab-dashboard #dashboardEvolutionValues{display:none}
+ #tab-budget>.budget-mix{margin:0 0 32px}
+ #tab-budget>.budget-mix .section-title{margin:0 0 12px}
+}
+
+/* Inicio: cabecera sin cápsula (solo período y mes, a la derecha), cifras fuera del fondo grande y al ancho de las cápsulas de abajo. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){transition:background-color var(--motion-panel) var(--motion-ease),border-color var(--motion-panel) var(--motion-ease)}
+ @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){transition:none}}
+ /* Solo se aclaran fondo y borde (sin quitar el borde): el contenido no se mueve 1 px al cambiar de sección. */
+ html[data-desktop-nav=side]:has(#tab-dashboard.active) :is(.topbar,.topbar.scrolled){background-color:transparent;border-color:transparent;box-shadow:none}
+ html[data-desktop-nav=side]:has(#tab-dashboard.active) .topbar>.wrap:first-child{padding:0 0 var(--sidebar-inset)}
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement).dashboard-kpis{padding:0;background:none;border:0;border-radius:0;box-shadow:none}
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement)#firstMovement{margin-bottom:var(--sidebar-inset);border-top:1px solid var(--border);border-radius:var(--radius-card)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi{box-shadow:var(--card-lift)}
+ /* Contenido compacto: etiqueta, 8 px, cifra con su variación pegada debajo y la curva. */
+ #tab-dashboard .dashboard-kpis>.kpi>summary .label{margin-bottom:8px}
+ #tab-dashboard .dashboard-kpis>.kpi>summary .value{line-height:1.15}
+ #tab-dashboard .dashboard-kpis>.kpi>summary .metric-preview{min-height:18px;margin-top:2px;line-height:18px}
+ .metric-trend{height:80px;margin-top:4px}
+ #tab-dashboard .dashboard-kpis>.kpi>summary .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ /* Cuatro tarjetas necesitan unos 220 px cada una; si no caben, dos por fila. */
+ @container (max-width:899px){#tab-dashboard>.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+
+/* ==================== Actividad: registros por día (adaptado del Activity grid de Motion Brew) ==================== */
+/* Cinco niveles de una sola tinta sobre Niebla; cuadros de 14–22 px que llenan el ancho para pesar como las curvas de arriba. */
+#activityCard{--act-label:30px;--act-gap:4px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--bg));--act-2:color-mix(in srgb,var(--text) 44%,var(--bg));--act-3:color-mix(in srgb,var(--text) 68%,var(--bg));--act-4:color-mix(in srgb,var(--text) 92%,var(--bg))}
+.act-range{padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:500;white-space:nowrap}
+.act-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 16px}
+.act-total strong{font-size:var(--metric-value-size);font-weight:600;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.act-unit{color:var(--muted);font-size:var(--metric-title-size);font-weight:500}
+.act-chip{align-self:center}
+/* Más registros es bueno: sube en verde, baja en coral. */
+.act-chip[data-dir=up]{background:var(--income-soft);color:var(--income)}.act-chip[data-dir=down]{background:var(--expense-soft);color:var(--expense)}
+.act-plot{position:relative;min-width:0;display:grid;grid-template-columns:var(--act-label) max-content;row-gap:6px}
+.act-months{grid-column:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));column-gap:var(--act-gap);height:16px;color:var(--muted);font-size:11px;line-height:16px}
+.act-months span{white-space:nowrap}
+.act-days{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,var(--act-cell));row-gap:var(--act-gap);color:var(--muted);font-size:11px}
+.act-days span{align-self:center;line-height:1}
+.act-grid{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));grid-template-rows:repeat(7,var(--act-cell));gap:var(--act-gap);border-radius:var(--radius-sm);outline:none}
+.act-grid:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
+.act-c{display:block;width:var(--act-cell,12px);height:var(--act-cell,12px);border-radius:4px;background:var(--act-0);transition:opacity var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+.act-c[data-l="1"]{background:var(--act-1)}.act-c[data-l="2"]{background:var(--act-2)}.act-c[data-l="3"]{background:var(--act-3)}.act-c[data-l="4"]{background:var(--act-4)}
+.act-c.today{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--text)}
+.act-grid.picking .act-c:not(.lit){opacity:.3}
+.act-c.on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--text)}
+.act-tip{position:absolute;z-index:3;top:0;left:0;padding:5px 9px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+.act-tip.show{opacity:1}
+.act-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:20px}
+.act-tile{display:grid;gap:4px;min-width:0;padding:14px 16px;border-radius:var(--radius-card);background:var(--surface-2)}
+.act-tile-h{display:flex;align-items:flex-start;gap:6px;color:var(--muted);font-size:var(--type-meta);font-weight:500;line-height:1.35}
+.act-tile b{font-size:1.125rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.act-tile .act-u{color:var(--muted);font-size:var(--metric-title-size);font-weight:500}
+.act-tile small{align-self:end;color:var(--muted);font-size:var(--type-meta);line-height:1.35}
+/* Entrada: ola diagonal con resorte y un leve impulso de los iconos al final. */
+@keyframes actIn{from{opacity:0;transform:scale(.3)}}
+.act-in .act-grid .act-c{animation:actIn var(--motion-number) var(--motion-spring) calc(var(--w) * 14ms) both}
+@media(prefers-reduced-motion:reduce){.act-in .act-grid .act-c{animation:none}.act-c,.act-tip{transition:none}}
+@media(forced-colors:active){.act-c{forced-color-adjust:none;border:1px solid CanvasText}.act-c[data-l="0"]{background:Canvas}.act-c:not([data-l="0"]){background:CanvasText}}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Actividad e «Ingresos y gastos» en cápsulas propias, separadas por el mismo lienzo que las cifras; misma altura. */
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts.dashboard-charts{gap:var(--sidebar-inset);padding:0;background:none;border:0;border-radius:0;box-shadow:none;align-items:stretch}
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts>.dashboard-figure{padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ #tab-dashboard .dashboard-evolution #barsWrap{flex:1 1 auto;height:auto;min-height:200px}
+
+ /* Actividad e «Ingresos y gastos» miden dos cifras cada uno: mismas columnas y separación que la fila de arriba. */
+ @container (min-width:760px){html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts.dashboard-charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ /* Títulos de Inicio con la misma pastilla y tamaño que las etiquetas de las cifras. */
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading .section-title{width:max-content;max-width:100%;padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-size:var(--metric-title-size);font-weight:500;line-height:1.4;letter-spacing:0}
+ /* Barra lateral centrada en la ventana; nunca más alta que ella. */
+ html[data-desktop-nav=side] #desktopSidebar{top:var(--sidebar-inset);bottom:var(--sidebar-inset);max-height:calc(100dvh - 2 * var(--sidebar-inset));margin-block:auto}
+ /* El nombre puede ocupar dos líneas: la fila de cuenta crece en vez de encimarlo sobre el correo. */
+ html[data-desktop-nav=side] .desktop-profile-host .prof-chip{height:auto;padding-block:2px}
+ /* Período y mes bajo «Nuevo movimiento» (barra ancha); en la estrecha vuelven a la cabecera. */
+ .desktop-period-host{display:grid;gap:8px;min-width:0}
+ .desktop-period-host:empty,.desktop-period-host:has(>.month-nav[hidden]){display:none}
+ #desktopSidebar .plan-period{display:flex;align-items:center;gap:2px;min-width:0;margin:0;padding:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card)}
+ #desktopSidebar .plan-period .period-trigger{flex:1;min-width:0;gap:6px;white-space:nowrap;justify-content:flex-start;height:var(--control-height);min-height:var(--control-height);padding:0 6px 0 10px;border:0;border-radius:calc(var(--radius-card) - 3px);background:transparent;box-shadow:none;color:var(--text);font-size:14px;font-weight:500}
+ #desktopSidebar .plan-period{flex-wrap:wrap}
+ #desktopSidebar .plan-period .period-range{order:3;flex-basis:100%;padding:0 12px 6px;font-size:var(--type-meta);color:var(--muted)}
+ #desktopSidebar .plan-period .info-tip{flex:none;width:32px;min-width:32px;height:var(--control-height);margin:0;border-radius:calc(var(--radius-card) - 3px)}
+ html:has(#tab-dashboard.active) #desktopSidebar .plan-period .info-tip{display:none}
+ @media(hover:hover){#desktopSidebar .plan-period .period-trigger:hover{background:var(--surface-2)}}
+ #desktopSidebar .month-nav{width:100%}
+ #desktopSidebar .month-nav>button:not(.month-label){width:32px;min-width:32px}
+ #desktopSidebar .month-nav .month-label{flex:1;min-width:0;padding-inline:4px;font-size:14px;font-weight:600;white-space:nowrap}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]):has(#tab-dashboard.active) .topbar{display:none}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]):has(#tab-dashboard.active) main.wrap{margin-top:var(--sidebar-inset)}
+
+ /* Más presencia en Inicio, misma proporción en las seis cápsulas: curvas de 96 px, Actividad más aireada y seis movimientos recientes de 52 px. */
+ .metric-trend{height:96px}
+ .act-total{margin-bottom:20px}
+ .act-tiles{margin-top:24px}
+ .act-tile{padding:16px 18px}
+ #topExp>.dashboard-activity-row{min-height:52px;padding-block:8px}
+ /* Páginas centradas en la ventana, a la altura del centro de la barra lateral (ancha o plegada); si son más altas, empiezan arriba. */
+ html[data-desktop-nav=side] body{display:flex;flex-direction:column;justify-content:safe center;min-height:100dvh}
+
+ /* Barra lateral en dos cápsulas del alto de la página (--side-h lo fija desktop.js); la de abajo crece y deja la cuenta al pie. */
+ html[data-desktop-nav=side] #desktopSidebar{height:var(--side-h,fit-content);gap:var(--sidebar-inset);padding:0;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
+ .desktop-side-top,.desktop-side-main{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:var(--card-lift)}
+ .desktop-side-top{flex:none}
+ .desktop-side-main{flex:1 1 auto;min-height:0;padding-top:12px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
+ html[data-desktop-nav=side] .desktop-side-main>.desktop-sidebar-footer{margin-top:auto}
+
+ /* Escala de texto de PC (DESIGN.md): cifras 28 px, títulos en pastilla 13 px, filas y menú 14 px, datos secundarios 13 px y nada por debajo de 12 px. */
+ :root{--type-meta:.8125rem;--metric-meta-size:.8125rem;--metric-value-size:1.75rem}
+ .nav-section{height:30px;font-size:12px;font-weight:500;letter-spacing:.01em}
+ .desktop-profile-host .prof-mail,.nav-tip small,.act-months,.act-days{font-size:12px}
+ /* Barra sin logo: marca alineada con las filas; en la estrecha la fila de marca solo guarda el botón de plegar. */
+ .desktop-brand-host .brand{padding-inline-start:10px}
+ html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:40px}
+ html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
+ html[data-sidebar-rail] .desktop-sidebar-head:not(:has(.desktop-sidebar-toggle:not([hidden]))){display:none}
+ /* Cápsula de arriba del alto de las cifras (desktop.js fija --kpi-h): el período baja al pie. */
+ .desktop-side-top>.desktop-period-host{margin-top:auto}
+ #tab-dashboard>.dashboard-kpis>.kpi{min-height:var(--kpi-h,0px)}
+ #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{align-self:stretch;height:auto;min-height:96px}
+ /* Pie de cuenta: el estado del guardado es un punto sobre el avatar y el nombre cabe en una línea. */
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host>.top-pair{position:relative}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge{position:absolute;z-index:1;left:25px;top:25px;display:grid;place-items:center;width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:var(--bg)}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge::before{width:8px;height:8px;box-shadow:none}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge::after{content:"";inset:-4px;border:0}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-nm{white-space:nowrap}
+ /* Etiquetas de las cifras sin punto de color. */
+ #tab-dashboard .dashboard-kpis>.kpi>summary .label::before{content:none}
+ /* «Ingresos y gastos» de borde a borde de su cápsula, como las curvas de las cifras; el pie de ejes se queda dentro. */
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts>.dashboard-evolution{overflow:hidden}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-evolution #barsWrap{margin-inline:calc(-1 * var(--page-gutter))}
+ .evo-tools{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+ .evo-view{position:relative;display:flex;padding:2px;border-radius:var(--radius-pill);background:var(--surface-2)}
+ .evo-view::before{content:"";position:absolute;top:2px;left:2px;width:28px;height:24px;border-radius:var(--radius-pill);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .08);transition:transform var(--motion-panel) var(--motion-spring)}
+ .evo-view[data-view=bar]::before{transform:translateX(28px)}
+ .evo-view>button{position:relative;display:grid;place-items:center;width:28px;height:24px;padding:0;border:0;border-radius:var(--radius-pill);background:none;color:var(--muted);cursor:pointer;transition:color var(--motion-fast) var(--motion-ease)}
+ .evo-view>button[aria-pressed=true]{color:var(--text)}
+ .evo-view>button .vi{width:15px;height:15px}
+ .evo-view>button:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:1px}
+ @media(hover:hover){.evo-view>button:hover{color:var(--text)}}
+ @media(prefers-reduced-motion:reduce){.evo-view::before{transition:none}}
+ html[data-mode=dark] .evo-view::before{box-shadow:none;background:var(--surface)}
+
+ /* En líneas el gráfico baja hasta el pie de su cápsula, como las curvas de las cifras. */
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-evolution #barsWrap[data-view=line]{margin-bottom:-24px}
+
+ /* Estados de PC unificados: hover a --motion-fast, clic instantáneo con regreso suave; botones a .97, superficies grandes oscurecen su fondo. */
+ #tab-dashboard .dashboard-kpis>.kpi,.dashboard-figure,.act-tile{transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ #tab-dashboard .dashboard-kpis>.kpi:has(>summary:active){background-color:color-mix(in srgb,var(--text) 3%,var(--bg));transition-duration:0ms}
+ #topExp>.dashboard-activity-row:active{background:color-mix(in srgb,var(--text) 6%,var(--surface-2));transition-duration:0ms}
+ html[data-desktop-nav=side] #tabs:has(>button:active) .nav-hover{background:var(--surface-2);transition-duration:0ms}
+ .nav-hover{transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
+ :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle):not(:disabled):active{transform:scale(.97);transition-duration:0ms}
+ :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle){transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
+ #desktopSidebar #fab:not(:disabled):active{transition-duration:0ms}
+
+ /* Un solo margen interior para las cápsulas de Inicio (20 px): cifras, gráficos y movimientos alinean su texto a la misma distancia del borde. */
+ html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:20px}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary{padding:var(--capsule-pad) var(--capsule-pad) 0}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis .metric-trend{margin-inline:calc(-1 * var(--capsule-pad))}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis .metric-chevron{right:var(--capsule-pad);top:calc(var(--capsule-pad) + 2px)}
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts>.dashboard-figure,html[data-desktop-nav=side] #tab-dashboard>.dashboard-activity{padding:var(--capsule-pad)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-evolution #barsWrap{margin-inline:calc(-1 * var(--capsule-pad))}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-evolution #barsWrap[data-view=line]{margin-bottom:calc(-1 * var(--capsule-pad))}
+
+ /* Encabezados de 28 px (lo que mide el selector Líneas/Barras) subidos 3 px: sus títulos quedan a 20 px del borde, como las etiquetas de las cifras. */
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading{min-height:28px;margin-top:-3px}
+
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading>.btn{height:28px;min-height:28px;padding-block:0}
+}

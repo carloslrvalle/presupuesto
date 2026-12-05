@@ -4,13 +4,14 @@ const desktopSidebarSpace=matchMedia('(min-width:1050px)');
 // Barra lateral adaptada del Sidebar nav de Motion Brew (sin React): 256 px con nombres o 64 px solo con iconos.
 const desktopSidebar=document.createElement('aside');
 desktopSidebar.id='desktopSidebar';desktopSidebar.setAttribute('aria-label','Menú lateral');
-desktopSidebar.innerHTML='<div class="desktop-sidebar-head"><span class="desktop-logo" aria-hidden="true"><img src="logo.png" alt="" width="28" height="28"></span><div class="desktop-brand-host"></div></div><div class="desktop-create-host"></div><div class="desktop-navigation-host"></div><div class="desktop-sidebar-footer"><div class="desktop-profile-host"></div></div>';
+// Dos cápsulas: arriba marca, «Nuevo movimiento» y fechas; abajo navegación y cuenta.
+desktopSidebar.innerHTML='<div class="desktop-side-top"><div class="desktop-sidebar-head"><div class="desktop-brand-host"></div></div><div class="desktop-create-host"></div><div class="desktop-period-host"></div></div><div class="desktop-side-main"><div class="desktop-navigation-host"></div><div class="desktop-sidebar-footer"><div class="desktop-profile-host"></div></div></div>';
 document.body.append(desktopSidebar);
 const desktopSettings=document.createElement('button');
 desktopSettings.type='button';desktopSettings.className='desktop-settings';desktopSettings.setAttribute('aria-label','Ajustes');
 desktopSettings.innerHTML=ic('settings');
 desktopSettings.onclick=()=>$('#btnSettings').click();
-desktopSidebar.lastElementChild.append(desktopSettings);
+desktopSidebar.querySelector('.desktop-sidebar-footer').append(desktopSettings);
 // Notas del globo en la barra estrecha.
 const desktopNavNotes={dashboard:'Resumen del período',movs:'Lista y calendario',budget:'Plan frente a gasto',goals:'Ahorro por objetivo',analysis:'El año en cifras',cats:'Gastos e ingresos',settings:'Datos y apariencia'};
 // Contraer a iconos: preferencia de este dispositivo; bajo 1050 px la barra queda siempre en iconos.
@@ -30,6 +31,7 @@ function applySidebarMode(animate=false){
  const panelLeft=smooth?getComputedStyle(document.body,'::before').left:'';
  if(!smooth)desktopSidebar.classList.add('no-motion');
  root.toggleAttribute('data-sidebar-rail',rail);
+ positionHomePeriod();
  sidebarToggle.hidden=!desktopSidebarSpace.matches;
  sidebarToggle.setAttribute('aria-expanded',String(!rail));
  const label=rail?'Expandir menú':'Contraer menú';
@@ -109,9 +111,13 @@ const mobileProfileHost=document.createElement('div');mobileProfileHost.classNam
 const homePeriodControls = $('#tab-dashboard>[data-plan-controls]');
 const homePeriodAnchor = document.createComment('Período de Inicio');
 homePeriodControls.before(homePeriodAnchor);
+const monthNavNode = $('#monthLabel').closest('.month-nav'), monthNavAnchor = document.createComment('Selector de mes'), periodHost = desktopSidebar.querySelector('.desktop-period-host');
+monthNavNode.before(monthNavAnchor);
 function positionHomePeriod() {
- // En PC el modo de período acompaña al selector de mes en todas las secciones que lo muestran.
- const inHeader = document.documentElement.dataset.desktopNav === 'side', monthNav = $('.topbar .month-nav');
+ // En PC el modo de período acompaña al selector de mes; con la barra ancha ambos van bajo «Nuevo movimiento».
+ const root = document.documentElement, inHeader = root.dataset.desktopNav === 'side', monthNav = monthNavNode;
+ if (inHeader && !root.hasAttribute('data-sidebar-rail')) { if (monthNav.parentElement !== periodHost) periodHost.append(monthNav); }
+ else if (monthNav.previousSibling !== monthNavAnchor) monthNavAnchor.after(monthNav);
  if (inHeader && homePeriodControls.nextElementSibling !== monthNav) monthNav.before(homePeriodControls);
  else if (!inHeader && homePeriodControls.previousSibling !== homePeriodAnchor) homePeriodAnchor.after(homePeriodControls);
 }
@@ -132,6 +138,7 @@ function updateDesktopNavigation(){
  if(!mail){mail=document.createElement('span');mail.className='prof-mail';$('#profNm').after(mail);}
  const address=(typeof sessionActive==='function'&&sessionActive()&&readSession()?.email)||'Este dispositivo',at=address.indexOf('@')+1;
  // Punto de corte después de «@»: en la barra angosta el correo baja de línea en vez de recortarse.
+ requestAnimationFrame(syncSidebarHeight);
  if(mail.title!==address){mail.title=address;mail.replaceChildren(...(at?[address.slice(0,at),document.createElement('wbr'),address.slice(at)]:[address]));}
 }
 function positionDesktopNavigation(){
@@ -158,4 +165,29 @@ mobileLayout.addEventListener('change',()=>{positionDesktopNavigation();updateDe
 positionDesktopNavigation();
 applySidebarMode();
 // Las filas suben en cascada la primera vez que se muestra la barra.
-if(desktopSurface.matches&&!reduceMotion())desktopSidebar.querySelectorAll('.desktop-sidebar-head,.desktop-create-host,.nav-section,#tabs>button,.desktop-sidebar-footer').forEach((row,i)=>row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:MOTION.panel,delay:300+i*30,easing:MOTION.ease,fill:'backwards'}));
+if(desktopSurface.matches&&!reduceMotion())desktopSidebar.querySelectorAll('.desktop-sidebar-head,.desktop-create-host,.desktop-period-host,.nav-section,#tabs>button,.desktop-sidebar-footer').forEach((row,i)=>row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:MOTION.panel,delay:300+i*30,easing:MOTION.ease,fill:'backwards'}));
+// La barra mide lo mismo que la página (cabecera visible y contenido) y nunca menos que su propio contenido.
+// En Inicio con la barra ancha, la cápsula de arriba y las cuatro cifras comparten alto: el mayor de los dos.
+let sidebarSyncing=false;
+function syncSidebarHeight(){
+ if(sidebarSyncing)return;sidebarSyncing=true;
+ const root=document.documentElement,page=$('main.wrap'),top=$('.topbar'),capsule=desktopSidebar.querySelector('.desktop-side-top'),kpis=$('#tab-dashboard>.dashboard-kpis');
+ capsule.style.minHeight='';kpis.style.removeProperty('--kpi-h');desktopSidebar.style.removeProperty('--side-h');
+ if(root.dataset.desktopNav!=='side'){page.style.minHeight='';sidebarSyncing=false;return;}
+ if(!root.hasAttribute('data-sidebar-rail')&&typeof activeTab==='function'&&activeTab()==='dashboard'&&kpis.offsetParent){
+  const closed=[...kpis.children].filter(card=>card.matches('.kpi')&&!card.open).map(card=>card.offsetHeight);
+  if(closed.length){const height=Math.max(capsule.offsetHeight,...closed);capsule.style.minHeight=height+'px';kpis.style.setProperty('--kpi-h',height+'px');}
+ }
+ const inset=parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-inset'))||12;
+ const natural=desktopSidebar.offsetHeight,header=top.offsetParent?top.getBoundingClientRect():null,main=page.getBoundingClientRect();
+ page.style.minHeight=Math.max(0,Math.ceil(natural-(header?main.top-header.top:0)))+'px';
+ const box=page.getBoundingClientRect(),height=box.bottom-(header?header.top:box.top);
+ desktopSidebar.style.setProperty('--side-h',Math.min(height,innerHeight-2*inset)+'px');
+ sidebarSyncing=false;
+}
+{
+ const ro=new ResizeObserver(()=>requestAnimationFrame(syncSidebarHeight));
+ [$('main.wrap'),$('.topbar'),desktopSidebar.querySelector('.desktop-side-top')].forEach(node=>ro.observe(node));
+ addEventListener('resize',syncSidebarHeight);
+ syncSidebarHeight();
+}

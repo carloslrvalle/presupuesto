@@ -169,6 +169,23 @@ if(desktopSurface.matches&&!reduceMotion())desktopSidebar.querySelectorAll('.des
 // La barra mide lo mismo que la página (cabecera visible y contenido) y nunca menos que su propio contenido.
 // En Inicio con la barra ancha, la cápsula de arriba y las cuatro cifras comparten alto: el mayor de los dos.
 let sidebarSyncing=false;
+// Inicio cabe en la ventana: «Movimientos recientes» llega al pie de la barra y muestra solo las filas enteras que caben.
+function fitRecent(root,page,top,inset){
+ const recent=$('#tab-dashboard>.dashboard-activity'),list=$('#topExp');
+ if(!recent)return;
+ recent.style.height='';list.querySelectorAll(':scope>[data-fit-hidden]').forEach(row=>{row.hidden=false;row.removeAttribute('data-fit-hidden');});
+ if(!(typeof activeTab==='function'&&activeTab()==='dashboard'&&recent.offsetParent))return;
+ const rows=[...list.children].filter(row=>!row.hidden);
+ if(rows.length<2)return;
+ const header=top.offsetParent?top.getBoundingClientRect():null,start=(header||page.getBoundingClientRect()).top+scrollY;
+ const end=page.getBoundingClientRect().bottom+scrollY,spare=innerHeight-2*inset-(end-start);
+ const row=rows[0].offsetHeight,chrome=recent.offsetHeight-list.offsetHeight;
+ // Mínimo dos filas: en ventanas más bajas la página se desplaza en lugar de apretar la lista.
+ const height=Math.max(chrome+row*2,recent.offsetHeight+spare);
+ const fit=Math.max(2,Math.min(rows.length,Math.floor((height-chrome)/row)));
+ rows.slice(fit).forEach(item=>{item.hidden=true;item.dataset.fitHidden='';});
+ recent.style.height=height+'px';
+}
 function syncSidebarHeight(){
  if(sidebarSyncing)return;sidebarSyncing=true;
  const root=document.documentElement,page=$('main.wrap'),top=$('.topbar'),capsule=desktopSidebar.querySelector('.desktop-side-top'),kpis=$('#tab-dashboard>.dashboard-kpis');
@@ -179,6 +196,7 @@ function syncSidebarHeight(){
   if(closed.length){const height=Math.max(capsule.offsetHeight,...closed);capsule.style.minHeight=height+'px';kpis.style.setProperty('--kpi-h',height+'px');}
  }
  const inset=parseFloat(getComputedStyle(root).getPropertyValue('--sidebar-inset'))||12;
+ fitRecent(root,page,top,inset);
  const natural=desktopSidebar.offsetHeight,header=top.offsetParent?top.getBoundingClientRect():null,main=page.getBoundingClientRect();
  page.style.minHeight=Math.max(0,Math.ceil(natural-(header?main.top-header.top:0)))+'px';
  const box=page.getBoundingClientRect(),height=box.bottom-(header?header.top:box.top);

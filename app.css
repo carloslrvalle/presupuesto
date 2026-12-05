@@ -4398,7 +4398,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 
 /* ==================== Actividad: registros por día (adaptado del Activity grid de Motion Brew) ==================== */
 /* Cinco niveles de una sola tinta sobre Niebla; cuadros de 14–22 px que llenan el ancho para pesar como las curvas de arriba. */
-#activityCard{--act-label:30px;--act-gap:4px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--bg));--act-2:color-mix(in srgb,var(--text) 44%,var(--bg));--act-3:color-mix(in srgb,var(--text) 68%,var(--bg));--act-4:color-mix(in srgb,var(--text) 92%,var(--bg))}
+#activityCard{--act-label:28px;--act-gap:3px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--bg));--act-2:color-mix(in srgb,var(--text) 44%,var(--bg));--act-3:color-mix(in srgb,var(--text) 68%,var(--bg));--act-4:color-mix(in srgb,var(--text) 92%,var(--bg))}
 .act-range{padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:500;white-space:nowrap}
 .act-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 16px}
 .act-total strong{font-size:var(--metric-value-size);font-weight:600;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
@@ -4522,8 +4522,9 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #topExp>.dashboard-activity-row:active{background:color-mix(in srgb,var(--text) 6%,var(--surface-2));transition-duration:0ms}
  html[data-desktop-nav=side] #tabs:has(>button:active) .nav-hover{background:var(--surface-2);transition-duration:0ms}
  .nav-hover{transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
- :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle):not(:disabled):active{transform:scale(.97);transition-duration:0ms}
- :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle){transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
+ /* scale y no transform: la flecha de plegar se coloca con transform y saltaba al pulsar, perdiendo el clic. */
+ :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle):not(:disabled):active{scale:.97;transition-duration:0ms}
+ :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle){transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease),transform var(--motion-panel) var(--motion-ease)}
  #desktopSidebar #fab:not(:disabled):active{transition-duration:0ms}
 
  /* Un solo margen interior para las cápsulas de Inicio (20 px): cifras, gráficos y movimientos alinean su texto a la misma distancia del borde. */
@@ -4539,4 +4540,44 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading{min-height:28px;margin-top:-3px}
 
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading>.btn{height:28px;min-height:28px;padding-block:0}
+
+ /* ==================== 1.10.212: densidad de PC, Inicio a la altura de la ventana ==================== */
+ /* Densidad: todo un escalón más chico (cifras 24 px, títulos 12 px, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
+ :root{--content-width:1280px;--type-item:.8125rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.5rem;--radius-card:24px}
+ html[data-desktop-nav=side]{--desktop-sidebar-width:208px;--control-height:36px}
+ html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:16px}
+ html[data-desktop-nav=side] #tabs>button,#desktopSidebar #fab{height:36px;min-height:36px;font-size:13px}
+ .nav-section{height:28px}
+ .desktop-side-top,.desktop-side-main{gap:10px;padding:12px 9px 10px}
+ .desktop-side-main{padding-top:10px}
+ #desktopSidebar .plan-period .period-trigger,#desktopSidebar .month-nav .month-label{font-size:13px}
+ .metric-trend{height:80px}
+ #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{min-height:80px}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading{min-height:26px;margin-top:-2px}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading>.btn{height:26px;min-height:26px;font-size:12px}
+ .evo-view::before{width:26px;height:22px}
+ .evo-view[data-view=bar]::before{transform:translateX(26px)}
+ .evo-view>button{width:26px;height:22px}
+ .evo-view>button .vi{width:14px;height:14px}
+ #topExp>.dashboard-activity-row{min-height:44px;padding-block:6px}
+ #topExp .dashboard-activity-row .ico{width:28px;height:28px}
+ /* Actividad: rótulo, cifra y nota de los tres mosaicos en las mismas líneas (subgrid), sin importar cuántas líneas ocupe un rótulo. */
+ .act-total{margin-bottom:14px}
+ .act-tiles{grid-template-rows:auto auto auto;gap:0 10px;margin-top:16px}
+ .act-tile{grid-row:span 3;grid-template-rows:subgrid;row-gap:2px;align-items:baseline;padding:12px 14px;border-radius:calc(var(--radius-card) - 8px)}
+ .act-tile-h{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+ .act-tile b{font-size:1.125rem;line-height:1.35}
+ .act-tile .act-u{font-size:var(--type-meta)}
+ .act-tile small{align-self:start}
+ /* «Movimientos recientes» llena hasta el pie de la barra (desktop.js fija su alto y oculta las filas que no caben enteras). */
+ #tab-dashboard>.dashboard-activity{display:flex;flex-direction:column;min-height:0}
+ #tab-dashboard>.dashboard-activity>#topExp{flex:1 1 auto;display:grid;grid-auto-rows:1fr;align-content:stretch;min-height:0;overflow:hidden}
+ #topExp>[hidden]{display:none!important}
+ /* Período del ciclo: rótulo y rango como título y subtítulo del mismo botón. */
+ #desktopSidebar .plan-period:has(>.period-range){position:relative}
+ #desktopSidebar .plan-period:has(>.period-range) .period-trigger{height:auto;min-height:0;padding:7px 6px 25px 10px;align-items:center}
+ #desktopSidebar .plan-period .period-range{position:absolute;left:34px;bottom:8px;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;padding:0;line-height:16px;pointer-events:none;white-space:nowrap}
 }
+/* Sin barras de desplazamiento visibles en toda la app: el contenido sigue desplazándose con rueda, táctil y teclado. */
+*{scrollbar-width:none!important}
+*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}

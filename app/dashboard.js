@@ -364,7 +364,7 @@ function revealPlanMeter(container, from = []) {
 }
 
 function recentMovementRows(txs) {
-  const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date) || (Number(b.created) || 0) - (Number(a.created) || 0)).slice(0, 6);
+  const recent = [...txs].sort((a, b) => b.date.localeCompare(a.date) || (Number(b.created) || 0) - (Number(a.created) || 0)).slice(0, 12);
   return recent.length ? recent.map(t => {
     const c = categoryOfTx(t), note = txNote(t, c), saving = isSavingTx(t), incoming = t.type === 'income' && !saving;
     const kind = saving ? 'saving' : incoming ? 'income' : 'expense';
@@ -640,13 +640,14 @@ function renderCharts(txs,previous){
     }}],
     type:view, data:{labels,datasets},
     options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index',intersect:false},
-      layout:{padding:{top:7}},
+      // Sin eje ni relleno automático en líneas: el área llega a los dos bordes de la cápsula.
+      layout:{autoPadding:bars,padding:{top:7}},
       // Como las tendencias de las cifras: trazo con halo y líneas de borde a borde, sin difuminar los extremos.
       plugins:{...(bars ? {} : {softEdges:{fade:false,glow:true}}),legend:{display:false},tooltip:{filter:item=>item.raw!=null,callbacks:{title,label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
         footer:items=>items.length===2?`Diferencia: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
       scales:{
         x:{display:bars,offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback:monthTick,font:{size:12}}},
-        y:{...yRange,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},ticks:{display:false,callback:compactS,maxTicksLimit:5}}
+        y:{...yRange,display:bars,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},ticks:{display:false,callback:compactS,maxTicksLimit:5}}
       }}
   });
   chBars.$signature = signature;
@@ -716,7 +717,7 @@ $('#barsWrap').addEventListener('focusout', () => {
 /* ---------- Actividad: registros por día (adaptado del Activity grid de Motion Brew, sin React) ---------- */
 // Una columna por semana (lunes a domingo) y un cuadro por día en cinco niveles de tinta. Caben tantas semanas como permite el ancho;
 // al cambiar el ancho se recuentan los totales. Las rachas cuentan días seguidos con al menos un registro.
-const ACT = {min:16, max:24, gap:4, label:30, weeks:53}; // 16 px como mínimo: los cuadros pesan como las curvas de las cifras.
+const ACT = {min:14, max:20, gap:3, label:28, weeks:53}; // 14 px como mínimo; la rejilla llena el ancho exacto del gráfico.
 const actOffset = (iso, n) => BudgetFinance.dateOffset(iso, n);
 const actShort = iso => fmtDateLong(iso).replace(/\s+\d{4}$/, '');
 function activityCounts(){
@@ -750,7 +751,7 @@ function renderActivity(animate){
   const room = width - ACT.label + ACT.gap;
   const weeks = Math.max(4, Math.min(ACT.weeks, Math.floor(room / (ACT.min + ACT.gap))));
   // Los cuadros crecen hasta llenar el ancho: la rejilla termina justo en el borde derecho.
-  const cell = Math.min(ACT.max, Math.floor(room / weeks - ACT.gap));
+  const cell = Math.min(ACT.max, Math.floor((room / weeks - ACT.gap) * 100) / 100);
   const end = activityEnd(), counts = activityCounts();
   const endDow = (new Date(end + 'T00:00:00').getDay() + 6) % 7, first = actOffset(end, -endDow - (weeks - 1) * 7);
   const key = JSON.stringify([weeks, cell, end, activeProfile, state.transactions.length, state.transactions.at(-1)?.date]);

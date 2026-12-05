@@ -1072,9 +1072,10 @@ function moveTabInd(animate=true){
   const box=b.getBoundingClientRect(),nav=tabBar.getBoundingClientRect();
   const zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
   const geometry = {
-    left: ((box.left-nav.left)/zoom-tabBar.clientLeft+tabBar.scrollLeft) + 'px',
+    // offsetLeft/offsetTop ignoran transformaciones: una fila que aún entra animada no desplaza la pieza.
+    left: (b.offsetParent===tabBar ? b.offsetLeft : (box.left-nav.left)/zoom-tabBar.clientLeft+tabBar.scrollLeft) + 'px',
     width: box.width/zoom + 'px',
-    top: ((box.top-nav.top)/zoom-tabBar.clientTop+tabBar.scrollTop) + 'px',
+    top: (b.offsetParent===tabBar ? b.offsetTop : (box.top-nav.top)/zoom-tabBar.clientTop+tabBar.scrollTop) + 'px',
     height: box.height/zoom + 'px'
   };
   if(!previous && Object.entries(geometry).every(([key, value]) => ind.style[key] === value))return;

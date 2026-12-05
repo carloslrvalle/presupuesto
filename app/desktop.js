@@ -31,12 +31,17 @@ function applySidebarMode(animate=false){
  const panelLeft=smooth?getComputedStyle(document.body,'::before').left:'';
  if(!smooth)desktopSidebar.classList.add('no-motion');
  root.toggleAttribute('data-sidebar-rail',rail);
+ // Barra estrecha: arriba solo el botón de plegar (cápsula de 60 × 60, como la cabecera); «Nuevo movimiento» encabeza el menú.
+ const create=desktopSidebar.querySelector('.desktop-create-host');
+ if(rail)desktopSidebar.querySelector('.desktop-side-main').prepend(create);else desktopSidebar.querySelector('.desktop-sidebar-head').after(create);
  positionHomePeriod();
  sidebarToggle.hidden=!desktopSidebarSpace.matches;
  sidebarToggle.setAttribute('aria-expanded',String(!rail));
  const label=rail?'Expandir menú':'Contraer menú';
  sidebarToggle.setAttribute('aria-label',label);sidebarToggle.title=label;
  hideNavTip();
+ // La cápsula de arriba deja de medir lo que las cifras de Inicio al plegarse (y vuelve al abrirse).
+ requestAnimationFrame(syncSidebarHeight);
  if(smooth){
   // La barra cambia su ancho con CSS; el contenido toma su sitio final y se desliza desde el anterior.
   const timing={duration:MOTION.panel,easing:MOTION.ease};

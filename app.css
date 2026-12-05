@@ -4578,6 +4578,60 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #desktopSidebar .plan-period:has(>.period-range) .period-trigger{height:auto;min-height:0;padding:7px 6px 25px 10px;align-items:center}
  #desktopSidebar .plan-period .period-range{position:absolute;left:34px;bottom:8px;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;padding:0;line-height:16px;pointer-events:none;white-space:nowrap}
 }
+/* ==================== 1.10.213: cuadrícula de la barra lateral y la cabecera ==================== */
+/* Casilla de 36 px a 12 px del borde exterior (11 px de relleno + 1 px de borde) en las dos barras: los iconos no se mueven al plegar.
+   Ejes: centro de icono a 30 px y texto a 52 px del borde de la barra; barra estrecha de 60 px (12 + 36 + 12).
+   La cabecera mide lo mismo que la cápsula del botón de plegar (60 px): títulos, píldoras y el botón comparten la línea central. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]{--side-slot:36px;--side-pad:11px;--side-gap:8px;--side-text:40px;--head-h:calc(var(--side-slot) + 2 * (var(--side-pad) + 1px))}
+ html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:var(--head-h)}
+ .desktop-side-top,.desktop-side-main{gap:var(--side-gap);padding:var(--side-pad)}
+ .desktop-sidebar-head,html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:var(--side-slot)}
+ .desktop-brand-host .brand{padding-inline-start:9px}
+ .desktop-sidebar-toggle{top:0;left:0;width:var(--side-slot);height:var(--side-slot);transform:translateX(calc(var(--desktop-sidebar-width) - var(--side-slot) - 2 * (var(--side-pad) + 1px)))}
+ html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
+ /* Bajo 1050 px no hay botón de plegar: la cápsula de arriba quedaría vacía. */
+ html[data-sidebar-rail] .desktop-side-top:not(:has(.desktop-sidebar-toggle:not([hidden]))){display:none}
+ /* Filas: casilla de icono y texto en la misma columna para menú, alta, período y cuenta. */
+ html[data-desktop-nav=side] #tabs>button{gap:calc(var(--side-text) - var(--side-slot))}
+ html[data-desktop-nav=side] #tabs .tb-i{width:var(--side-slot);height:var(--side-slot)}
+ html[data-desktop-nav=side] #tabs>button,#desktopSidebar #fab{height:var(--side-slot);min-height:var(--side-slot)}
+ #desktopSidebar #fab>.vi{margin-inline:9px calc(var(--side-text) - var(--side-slot) + 9px)}
+ .nav-section{padding-inline:9px}
+ .nav-section::after{left:10px}
+ /* Período: icono en el eje de los iconos del menú; el texto no cabe en la columna de 52 px junto a la ayuda, así que va a 8 px del icono y se recorta si hace falta. */
+ #desktopSidebar .plan-period .period-trigger{gap:4px;padding-inline:7px 4px}
+ #desktopSidebar .plan-period:has(>.period-range) .period-trigger{padding-inline:7px 4px}
+ #desktopSidebar .plan-period .period-trigger>.vi:first-child{margin-inline-end:4px}
+ #desktopSidebar .plan-period .period-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ #desktopSidebar .plan-period .info-tip{width:28px;min-width:28px}
+ #desktopSidebar .plan-period .period-range{left:33px;max-width:calc(100% - 41px)}
+ #desktopSidebar .month-nav>button:not(.month-label){width:30px;min-width:30px}
+ /* Cuenta: avatar en la casilla, estado como punto sobre el avatar también en la barra estrecha y ajustes del mismo tamaño. */
+ .desktop-sidebar-footer{gap:var(--side-gap);padding-top:var(--side-gap)}
+ .desktop-profile-host .prof-chip{grid-template-columns:var(--side-slot) minmax(0,1fr);column-gap:calc(var(--side-text) - var(--side-slot));min-height:var(--side-slot)}
+ html[data-sidebar-rail] .desktop-profile-host .prof-chip{column-gap:0;width:var(--side-slot)}
+ .desktop-settings{width:var(--side-slot);height:var(--side-slot)}
+ html[data-desktop-nav=side] .desktop-profile-host>.top-pair{position:relative}
+ html[data-desktop-nav=side] #desktopSidebar #syncBadge{position:absolute;z-index:1;left:21px;top:calc(50% + 3px);display:grid;place-items:center;width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:var(--bg)}
+ html[data-desktop-nav=side] #desktopSidebar #syncBadge::before{width:8px;height:8px;box-shadow:none}
+ html[data-desktop-nav=side] #desktopSidebar #syncBadge::after{content:"";inset:-4px;border:0}
+ html[data-sidebar-rail] .desktop-sidebar-footer{gap:var(--side-gap)}
+ /* Cabecera de 60 px: su línea central coincide con la del botón de plegar y el contenido empieza a la altura del menú. */
+ html[data-desktop-nav=side] .topbar>.wrap:first-child{min-height:calc(var(--head-h) - 1px);padding-block:0}
+ html[data-desktop-nav=side]:has(#tab-dashboard.active) .topbar>.wrap:first-child{min-height:calc(var(--head-h) - 1px + var(--sidebar-inset));padding:0 0 var(--sidebar-inset)}
+ /* Inicio: cada cápsula abre con una fila de título de 26 px a --capsule-pad del borde. Su centro (30 px) coincide con el de la casilla de la barra
+    (12 + 18): con la barra ancha, las etiquetas de las cifras quedan en la línea de «Presupuesto» y el botón de plegar; plegada, en la del «+».
+    Pastillas de título de 22 px y controles de 26 px centrados en esa fila. */
+ /* Rango del ciclo en la cabecera: el mismo aire a la derecha que el botón a la izquierda (antes tocaba el borde de la cápsula). */
+ .topbar .plan-period .period-range{padding-inline-end:12px;white-space:nowrap}
+ html[data-desktop-nav=side] #tab-dashboard{--head-row:26px}
+ html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.act-range){box-sizing:border-box;height:22px;padding-block:2px;line-height:18px}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary .label{margin:calc((var(--head-row) - 22px) / 2) 0 6px}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis .metric-chevron{top:calc(var(--capsule-pad) + (var(--head-row) - 17px) / 2)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading{min-height:var(--head-row);margin-top:0;align-items:center}
+}
+
 /* Sin barras de desplazamiento visibles en toda la app: el contenido sigue desplazándose con rueda, táctil y teclado. */
 *{scrollbar-width:none!important}
 *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}

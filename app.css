@@ -5006,3 +5006,22 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
 #budgetDatePicker[data-side] .dp-g{margin-inline:0}
 html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
 #periodDialog.anchored :is(.dlg-foot .btn,.dlg-head .iconbtn,.period-day-grid>button){border-radius:var(--radius-row)}
+/* 1.10.215: la barra ancha va sobre el lienzo, sin caja propia: su relleno inferior dejaba el recuadro de la cuenta
+   12 px por encima del pie de la cápsula de contenido. Sin él, ambos pies coinciden. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{padding-bottom:0;border-bottom-width:0}
+}
+/* 1.10.215: al pasar por recientes, la fila no se mueve (subirla 2 px sacaba el puntero de su borde inferior y el
+   resalte parpadeaba). Una capa propia (::after) lleva el fondo, la sombra y la subida; la fila y su área de clic quedan quietas. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row{isolation:isolate;transition:none}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row,
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row:is(:hover,:active),
+ html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{transform:none;background:transparent;box-shadow:none}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bg);box-shadow:0 10px 24px -12px rgb(17 24 39 / .18),0 2px 6px -2px rgb(17 24 39 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent);opacity:0;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease);pointer-events:none}
+ html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row::after{background:var(--surface);box-shadow:0 10px 24px -12px rgb(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
+ @media(hover:hover){html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover::after{opacity:1;transform:translateY(-2px)}}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row:active::after{opacity:1;transform:scale(.995);transition-duration:90ms}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row:focus-visible::after{opacity:1}
+}
+@media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #topExp>.dashboard-activity-row::after{transition:opacity var(--motion-fast) linear;transform:none!important}}

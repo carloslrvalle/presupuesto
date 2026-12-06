@@ -5025,3 +5025,13 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row:focus-visible::after{opacity:1}
 }
 @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #topExp>.dashboard-activity-row::after{transition:opacity var(--motion-fast) linear;transform:none!important}}
+/* 1.10.215: «Movimientos recientes» va sobre la cápsula blanca sin caja propia: le quedaba la sombra de 1 px de las
+   tarjetas, que se leía como un filo. En la barra, el cambio claro/oscuro sigue la forma de fila (cápsula y botones en
+   cápsula) y los botones de solo icono (ajustes, plegar) son redondos como las flechas del período. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-activity{background:transparent;border-color:transparent;box-shadow:none}
+ html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar :is(.desktop-theme-switch,.desktop-theme-switch>button){border-radius:var(--radius-row)}
+ html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar .desktop-theme-switch::before{border-radius:var(--radius-row)}
+ html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar :is(.desktop-settings,.desktop-sidebar-toggle){border-radius:50%!important}
+ /* !important: la regla común de controles fija el radio de .desktop-settings con !important. */
+}

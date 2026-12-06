@@ -11,7 +11,24 @@ const desktopSettings=document.createElement('button');
 desktopSettings.type='button';desktopSettings.className='desktop-settings';desktopSettings.setAttribute('aria-label','Ajustes');
 desktopSettings.innerHTML=ic('settings');
 desktopSettings.onclick=()=>$('#btnSettings').click();
-desktopSidebar.querySelector('.desktop-sidebar-footer').append(desktopSettings);
+// Pie: cuenta arriba; debajo, ajustes y el cambio rápido de modo claro u oscuro.
+const desktopFooterTools=document.createElement('div');desktopFooterTools.className='desktop-footer-tools';
+const desktopThemeSwitch=document.createElement('div');desktopThemeSwitch.className='desktop-theme-switch';desktopThemeSwitch.setAttribute('role','group');desktopThemeSwitch.setAttribute('aria-label','Modo de color');
+desktopThemeSwitch.innerHTML=[['light','Modo claro','sun'],['dark','Modo oscuro','moon']].map(([id,name,icon])=>`<button type="button" data-quick-theme="${id}" aria-label="${name}" title="${name}">${ic(icon)}</button>`).join('');
+desktopThemeSwitch.onclick=event=>{
+ const button=event.target.closest('[data-quick-theme]');
+ if(!button||button.getAttribute('aria-pressed')==='true')return;
+ const id=button.dataset.quickTheme,root=document.documentElement;
+ if(!document.startViewTransition||reduceMotion())return applyTheme(id);
+ // El nuevo modo se revela en círculo desde el botón: dice de dónde viene el cambio.
+ const box=button.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2,radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+ root.dataset.themeReveal='';
+ const transition=document.startViewTransition(()=>applyTheme(id));
+ transition.ready.then(()=>root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${radius}px at ${x}px ${y}px)`]},{duration:560,easing:'cubic-bezier(.22,1,.36,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
+ transition.finished.finally(()=>delete root.dataset.themeReveal);
+};
+desktopFooterTools.append(desktopSettings,desktopThemeSwitch);
+desktopSidebar.querySelector('.desktop-sidebar-footer').append(desktopFooterTools);
 // Notas del globo en la barra estrecha.
 const desktopNavNotes={dashboard:'Resumen del período',movs:'Lista y calendario',budget:'Plan frente a gasto',goals:'Ahorro por objetivo',analysis:'El año en cifras',cats:'Gastos e ingresos',settings:'Datos y apariencia'};
 // Contraer a iconos: preferencia de este dispositivo; bajo 1050 px la barra queda siempre en iconos.
@@ -34,6 +51,7 @@ function applySidebarMode(animate=false){
  // Barra estrecha: arriba solo el botón de plegar (cápsula de 60 × 60, como la cabecera); «Nuevo movimiento» encabeza el menú.
  const create=desktopSidebar.querySelector('.desktop-create-host');
  if(rail)desktopSidebar.querySelector('.desktop-side-main').prepend(create);else desktopSidebar.querySelector('.desktop-sidebar-head').after(create);
+ create.after(desktopSidebar.querySelector('.desktop-period-host')); // el período sigue a «Nuevo movimiento» en las dos anchuras
  positionHomePeriod();
  sidebarToggle.hidden=!desktopSidebarSpace.matches;
  sidebarToggle.setAttribute('aria-expanded',String(!rail));
@@ -86,7 +104,9 @@ const navTip=document.createElement('div');navTip.className='nav-tip';navTip.set
 function showNavTip(row){
  if(!document.documentElement.hasAttribute('data-sidebar-rail')||document.documentElement.dataset.desktopNav!=='side')return hideNavTip();
  const tab=row.dataset.tab||'settings',box=row.getBoundingClientRect();
- navTip.innerHTML=`<b>${esc(row.getAttribute('aria-label'))}</b><small>${esc(desktopNavNotes[tab]||'')}</small>`;
+ // El calendario de la barra plegada muestra el período elegido en lugar de una nota fija.
+ const month=row.id==='monthLabel';
+ navTip.innerHTML=month?`<b>Período</b><small>${esc(row.textContent.trim())}</small>`:`<b>${esc(row.getAttribute('aria-label'))}</b><small>${esc(desktopNavNotes[tab]||'')}</small>`;
  const y=box.top+box.height/2-navTip.offsetHeight/2,x=box.right+14;
  // El globo salta de fila en fila con resorte; al aparecer, nace en su sitio.
  if(!navTip.classList.contains('show'))navTip.style.transition='none';
@@ -95,10 +115,11 @@ function showNavTip(row){
  navTip.classList.add('show');
 }
 function hideNavTip(){navTip.classList.remove('show');}
-desktopSidebar.addEventListener('pointerover',event=>{const row=event.target.closest('#tabs>button,.desktop-settings');if(row)showNavTip(row);else hideNavTip();});
+desktopSidebar.addEventListener('pointerover',event=>{const row=event.target.closest('#tabs>button,.desktop-settings,#monthLabel');if(row)showNavTip(row);else hideNavTip();});
 desktopSidebar.addEventListener('pointerleave',hideNavTip);
-desktopSidebar.addEventListener('focusin',event=>{const row=event.target.closest('#tabs>button,.desktop-settings');if(row&&row.matches(':focus-visible'))showNavTip(row);});
+desktopSidebar.addEventListener('focusin',event=>{const row=event.target.closest('#tabs>button,.desktop-settings,#monthLabel');if(row&&row.matches(':focus-visible'))showNavTip(row);});
 desktopSidebar.addEventListener('focusout',hideNavTip);
+desktopSidebar.addEventListener('click',event=>{if(event.target.closest('#monthLabel'))hideNavTip();});
 // En PC la navegación es siempre lateral; el título de la sección encabeza la cabecera.
 const desktopSectionTitle=document.createElement('h1');
 desktopSectionTitle.id='desktopSectionTitle';
@@ -119,9 +140,9 @@ homePeriodControls.before(homePeriodAnchor);
 const monthNavNode = $('#monthLabel').closest('.month-nav'), monthNavAnchor = document.createComment('Selector de mes'), periodHost = desktopSidebar.querySelector('.desktop-period-host');
 monthNavNode.before(monthNavAnchor);
 function positionHomePeriod() {
- // En PC el modo de período acompaña al selector de mes; con la barra ancha ambos van bajo «Nuevo movimiento».
+ // En PC el período y el selector de mes viven siempre en la barra, bajo «Nuevo movimiento», plegada o no.
  const root = document.documentElement, inHeader = root.dataset.desktopNav === 'side', monthNav = monthNavNode;
- if (inHeader && !root.hasAttribute('data-sidebar-rail')) { if (monthNav.parentElement !== periodHost) periodHost.append(monthNav); }
+ if (inHeader) { if (monthNav.parentElement !== periodHost) periodHost.append(monthNav); }
  else if (monthNav.previousSibling !== monthNavAnchor) monthNavAnchor.after(monthNav);
  if (inHeader && homePeriodControls.nextElementSibling !== monthNav) monthNav.before(homePeriodControls);
  else if (!inHeader && homePeriodControls.previousSibling !== homePeriodAnchor) homePeriodAnchor.after(homePeriodControls);
@@ -142,6 +163,19 @@ function updateDesktopNavigation(){
  const chip=$('#profChip');let mail=chip.querySelector('.prof-mail');
  if(!mail){mail=document.createElement('span');mail.className='prof-mail';$('#profNm').after(mail);}
  const address=(typeof sessionActive==='function'&&sessionActive()&&readSession()?.email)||'Este dispositivo',at=address.indexOf('@')+1;
+ // Cambio rápido de modo: marca el modo que se ve ahora (también cuando sigue al sistema).
+ const shown=typeof curTheme==='function'?curTheme().id:'light';
+ desktopThemeSwitch.querySelectorAll('[data-quick-theme]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.quickTheme===shown)));
+ desktopThemeSwitch.dataset.mode=shown;
+ // Contadores del menú, como en la referencia: movimientos del período, metas propias y categorías activas.
+ if(typeof planTx==='function'){
+  const counts={movs:planTx(currentMonth).length,goals:state.goals.length,cats:state.categories.filter(c=>!isArch(c,currentMonth)).length};
+  for(const [tab,n] of Object.entries(counts)){
+   const row=$(`#tabs [data-tab="${tab}"]`);let badge=row.querySelector('.tb-n');
+   if(!badge){badge=document.createElement('span');badge.className='tb-n';badge.setAttribute('aria-hidden','true');row.append(badge);}
+   badge.textContent=n||'';
+  }
+ }
  // Punto de corte después de «@»: en la barra angosta el correo baja de línea en vez de recortarse.
  requestAnimationFrame(syncSidebarHeight);
  if(mail.title!==address){mail.title=address;mail.replaceChildren(...(at?[address.slice(0,at),document.createElement('wbr'),address.slice(at)]:[address]));}

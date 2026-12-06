@@ -56,8 +56,20 @@ function renderPeriodEditor(){
  $('#periodExample').textContent=fmtDateLong(start)+' – '+fmtDateLong(end);
  $('#periodShortMonth').hidden=d.day<29;
 }
-function openPeriodEditor(fromHeader=false){periodDraft={enabled:cycleEnabled(),day:cycleDay(),fromHeader};renderPeriodEditor();$('#periodDialog').showModal();}
-document.addEventListener('click',e=>{if(e.target.closest('[data-period-open]'))openPeriodEditor();});
+function openPeriodEditor(fromHeader=false,anchor=null){
+ periodDraft={enabled:cycleEnabled(),day:cycleDay(),fromHeader};renderPeriodEditor();
+ const dialog=$('#periodDialog'),card=anchor?.closest('#desktopSidebar .desktop-period-host');
+ // Desde la barra ancha, el período se abre pequeño junto a su tarjeta en lugar de centrado.
+ const anchored=Boolean(card);
+ dialog.classList.toggle('anchored',anchored);
+ dialog.showModal();
+ if(anchored){
+  const box=card.getBoundingClientRect();
+  dialog.style.left=Math.round(box.right+12)+'px';
+  dialog.style.top=Math.round(Math.max(12,Math.min(box.top,innerHeight-dialog.offsetHeight-12)))+'px';
+ }else{dialog.style.left='';dialog.style.top='';}
+}
+document.addEventListener('click',e=>{const trigger=e.target.closest('[data-period-open]');if(trigger)openPeriodEditor(false,trigger);});
 document.addEventListener('click',e=>{
  if(!periodDraft||!e.target.closest('#periodDialog'))return;
  const mode=e.target.closest('[data-period-mode]'),day=e.target.closest('[data-period-day]');

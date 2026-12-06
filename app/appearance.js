@@ -294,8 +294,19 @@ function dpPlace(){
   const vv=window.visualViewport, zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
   const x=vv?.offsetLeft||0, y=vv?.offsetTop||0, width=vv?.width||innerWidth, height=vv?.height||innerHeight;
   dpEl.style.maxHeight=Math.max(0,(height-16)/zoom)+'px';
+  // Desde la barra ancha, el selector se abre pequeño junto a la tarjeta de período; se marca antes de medir su ancho.
+  const card = dpS.anchor.closest('#desktopSidebar .desktop-period-host'), side = Boolean(card);
+  dpEl.toggleAttribute('data-side', side);
   const r = dpS.anchor.getBoundingClientRect(), w = dpEl.offsetWidth*zoom, h = dpEl.offsetHeight*zoom;
   const gutter = dpS.cycle && mobileLayout.matches ? parseFloat(getComputedStyle(document.body).getPropertyValue('--page-gutter'))*zoom : 8;
+  if (side){
+   const c = card.getBoundingClientRect(), sw = dpEl.offsetWidth*zoom, sh = dpEl.offsetHeight*zoom;
+   dpEl.classList.remove('up');
+   dpEl.style.left = (c.right + 12)/zoom + 'px';
+   dpEl.style.top = Math.max(y+12, Math.min(c.top, y+height-sh-12))/zoom + 'px';
+   dpEl.style.transformOrigin = 'left top';
+   return;
+  }
   let left = dpS.align === 'center' ? r.left + r.width / 2 - w / 2 : r.left;
   left = Math.max(x+gutter, Math.min(left, x+width-w-gutter));
   const up = r.bottom+8+h>y+height-8 && r.top-y>y+height-r.bottom;
@@ -328,7 +339,7 @@ function dpRender(){
     head = `<button class="dp-nav" data-dp="pm" aria-label="Mes anterior">${ic('chevron-left')}</button><button class="dp-t" data-dp="tomonths" title="Elegir mes">${monthLong(S.y + '-' + pad2(S.m))}</button><button class="dp-nav" data-dp="nm" aria-label="Mes siguiente">${ic('chevron-right')}</button>`;
     body = `<div class="dp-g days">${DP_W.map(w => `<div class="dp-wd">${w}</div>`).join('')}${cells.join('')}</div>`;
   }
-  const foot = S.mode === 'month' ? `<button data-dp="today">${S.cycle ? 'Este ciclo' : 'Este mes'}</button>${S.editPeriod ? `<button class="dp-period-edit" data-dp="period" aria-haspopup="dialog" aria-controls="periodDialog">Mes o ciclo ${ic('chevron-right')}</button>` : ''}`
+  const foot = S.mode === 'month' ? `<button data-dp="today">${S.cycle ? 'Este ciclo' : 'Este mes'}</button>${S.editPeriod ? `<button class="dp-period-edit" data-dp="period" aria-haspopup="dialog" aria-controls="periodDialog">${S.periodLabel ? ic('calendar-days') + esc(S.periodLabel) : 'Mes o ciclo ' + ic('chevron-right')}</button>` : ''}`
     : `${S.clearable ? '<button class="muted-b" data-dp="clear">Quitar fecha</button>' : '<span></span>'}<button data-dp="today">Hoy</button>`;
   dpEl.innerHTML = `<div class="dp-h">${head}</div><div class="dp-body">${body}</div><div class="dp-f">${foot}</div>`;
   const grid = dpEl.querySelector('.dp-g');
@@ -354,7 +365,7 @@ dpEl.addEventListener('click', e => {
   else if (a === 'm'){ if (S.mode === 'month') return dpPick(S.y + '-' + pad2(b.dataset.v), b); S.m = Number(b.dataset.v); S.view = 'days'; }
   else if (a === 'd') return dpPick(b.dataset.v, b);
   else if (a === 'today') return dpPick(S.cycle ? cycleMonthForDate() : S.mode === 'month' ? thisMonth() : todayISO());
-  else if (a === 'period'){ dpClose(true); return openPeriodEditor(true); }
+  else if (a === 'period'){ dpClose(true); return openPeriodEditor(true, $('#monthLabel')); }
   else if (a === 'clear') return dpPick('');
   else return;
   dpRender(); dpPlace();
@@ -421,8 +432,11 @@ function dpField(input, opts = {}){
 dpField($('#fDate'));
 dpField($('#gDeadline'), {clearable:true, placeholder:'Sin fecha límite'});
 dpField($('#wdDate'));
+const sideMonth = () => Boolean($('#monthLabel').closest('#desktopSidebar'));
 $('#monthLabel').onclick = () => dpOpen($('#monthLabel'), {
   mode:'month', value:currentMonth, align:'center', cycle:displayedCycle(),
-  editPeriod:mobileLayout.matches && ['dashboard','budget'].includes(activeTab()),
+  editPeriod:(mobileLayout.matches && ['dashboard','budget'].includes(activeTab())) || sideMonth(),
+  // En la barra ancha, «Mes calendario» vive en el pie del selector junto a «Este mes».
+  periodLabel:sideMonth() ? (cycleEnabled() ? 'Ciclo · día ' + cycleDay() : 'Mes calendario') : '',
   onPick:goMonth
 });

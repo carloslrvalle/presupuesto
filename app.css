@@ -4949,3 +4949,18 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
  html[data-desktop-nav=side][data-sidebar-rail]:has(#tab-dashboard.active) .topbar{display:none}
  html[data-desktop-nav=side][data-sidebar-rail]:has(#tab-dashboard.active) main.wrap{margin-top:var(--sidebar-inset)}
 }
+/* 1.10.215: un solo borde de texto. En las tarjetas de Inicio las cajas (pastillas, mosaicos, iconos) se apoyan en el borde
+   del contenido y todo texto empieza 10 px adentro, a la altura del texto de las pastillas. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] #tab-dashboard{--text-x:10px}
+ html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.act-range,.dashboard-kpis>.kpi .delta){padding-inline:var(--text-x)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary>:is(.value,.metric-preview:not(:has(>.delta))),
+ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:var(--text-x)}
+ html[data-desktop-nav=side] #tab-dashboard .act-plot{margin-inline-start:var(--text-x)}
+ html[data-desktop-nav=side] #tab-dashboard .act-tile{padding-inline:var(--text-x)}
+ /* Período de la barra ancha como una fila del menú: flecha anterior en la columna de iconos, mes y rango en la de texto
+    y flecha siguiente al final (centro a 24 px del borde, como el botón de plegar). */
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav{gap:0}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{display:block;padding:0 4px 0 8px;line-height:32px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){margin-top:-8px;padding-inline-start:42.4px;text-align:left}
+}

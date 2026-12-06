@@ -65,7 +65,7 @@ function openPeriodEditor(fromHeader=false,anchor=null){
  dialog.showModal();
  if(anchored){
   const box=card.getBoundingClientRect();
-  dialog.style.left=Math.round(box.right+12)+'px';
+  dialog.style.left=Math.round(card.closest('#desktopSidebar').getBoundingClientRect().right+12)+'px';
   dialog.style.top=Math.round(Math.max(12,Math.min(box.top,innerHeight-dialog.offsetHeight-12)))+'px';
  }else{dialog.style.left='';dialog.style.top='';}
 }

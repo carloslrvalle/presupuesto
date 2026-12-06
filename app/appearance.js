@@ -302,7 +302,7 @@ function dpPlace(){
   if (side){
    const c = card.getBoundingClientRect(), sw = dpEl.offsetWidth*zoom, sh = dpEl.offsetHeight*zoom;
    dpEl.classList.remove('up');
-   dpEl.style.left = (c.right + 12)/zoom + 'px';
+   dpEl.style.left = (card.closest('#desktopSidebar').getBoundingClientRect().right + 12)/zoom + 'px'; // 12 px de lienzo, como entre barra y contenido
    dpEl.style.top = Math.max(y+12, Math.min(c.top, y+height-sh-12))/zoom + 'px';
    dpEl.style.transformOrigin = 'left top';
    return;

@@ -4965,10 +4965,10 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){margin-top:-8px;padding-inline-start:42.4px;text-align:left}
 }
 /* 1.10.215: el resalte de Movimientos recientes no se corta. #topExp recorta filas por alto, así que su caja se ensancha
-   12 px por lado (y 4 px arriba para la subida de 2 px) y la fila ocupa ese ancho; el texto no se mueve.
+   hasta el borde de su tarjeta (16 px por lado, para que el filo de 1 px de la sombra no se corte) (y 4 px arriba para la subida de 2 px) y la fila ocupa ese ancho; el texto no se mueve.
    Radio concéntrico con el icono: 10 px del icono + 12 px de margen. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side] #topExp{margin:-4px -12px 0;padding:4px 12px 0}
+ html[data-desktop-nav=side] #topExp{margin:-4px -16px 0;padding:4px 16px 0}
 }
 /* 1.10.215: radio único de fila (--radius-row, 22 px) para todo resalte de fila en PC: al pasar y al seleccionar.
    Es el del icono (10 px) más su margen (12 px); en filas de 44 px o menos queda en cápsula. Las cajas que contienen
@@ -4982,3 +4982,27 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
  html[data-desktop-nav=side][data-sidebar-rail] :is(#tabs>button,#tabs>#tabInd,#tabs .nav-hover){border-radius:var(--radius-lg)}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-main>.desktop-sidebar-footer{border-radius:calc(var(--radius-row) + 4px)}
 }
+/* 1.10.215: «Nuevo movimiento» con la forma de fila. Período de la barra ancha en un recuadro como el de la cuenta
+   (mismo borde, fondo y radio 22 + 4): flecha anterior en la columna de iconos, mes y rango en la de texto, flecha
+   siguiente en la columna final; las flechas quedan centradas en el alto del recuadro. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #fab{border-radius:var(--radius-row)!important}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-top>.desktop-period-host,
+ html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-top>.desktop-period-host{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) 32px;grid-template-rows:auto auto;align-content:center;column-gap:8px;min-height:46px;margin:0 0 8px;padding:4px 7px;border:1px solid var(--border);border-radius:calc(var(--radius-row) + 4px);background:var(--bg);box-shadow:var(--shadow-xs)}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav{display:contents}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host #prevM{grid-area:1/1/3/2;align-self:center}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host #nextM{grid-area:1/3/3/4;align-self:center}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{grid-area:1/2;align-self:end;height:20px;min-height:20px;padding:0;line-height:20px;border-radius:6px}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel:only-of-type,
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host:not(:has(.period-range)) #monthLabel{grid-row:1/3;align-self:center}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){grid-area:2/2;align-self:start;margin:0;padding:0}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period>.period-range{line-height:16px}
+}
+/* 1.10.215: selector de mes junto a la barra con la misma regla de formas: celdas y botones del pie en cápsula
+   (--radius-row), flechas redondas como las de la barra y contenedor concéntrico (radio de celda + 8 px de relleno). */
+#budgetDatePicker[data-side]{border-radius:calc(var(--radius-row) + 8px)}
+#budgetDatePicker[data-side] :is(.dp-g.months .dp-c,.dp-f button,.dp-t){border-radius:var(--radius-row)}
+#budgetDatePicker[data-side] .dp-nav{border-radius:50%}
+#budgetDatePicker[data-side] .dp-g{margin-inline:0}
+html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
+#periodDialog.anchored :is(.dlg-foot .btn,.dlg-head .iconbtn,.period-day-grid>button){border-radius:var(--radius-row)}

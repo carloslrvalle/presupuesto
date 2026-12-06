@@ -4964,3 +4964,10 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{display:block;padding:0 4px 0 8px;line-height:32px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){margin-top:-8px;padding-inline-start:42.4px;text-align:left}
 }
+/* 1.10.215: el resalte de Movimientos recientes no se corta. #topExp recorta filas por alto, así que su caja se ensancha
+   12 px por lado (y 4 px arriba para la subida de 2 px) y la fila ocupa ese ancho; el texto no se mueve.
+   Radio concéntrico con el icono: 10 px del icono + 12 px de margen. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] #topExp{margin:-4px -12px 0;padding:4px 12px 0}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row{border-radius:22px}
+}

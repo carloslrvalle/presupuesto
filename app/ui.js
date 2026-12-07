@@ -698,9 +698,9 @@ function rollDigits(el, text, dur){
   el._rollMap = map; el._rollText = el.textContent;
 }
 const rollsDigits = el => el.matches('#anKpis .value,#tab-dashboard .dashboard-kpis .value') || (mobileLayout.matches && el.id==='mobileBudgetTotal');
-function animateDigit(digit, from, duration = MOTION.number, to = 'translateY(calc(var(--n) * -1lh))'){
+function animateDigit(digit, from, duration = MOTION.number, to = 'translateY(calc(var(--n) * -1lh))', easing = MOTION.dataEase){
   digit._spin = holdUntilPainted(digit.animate([{transform:from},{transform:to}],
-    {pseudoElement:'::before',duration,easing:MOTION.dataEase}));
+    {pseudoElement:'::before',duration,easing}));
 }
 // Reutiliza las columnas montadas. Un cambio de valor en curso tiene prioridad.
 function spinValue(el){
@@ -712,7 +712,7 @@ function spinValue(el){
     // Cada columna da una vuelta completa (10 filas) desde su dígito hasta el mismo dígito en la segunda tira:
     // todas avanzan a la vez y a la misma velocidad, así las cifras giran alineadas, también los ceros.
     const row = Number(digit._target) || 0;
-    animateDigit(digit,`translateY(-${row}lh)`,MOTION.number,`translateY(-${row + 10}lh)`);
+    animateDigit(digit,`translateY(-${row}lh)`,MOTION.trace,`translateY(-${row + 10}lh)`,MOTION.ease); // 10 filas en 520 ms con entrada y salida suaves parpadeaban: más tiempo y frenado largo
   }
 }
 function countUp(el, to, kind = 'money', cls, animateDigits = true){

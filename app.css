@@ -5091,5 +5091,7 @@ html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap :is(#tab-dashbo
 /* PC: las cifras de Inicio no se despliegan; sin flecha, sin cursor de enlace ni contorno al pasar. */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>summary{cursor:default}
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure .metric-chevron,html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>.metric-expanded{display:none}
-/* Cifras de Inicio en PC: misma distancia título–importe que Actividad (10 px). */
-html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>summary .value{margin-top:4px}
+/* Cifras de Inicio en PC: el importe se apoya en el mismo borde que las pastillas de título y variación,
+   y queda a la misma distancia óptica de las dos (unos 10 px hasta la mayúscula y desde la línea base). */
+html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosure>summary>.value.value{margin-top:0;padding-inline-start:0}
+html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}

@@ -515,6 +515,8 @@ document.addEventListener('click',e=>{
  const summary=e.target.closest('summary');if(!summary)return;
  const details=summary.parentElement;
  if(details.tagName!=='DETAILS'||details.matches('.settings-disclosure'))return;
+ // En PC las cifras de Inicio son tarjetas fijas (ver positionDesktopNavigation).
+ if(document.documentElement.dataset.desktopNav==='side'&&details.matches('#tab-dashboard .dashboard-kpis>.metric-disclosure')){e.preventDefault();return;}
  if(details.matches('.analysis-month-picker,.cat-actions')){
   e.preventDefault();setMenuDisclosure(details,!menuDisclosureOpen(details));return;
  }
@@ -696,8 +698,8 @@ function rollDigits(el, text, dur){
   el._rollMap = map; el._rollText = el.textContent;
 }
 const rollsDigits = el => el.matches('#anKpis .value,#tab-dashboard .dashboard-kpis .value') || (mobileLayout.matches && el.id==='mobileBudgetTotal');
-function animateDigit(digit, from, duration = MOTION.number){
-  digit._spin = holdUntilPainted(digit.animate([{transform:from},{transform:'translateY(calc(var(--n) * -1lh))'}],
+function animateDigit(digit, from, duration = MOTION.number, to = 'translateY(calc(var(--n) * -1lh))'){
+  digit._spin = holdUntilPainted(digit.animate([{transform:from},{transform:to}],
     {pseudoElement:'::before',duration,easing:MOTION.dataEase}));
 }
 // Reutiliza las columnas montadas. Un cambio de valor en curso tiene prioridad.
@@ -706,9 +708,11 @@ function spinValue(el){
   const digits = [...el.querySelectorAll('.nf-d:not(.nf-money-ghost)')];
   if (digits.some(digit=>['running','paused'].includes(digit._spin?.playState))) return;
   for (const digit of digits){
-    if (digit._target === '0' && el._countValue !== 0) continue;
     digit._spin?.cancel();
-    animateDigit(digit,digit._target === '0' ? 'translateY(-1lh)' : 'translateY(0)');
+    // Cada columna da una vuelta completa (10 filas) desde su dígito hasta el mismo dígito en la segunda tira:
+    // todas avanzan a la vez y a la misma velocidad, así las cifras giran alineadas, también los ceros.
+    const row = Number(digit._target) || 0;
+    animateDigit(digit,`translateY(-${row}lh)`,MOTION.number,`translateY(-${row + 10}lh)`);
   }
 }
 function countUp(el, to, kind = 'money', cls, animateDigits = true){

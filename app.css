@@ -2262,7 +2262,7 @@ body.sel-on .toast{bottom:150px}
 .nf-c{display:inline-block;vertical-align:top;height:1lh;white-space:pre}
 .nf-d{position:relative;overflow:hidden;font-variant-numeric:tabular-nums;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
 .nf-g{color:transparent}
-.nf-d::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";position:absolute;inset:0 0 auto;text-align:center;white-space:pre;transform:translateY(calc(var(--n,0) * -1lh));transition:transform var(--nf-dur,0ms) var(--motion-data-ease)}
+.nf-d::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";position:absolute;inset:0 0 auto;text-align:center;white-space:pre;transform:translateY(calc(var(--n,0) * -1lh));transition:transform var(--nf-dur,0ms) var(--motion-data-ease)}
 .nf-in{animation:nfIn var(--nf-dur,var(--motion-number)) var(--motion-data-ease) both}
 @keyframes nfIn{from{opacity:0;transform:translateY(.35lh) scale(.9)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.nf-d::before{transition:none}.nf-in{animation:none}}
@@ -3690,7 +3690,7 @@ html[data-large-text] .month-nav{height:auto}
     Cada icono vive en una casilla fija de 40 px: al plegar solo cambia el ancho y los nombres se desvanecen, nada salta. */
  html[data-desktop-nav=side]{--desktop-sidebar-width:256px;--sidebar-inset:12px}
  html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:64px}
- html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) calc(var(--frame-left) + var(--sidebar-inset));gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04);transition:width var(--motion-panel) var(--motion-ease)}
+ html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) var(--sidebar-inset);gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04);transition:width var(--motion-panel) var(--motion-ease)}
  #desktopSidebar.no-motion,#desktopSidebar.no-motion *{transition:none!important}
  .desktop-sidebar-head{position:relative;display:flex;align-items:center;gap:4px;min-height:40px;transition:min-height var(--motion-panel) var(--motion-ease)}
  .desktop-sidebar-head>.desktop-brand-host{flex:1;min-width:0}
@@ -3712,8 +3712,8 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side] #tabs .tb-i{width:40px;height:40px}
  html[data-desktop-nav=side] #tabs .tb-i>.vi{width:18px;height:18px}
  html[data-desktop-nav=side] #tabs>#tabInd{background:var(--surface-2);box-shadow:none}
- html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3)),transform var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3))}
- html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transform:translateX(-6px);transition-duration:var(--motion-fast);transition-delay:0ms}
+ html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-popup) var(--motion-ease) calc(160ms + 15ms * var(--i,0))}
+ html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transition-duration:90ms;transition-delay:0ms}
  .nav-hover{position:absolute;z-index:0;top:0;left:0;right:0;height:40px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface-2) 55%,transparent);opacity:0;pointer-events:none;transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
  .nav-hover.show{opacity:1}
  .nav-hover:not(.show){transition:opacity var(--motion-fast) var(--motion-ease)}
@@ -4288,7 +4288,7 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 /* ==================== 1.10.210: secciones en cápsulas, barra lateral angosta y hover parejo ==================== */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Barra de 224 px y el alta arriba del menú: sin margen propio para el «+», el grupo queda centrado con 12 px de lienzo a cada lado. */
- html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--card-lift:0 1px 2px rgb(17 24 39 / .04)}
+ html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--card-lift:0 1px 2px rgb(17 24 39 / .06),0 6px 16px -4px rgb(17 24 39 / .08),0 24px 40px -16px rgb(17 24 39 / .12)}
  html[data-desktop-nav=side] body{--frame-end:var(--sidebar-inset)}
  #desktopSidebar #fab{position:relative;inset:auto;display:flex;align-items:center;width:100%;min-width:0;height:40px;padding:0;overflow:hidden;white-space:nowrap;border-radius:var(--radius)!important;box-shadow:none;font:inherit;font-size:var(--type-item);font-weight:500;transition:background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
  #desktopSidebar #fab[hidden]{display:flex!important;visibility:hidden}
@@ -4310,7 +4310,7 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),
  html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-dashboard>#firstMovement[hidden]{display:none}
- html[data-mode=dark][data-desktop-nav=side]{--card-lift:none}
+ html[data-mode=dark][data-desktop-nav=side]{--card-lift:inset 0 1px rgb(255 255 255 / .06),0 1px 2px rgb(0 0 0 / .5),0 16px 36px -12px rgb(0 0 0 / .7)}
  /* Nombre y correo completos: bajan de línea (el correo, después de «@») en vez de recortarse. */
  html:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host :is(.prof-nm,.prof-mail){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
  #desktopSidebar #syncBadge{width:28px;min-width:28px;padding:0}
@@ -4373,7 +4373,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-dashboard .dashboard-kpis>.kpi>summary .label{max-width:calc(100% - 24px)}
  #tab-dashboard .dashboard-kpis summary:focus-visible{outline-offset:-2px;border-radius:var(--radius-card)}
  #tab-dashboard .dashboard-kpis .metric-trend{margin-inline:-16px}
- @media(hover:hover){#tab-dashboard .dashboard-kpis>.kpi:hover{border-color:color-mix(in srgb,var(--muted) 35%,var(--border))}}
  #tab-dashboard #dashboardEvolutionValues{display:none}
  #tab-budget>.budget-mix{margin:0 0 32px}
  #tab-budget>.budget-mix .section-title{margin:0 0 12px}
@@ -4545,8 +4544,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading>.btn{height:28px;min-height:28px;padding-block:0}
 
  /* ==================== 1.10.212: densidad de PC, Inicio a la altura de la ventana ==================== */
- /* Densidad: todo un escalón más chico (cifras 24 px, títulos 12 px, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
- :root{--content-width:1280px;--type-item:.8125rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.5rem;--radius-card:24px}
+ /* Densidad: todo un escalón más chico (cifras 26 px, títulos 12 px, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
+ :root{--content-width:1280px;--type-item:.8125rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.625rem;--radius-card:24px}
  html[data-desktop-nav=side]{--desktop-sidebar-width:208px;--control-height:36px}
  html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:16px}
  html[data-desktop-nav=side] #tabs>button,#desktopSidebar #fab{height:36px;min-height:36px;font-size:13px}
@@ -4872,7 +4871,6 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi .metric-chevron{display:none}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary .label{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
- @media(hover:hover){html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary:hover .label{background:color-mix(in srgb,var(--text) 10%,var(--surface-2))}}
 
  /* Período minimalista: sin rellenos de fondo al pasar o abrir; solo cambia el color del texto y del icono. */
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host :is(.period-trigger,.month-label),
@@ -5082,3 +5080,16 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
  #tab-movs #view-list #movExtraFilters{grid-column:1/-1}
  #tab-movs #view-list #movementInsight{grid-row:1/span 2}
 }
+/* Al plegar o abrir la barra, gráficos y mapa se redibujan al terminar: mientras tanto no invaden la tarjeta vecina. */
+html:has(#desktopSidebar.sliding) .dashboard-figure{overflow:clip}
+/* Profundidad sutil: todas las tarjetas de Inicio comparten la sombra de las demás superficies. */
+html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap :is(#tab-dashboard .dashboard-kpis>.kpi.card,#tab-dashboard>.dashboard-activity){box-shadow:var(--card-lift)}
+/* Gráfico de ingresos y gastos en grises, como Actividad: el color queda para las cifras de arriba. withAlpha necesita hex. */
+:root{--evo-income:#27272a;--evo-expense:#a1a1aa}
+@media(prefers-color-scheme:dark){:root:not([data-mode=light]){--evo-income:#e4e4e7;--evo-expense:#71717a}}
+:root[data-mode=dark]{--evo-income:#e4e4e7;--evo-expense:#71717a}
+/* PC: las cifras de Inicio no se despliegan; sin flecha, sin cursor de enlace ni contorno al pasar. */
+html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>summary{cursor:default}
+html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure .metric-chevron,html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>.metric-expanded{display:none}
+/* Cifras de Inicio en PC: misma distancia título–importe que Actividad (10 px). */
+html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>summary .value{margin-top:4px}

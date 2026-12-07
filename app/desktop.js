@@ -53,6 +53,8 @@ function applySidebarMode(animate=false){
  const create=desktopSidebar.querySelector('.desktop-create-host');
  if(rail)desktopSidebar.querySelector('.desktop-side-main').prepend(create);else desktopSidebar.querySelector('.desktop-sidebar-head').after(create);
  create.after(desktopSidebar.querySelector('.desktop-period-host')); // el período sigue a «Nuevo movimiento» en las dos anchuras
+ // Cambian de cápsula y de forma: se ocultan durante el cambio de ancho y aparecen ya en su sitio (antes saltaban a la vista).
+ if(smooth)[create,create.nextElementSibling].forEach(node=>node.animate([{opacity:0},{opacity:0,offset:.5},{opacity:1}],{duration:MOTION.panel*1.75,easing:'ease-out'}));
  positionHomePeriod();
  sidebarToggle.hidden=!desktopSidebarSpace.matches;
  sidebarToggle.setAttribute('aria-expanded',String(!rail));
@@ -77,7 +79,7 @@ function applySidebarMode(animate=false){
  }else requestAnimationFrame(()=>desktopSidebar.classList.remove('no-motion'));
  // El indicador espera a que la barra termine de cambiar de ancho.
  // Las medidas pesadas (60–300 ms) esperan también a la cascada de nombres: hechas a los 240 ms la congelaban a medias.
- const settle=()=>{desktopSidebar._sliding=false;desktopSidebar.classList.remove('sliding');if(smooth){syncSidebarHeight();if(activeTab()==='dashboard')renderActivity(false);}moveTabInd(false);fitMetricValues();};
+ const settle=()=>{desktopSidebar._sliding=false;desktopSidebar.classList.remove('sliding');if(smooth){syncSidebarHeight();if(activeTab()==='dashboard'){renderActivity(false);document.querySelectorAll('#tab-dashboard .dashboard-kpis .value,#activityCard :is([data-act=total],.act-n)').forEach(spinValue);}}moveTabInd(false);fitMetricValues();};
  desktopSidebar._slideEnd=setTimeout(()=>{
   if(!smooth)return settle();
   const token=desktopSidebar._slideEnd;
@@ -200,6 +202,8 @@ function updateDesktopNavigation(){
 function positionDesktopNavigation(){
  const side=desktopSurface.matches;
  document.documentElement.dataset.desktopNav=side?'side':'top';
+ // En PC las cifras de Inicio son tarjetas fijas: no se despliegan ni reciben foco.
+ document.querySelectorAll('#tab-dashboard .dashboard-kpis>.metric-disclosure').forEach(card=>{const summary=card.querySelector('summary');if(side){card.open=false;summary.tabIndex=-1;}else summary.removeAttribute('tabindex');});
  positionHomePeriod();
  const focused=document.activeElement;
  for(const {node,parent,anchor} of desktopNodes){

@@ -4,10 +4,11 @@ let chBars;
 function deltaTxt(cur, prev, type, prevM){
   if (!prev && !cur) return '';
   if (!prev) return `<span class="delta muted">nuevo vs ${monthAbbr(prevM)}</span>`;
-  const p = (cur - prev) / prev * 100;
+  // Tasa: diferencia en puntos; importes: variación sobre el valor absoluto anterior (el saldo puede ser negativo).
+  const rate = type === 'rate', p = rate ? cur - prev : (cur - prev) / Math.abs(prev) * 100;
   if (Math.abs(p) < 1) return `<span class="delta muted">= ${monthAbbr(prevM)}</span>`;
   const up = p > 0, good = type === 'expense' ? !up : up;
-  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${Math.abs(p).toFixed(0)}% vs ${monthAbbr(prevM)}</span>`;
+  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${Math.abs(p).toFixed(0)}${rate ? ' pts' : '%'} vs ${monthAbbr(prevM)}</span>`;
 }
 // Relleno de las barras de avance: degradado del tono de la categoría; ámbar/rojo suaves en alerta
 // Mismo brillo y saturación para todos los tonos → barras armónicas aunque las categorías tengan colores muy distintos
@@ -135,6 +136,9 @@ function renderDashboard(){
   const expensePreview = $('#kExpensePreview');
   expensePreview.classList.remove('neg');
   expensePreview.innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
+  $('#kBalancePreview').innerHTML = deltaTxt(cash.total, cash.previous, 'balance', pm) || 'Al cierre del período';
+  const prevRate = planSavings(pm).rate;
+  $('#kSavingsPreview').innerHTML = sv.rate != null && prevRate != null ? deltaTxt(sv.rate, prevRate, 'rate', pm) : 'Sobre tus ingresos del mes';
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderCharts(txs, previous);
   renderActivity(false);
@@ -595,7 +599,7 @@ function renderCharts(txs,previous){
   $('#trendReading').value = '';
   const title = items => items.length ? planLabel(months[items[0].dataIndex]) : '';
   const monthTick = index => monthShort(months[index]).slice(0,3);
-  const colors = ['--income-chart','--expense-chart'].map(cssVar);
+  const colors = ['--evo-income','--evo-expense'].map(cssVar);
   const datasets = values.map((v,i)=>({
     ...v, borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, borderCapStyle:'round', borderJoinStyle:'round',
     cubicInterpolationMode:'monotone', spanGaps:false, borderDash:[],

@@ -66,7 +66,7 @@ function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing
  expensePreview.textContent=!bExp?'Sin presupuesto':overBudget?`Te pasaste ${fmt(-expenseRemaining)} del presupuesto`:`Disponible del presupuesto: ${fmt(expenseRemaining)}`;
  expensePreview.classList.toggle('neg',!!overBudget);
  $('#kBalancePreview').textContent='Al cierre del período';
- $('#kSavingsPreview').textContent='Sobre tus ingresos';
+ $('#kSavingsPreview').textContent='Sobre tus ingresos del mes';
  $('#kIncomeSub').innerHTML=row('Esperado',bInc?fmt(bInc):'Sin definir')+row(!bInc&&inc?'No previsto':inc>bInc&&bInc?'Adicional':'Por recibir',bInc?fmt(inc>bInc?inc-bInc:incomeRemaining):inc?fmt(inc):'—');
  const incomeFoot=$('#kIncomeFoot');
  incomeFoot.innerHTML=bInc?`${Math.round(inc/bInc*100)}% de lo esperado`:pInc?`${fmt(pInc)} programados`:'Sin expectativa de ingresos';
@@ -631,7 +631,7 @@ function renderCharts(txs,previous){
   }
   chBars?.destroy();
   chBars = new Chart(canvas, {
-    plugins:[...(bars ? [] : [softEdges, insideMonths]),{id:'periodGuide',beforeDatasetsDraw(chart){
+    plugins:[...(bars ? [] : [softEdges, insideMonths, insideScale]),{id:'periodGuide',beforeDatasetsDraw(chart){
       const hit = chart.tooltip?.getActiveElements()[0];
       if (!hit) return;
       const x = chart.scales.x.getPixelForValue(hit.index), {ctx,chartArea} = chart;
@@ -661,6 +661,32 @@ const insideMonths = {id:'insideMonths', afterDatasetsDraw(chart) {
   chart.data.labels.forEach((_, i) => ctx.fillText(tick(i), x.getPixelForValue(i), bottom - 14));
   ctx.restore();
 }};
+// Sin eje propio, la escala va dentro: hasta tres montos redondos con línea tenue. El eje y empieza bajo cero para que
+// las curvas floten, así que sus marcas no sirven; los pasos salen del máximo (1, 2, 2.5 o 5 por potencia de 10).
+const scaleSteps = chart => {
+  const {chartArea:{top}, scales:{y}} = chart, raw = y.max / 3;
+  if (!(raw > 0)) return [];
+  const mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw), out = [];
+  for (let v = step; v < y.max; v += step) { const py = y.getPixelForValue(v); if (py > top + 16) out.push([v, py]); }
+  return out;
+};
+const insideScale = {id:'insideScale',
+  beforeDatasetsDraw(chart) {
+    const {ctx, chartArea:{left, right}} = chart;
+    ctx.save(); ctx.strokeStyle = cssVar('--border'); ctx.setLineDash([2, 4]);
+    scaleSteps(chart).forEach(([, py]) => { ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); });
+    ctx.restore();
+  },
+  afterDatasetsDraw(chart) {
+    const {ctx, chartArea:{left}} = chart;
+    ctx.save(); ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
+    scaleSteps(chart).forEach(([v, py]) => {
+      const text = compactS(v), w = ctx.measureText(text).width + 12;
+      ctx.fillStyle = cssVar('--bg'); ctx.beginPath(); ctx.roundRect(left + 12, py - 10, w, 20, 10); ctx.fill();
+      ctx.fillStyle = cssVar('--muted'); ctx.fillText(text, left + 18, py);
+    });
+    ctx.restore();
+  }};
 
 // Líneas o barras: la preferencia queda en este dispositivo; el cambio se funde y el gráfico nuevo crece con su animación.
 let evoView = null;
@@ -747,7 +773,7 @@ function renderActivity(animate){
   const plot = card.querySelector('.act-plot'), width = plot.clientWidth;
   if (!width) return;
   // Al cambiar el ancho caben otras semanas: se vuelve a dibujar sin animar.
-  if (!card._ro) (card._ro = new ResizeObserver(() => { if (activeTab() === 'dashboard') renderActivity(false); })).observe(plot);
+  if (!card._ro) (card._ro = new ResizeObserver(() => { if (activeTab() === 'dashboard' && !document.getElementById('desktopSidebar')?._sliding) renderActivity(false); })).observe(plot); // al plegar la barra se redibuja al terminar (desktop.js)
   const room = width - ACT.label + ACT.gap;
   const weeks = Math.max(4, Math.min(ACT.weeks, Math.floor(room / (ACT.min + ACT.gap))));
   // Los cuadros crecen hasta llenar el ancho: la rejilla termina justo en el borde derecho.

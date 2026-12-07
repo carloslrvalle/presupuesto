@@ -201,7 +201,7 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
   return `<div class="movement-timeline" data-kind="${kind}">
     <div class="timeline-heading"><span>${title}</span><output for="movementTime">${readout(entries[current])}</output></div>
     <div class="timeline-plot"><div class="timeline-bars" aria-hidden="true">${bars}</div>
-    <input id="movementTime" type="range" min="0" max="${entries.length-1}" value="${current}" step="1" aria-label="${title}" aria-valuetext="${esc(readout(entries[current]))}"></div>
+    <input id="movementTime" type="range" min="0" max="${entries.length-1}" value="${current}" data-rest="${current}" step="1" aria-label="${title}" aria-valuetext="${esc(readout(entries[current]))}"></div>
     <div class="timeline-dates" aria-hidden="true"><span>${label(entries[0][0])}</span><span>${label(entries.at(-1)[0])}</span></div>
   </div>`;
 }
@@ -217,7 +217,10 @@ function highlightMovementTime(input, index) {
   timeline.querySelector('output').value = target.dataset.timelineValue;
 }
 $('#movementInsight').addEventListener('input',e=>{
-  if (e.target.id==='movementTime') highlightMovementTime(e.target,e.target.valueAsNumber);
+  if (e.target.id!=='movementTime') return;
+  // Clic, arrastre o teclado fijan el día: es al que vuelve la lectura cuando el cursor sale.
+  e.target.dataset.rest = e.target.value;
+  highlightMovementTime(e.target,e.target.valueAsNumber);
 });
 $('#movementInsight').addEventListener('pointermove',e=>{
   const input = e.target;
@@ -225,6 +228,17 @@ $('#movementInsight').addEventListener('pointermove',e=>{
   const rect = input.getBoundingClientRect(), count = Number(input.max)+1;
   const index = Math.min(count-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*count)));
   if (index!==input.valueAsNumber) highlightMovementTime(input,index);
+});
+// Un clic sobre el día que el cursor ya asomaba no cambia el valor (no hay «input»): fijarlo al soltar.
+$('#movementInsight').addEventListener('pointerup',e=>{
+  if (e.target.id==='movementTime') e.target.dataset.rest = e.target.value;
+});
+// Pasar el cursor solo asoma otros días; al salir vuelve el día fijado (el último con movimientos o el elegido).
+$('#movementInsight').addEventListener('pointerout',e=>{
+  const input = e.target;
+  if (input.id!=='movementTime' || e.pointerType!=='mouse' || e.buttons) return;
+  const rest = Number(input.dataset.rest);
+  if (rest!==input.valueAsNumber) highlightMovementTime(input,rest);
 });
 
 function renderMovementInsight() {

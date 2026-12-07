@@ -66,8 +66,11 @@ function openPeriodEditor(fromHeader=false,anchor=null){
  if(anchored){
   const box=card.getBoundingClientRect();
   dialog.style.left=Math.round(card.closest('#desktopSidebar').getBoundingClientRect().right+12)+'px';
-  dialog.style.top=Math.round(Math.max(12,Math.min(box.top,innerHeight-dialog.offsetHeight-12)))+'px';
- }else{dialog.style.left='';dialog.style.top='';}
+  const top=Math.round(Math.max(12,Math.min(box.top,innerHeight-dialog.offsetHeight-12))),from=anchor.offsetParent?anchor.getBoundingClientRect():box;
+  dialog.style.top=top+'px';
+  // Crece desde la altura del botón, también cuando el borde de la ventana sube el diálogo.
+  dialog.style.transformOrigin=`left ${Math.round(from.top+from.height/2-top)}px`;
+ }else{dialog.style.left='';dialog.style.top='';dialog.style.transformOrigin='';}
 }
 document.addEventListener('click',e=>{const trigger=e.target.closest('[data-period-open]');if(trigger)openPeriodEditor(false,trigger);});
 document.addEventListener('click',e=>{

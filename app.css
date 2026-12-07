@@ -3699,8 +3699,8 @@ html[data-large-text] .month-nav{height:auto}
  .desktop-sidebar-toggle{position:absolute;top:2px;left:2px;display:grid;width:36px;height:36px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;transform:translateX(calc(var(--desktop-sidebar-width) - 62px));transition:transform var(--motion-panel) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .desktop-sidebar-toggle[hidden]{display:none}
  .desktop-sidebar-toggle>.vi{grid-area:1/1;place-self:center;width:18px;height:18px;transition:opacity var(--motion-fast) var(--motion-ease)}
- .desktop-sidebar-toggle>.vi:last-child,[data-sidebar-rail] .desktop-sidebar-toggle>.vi:first-child{opacity:0}
- [data-sidebar-rail] .desktop-sidebar-toggle>.vi:last-child{opacity:1}
+ .desktop-sidebar-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center;transition:transform var(--motion-panel) var(--motion-ease)}
+ [data-sidebar-rail] .desktop-sidebar-toggle .toggle-chevron{transform:rotate(180deg)}
  .desktop-sidebar-toggle:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:2px}
  @media(hover:hover){.desktop-sidebar-toggle:hover{color:var(--text);background:var(--surface-2)}}
  html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:84px;align-items:flex-start}
@@ -3712,8 +3712,8 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side] #tabs .tb-i{width:40px;height:40px}
  html[data-desktop-nav=side] #tabs .tb-i>.vi{width:18px;height:18px}
  html[data-desktop-nav=side] #tabs>#tabInd{background:var(--surface-2);box-shadow:none}
- html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3)),transform var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3)),filter var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3))}
- html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transform:translateX(-6px);filter:blur(4px);transition-duration:var(--motion-fast);transition-delay:0ms}
+ html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3)),transform var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * (var(--i,0) + 3))}
+ html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transform:translateX(-6px);transition-duration:var(--motion-fast);transition-delay:0ms}
  .nav-hover{position:absolute;z-index:0;top:0;left:0;right:0;height:40px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface-2) 55%,transparent);opacity:0;pointer-events:none;transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
  .nav-hover.show{opacity:1}
  .nav-hover:not(.show){transition:opacity var(--motion-fast) var(--motion-ease)}
@@ -3738,6 +3738,8 @@ html[data-large-text] .month-nav{height:auto}
  /* Globo único de la barra estrecha: salta de fila en fila con resorte. */
  .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:transform var(--motion-panel) var(--motion-spring),opacity var(--motion-fast) var(--motion-ease)}
  .nav-tip.show{opacity:1}
+ /* Oculto también para la accesibilidad y las capturas: con solo opacidad 0 quedaba una cápsula en la esquina 0,0; se oculta al terminar el fundido. */
+ .nav-tip:not(.show){visibility:hidden;transition:transform var(--motion-panel) var(--motion-spring),opacity var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
  .nav-tip small{opacity:.72;font-size:11px}
  @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] #desktopSidebar *,.nav-tip{transition:none!important;animation:none!important}}
  @media(max-width:760px){
@@ -4293,8 +4295,8 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  /* «Volver arriba» ocupa la esquina que dejó el «+», dentro del contenido. */
  html[data-desktop-nav=side] .to-top{right:calc(var(--frame-right) + 16px);bottom:calc(var(--sidebar-inset) + 16px)}
  #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px;transition:transform var(--motion-panel) var(--motion-spring)}
- #desktopSidebar #fab::after{content:attr(aria-label);transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * 3),filter var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * 3)}
- html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0;filter:blur(4px);transition-duration:var(--motion-fast);transition-delay:0ms}
+ #desktopSidebar #fab::after{content:attr(aria-label);transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * 3)}
+ html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0;transition-duration:var(--motion-fast);transition-delay:0ms}
  #desktopSidebar #fab:active{transform:scale(.97)}
  @media(hover:hover){#desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary-fill,var(--primary)) 86%,var(--bg))}#desktopSidebar #fab:hover>.vi{transform:rotate(90deg)}}
  /* Sin capa fija que tape el contenido: la página se desplaza entera y nada queda cortado al pie. */
@@ -4340,7 +4342,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Inicio sin el tope de 1440 px: las cápsulas llenan el mismo ancho que la cabecera y no quedan cortadas en pantallas anchas. */
  html[data-desktop-nav=side] main.wrap>#tab-dashboard.active{max-width:none}
  /* Barra estrecha: avatar, estado y ajustes en el mismo eje que los iconos del menú. */
- html[data-sidebar-rail] :is(.desktop-sidebar-footer,.desktop-profile-host>.top-pair){align-items:center}
+ /* Alineados al inicio, no centrados: en el pie aún ancho del primer cuadro el centrado los lanzaba 85 px a la derecha. Al final el resultado es el mismo (casilla y pie miden 36 px). */
+ html[data-sidebar-rail] :is(.desktop-sidebar-footer,.desktop-profile-host>.top-pair){align-items:flex-start}
  html[data-sidebar-rail] .desktop-profile-host .prof-chip{column-gap:0}
  html[data-sidebar-rail] #desktopSidebar #syncBadge{width:40px;min-width:40px}
  /* Etiquetas de las cifras con fondo suave, para ubicarlas de un vistazo. */
@@ -4590,6 +4593,14 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  .desktop-brand-host .brand{padding-inline-start:9px}
  .desktop-sidebar-toggle{top:0;left:0;width:var(--side-slot);height:var(--side-slot);transform:translateX(calc(var(--desktop-sidebar-width) - var(--side-slot) - 2 * (var(--side-pad) + 1px)))}
  html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
+ /* Plegado con resorte críticamente amortiguado (amortiguación 1, respuesta 0,35 s): arranca sin salto y se asienta sin rebote.
+    --motion-ease recorría la mitad del camino en el primer cuadro y se leía como un tirón. Barra, botón, flecha y contenido comparten curva. */
+ html[data-desktop-nav=side]{--sidebar-move:420ms;--sidebar-spring:linear(0,.04,.131,.243,.358,.466,.562,.645,.715,.774,.821,.859,.89,.914,.934,.949,.96,.97,.977,.982,.986,.99,.992,.994,1)}
+ html[data-desktop-nav=side] #desktopSidebar{transition:width var(--sidebar-move) var(--sidebar-spring)}
+ html[data-desktop-nav=side] #desktopSidebar .desktop-sidebar-toggle{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease),transform var(--sidebar-move) var(--sidebar-spring)}
+ html[data-desktop-nav=side] .desktop-sidebar-toggle .toggle-chevron{transition-duration:var(--sidebar-move);transition-timing-function:var(--sidebar-spring)}
+ /* Mientras la barra cambia de ancho el nombre no se parte: con el ancho intermedio saltaba a varias líneas y el cuadro de usuario crecía y encogía. */
+ html #desktopSidebar.sliding .desktop-profile-host :is(.prof-nm,.prof-mail){white-space:nowrap;overflow-wrap:normal}
  /* Bajo 1050 px no hay botón de plegar: la cápsula de arriba quedaría vacía. */
  html[data-sidebar-rail] .desktop-side-top:not(:has(.desktop-sidebar-toggle:not([hidden]))){display:none}
  /* Filas: casilla de icono y texto en la misma columna para menú, alta, período y cuenta. */
@@ -4770,7 +4781,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Marca y botón de plegar. */
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-sidebar-head{min-height:40px;align-items:center}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-brand-host .brand{padding-inline-start:var(--sb-lead)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-sidebar-toggle{top:2px;width:36px;height:36px;border-radius:10px;transform:translateX(calc(var(--desktop-sidebar-width) - 66px))}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-sidebar-toggle{top:0;width:36px;height:36px;border-radius:10px;transform:translateX(calc(var(--desktop-sidebar-width) - 66px))}
  /* Tarjetas: período arriba y cuenta abajo, mismo marco. */
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar :is(.desktop-side-top>.desktop-period-host,.desktop-side-main>.desktop-sidebar-footer){padding:4px;border:1px solid var(--border);border-radius:16px;background:var(--bg);box-shadow:var(--shadow-xs)}
  html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar :is(.desktop-side-top>.desktop-period-host,.desktop-side-main>.desktop-sidebar-footer){background:var(--surface)}
@@ -4809,7 +4820,10 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 }
 /* Borrador: desde la barra ancha, el selector de mes y el diálogo de período se abren pequeños junto a la tarjeta,
    creciendo desde su esquina superior izquierda; sin oscurecer la página. */
-#budgetDatePicker[data-side]{width:248px;padding:8px;border-radius:16px;transform:translateX(-6px) scale(.96);transform-origin:left top;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-spring),overlay var(--motion-popup) allow-discrete,display var(--motion-popup) allow-discrete}
+/* Movimiento común de los dos desplegables: nacen del botón que los abre (el origen lo fija JS) con la curva de los demás
+   menús; el resorte rebasaba la escala al abrir y al cerrar. */
+#budgetDatePicker[data-side],html #periodDialog.anchored{transform:translateX(-6px) scale(.96);transform-origin:left top;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease),overlay var(--motion-popup) allow-discrete,display var(--motion-popup) allow-discrete}
+#budgetDatePicker[data-side]{width:248px;padding:8px;border-radius:16px}
 #budgetDatePicker[data-side].show{transform:none}
 @starting-style{#budgetDatePicker[data-side].show{opacity:0;transform:translateX(-6px) scale(.96)}}
 #budgetDatePicker[data-side] .dp-h{margin-bottom:4px}
@@ -4818,7 +4832,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 #budgetDatePicker[data-side] .dp-g.months .dp-c{min-height:36px;border-radius:10px;font-size:13px}
 #budgetDatePicker[data-side] .dp-f{margin-top:4px;padding-top:4px}
 #budgetDatePicker[data-side] .dp-f button{min-height:32px;border-radius:10px;font-size:13px}
-html #periodDialog.anchored{position:fixed;inset:auto;margin:0;width:300px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;box-shadow:var(--shadow-float);transform-origin:left top;opacity:0;transform:translateX(-6px) scale(.96);transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-spring),overlay var(--motion-popup) allow-discrete,display var(--motion-popup) allow-discrete}
+html #periodDialog.anchored{position:fixed;inset:auto;margin:0;width:300px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;box-shadow:var(--shadow-float);opacity:0}
 html #periodDialog.anchored[open]{opacity:1;transform:none}
 @starting-style{html #periodDialog.anchored[open]{opacity:0;transform:translateX(-6px) scale(.96)}}
 html #periodDialog.anchored[open]::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -5034,4 +5048,37 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
  html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar .desktop-theme-switch::before{border-radius:var(--radius-row)}
  html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar :is(.desktop-settings,.desktop-sidebar-toggle){border-radius:50%!important}
  /* !important: la regla común de controles fija el radio de .desktop-settings con !important. */
+}
+
+/* Auditoría de PC: selector vacío oculto, cifras de Inicio sin estirarse, textos de 12 px, controles de 32 px,
+   «S/» junto a su monto y estados vacíos que ocupan el panel. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Análisis, Categorías y Ajustes ocultan el mes: el recuadro del período se vuelve invisible pero guarda su sitio, como «Nuevo movimiento», para que el menú no salte entre secciones. */
+ html[data-desktop-nav=side] #desktopSidebar .desktop-side-top>.desktop-period-host:has(>.month-nav[hidden]){visibility:hidden}
+ /* Al abrir una cifra, las cerradas conservan su alto y su curva en vez de estirarse hasta la abierta. */
+ #tab-dashboard>.dashboard-kpis:has(>.kpi[open])>.kpi:not([open]){align-self:start}
+ /* Nada por debajo de 12 px (DESIGN.md): día de la semana en Movimientos y ejes del reparto en Presupuesto. */
+ #movBody .history-day-date>span:not(.plan-pill),.mix-grid span,.mix-x{font-size:12px}
+ /* Controles de al menos 32 px: líneas/barras del gráfico de Inicio y el mes de la barra lateral (el margen negativo conserva su sitio). */
+ .evo-view::before,.evo-view>button{width:32px;height:28px}
+ .evo-view[data-view=bar]::before{transform:translateX(32px)}
+ /* Área de toque de 44 px con el mismo dibujo de 32 × 28: los márgenes negativos conservan el paso de 32 px que sigue el indicador. */
+ .evo-view>button{width:44px;height:44px;margin:-8px -6px}
+ #tab-dashboard>section>div:first-child>.btn.sm{min-height:44px;margin-block:-9px}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{height:32px;min-height:32px;margin-block:-6px;line-height:32px}
+ /* «S/» pegado al monto: la celda sigue ancha, el campo mide lo que su cifra. */
+ #tab-budget .bud-table .budget-plan-field{justify-content:flex-end}
+ #tab-budget .bud-table .budget-plan-field>.budget-input{flex:none;width:auto;margin-left:0;field-sizing:content;min-width:2ch;max-width:12ch}
+ /* Sin metas, el aviso ocupa el panel en lugar de una franja arriba. !important: goals.js fija el alto en línea. */
+ html[data-desktop-nav=side] #goalsGrid>.card:only-child>.empty{height:min(60vh,560px)!important;justify-content:center;align-content:center}
+}
+
+/* Movimientos en PC: buscador y filtros en la columna de la lista, con su mismo borde; «Gastos por categoría»
+   sube a la primera fila de la lateral, a la altura del buscador. */
+@container movements (min-width:760px){
+ #tab-movs #view-list #movementFilters{grid-column:1;column-gap:10px;grid-template-columns:minmax(0,1fr) auto}
+ #tab-movs #view-list #movementFilters:has(.mov-filter-clear:not([hidden])){grid-template-columns:minmax(0,1fr) auto auto}
+ #tab-movs #view-list #movementFilters .search-box{max-width:none}
+ #tab-movs #view-list #movExtraFilters{grid-column:1/-1}
+ #tab-movs #view-list #movementInsight{grid-row:1/span 2}
 }

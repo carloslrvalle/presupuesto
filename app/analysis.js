@@ -277,6 +277,8 @@ function renderAnalysisDetails(){
   const detail = $('#analysisCategoryDetail');
   detail.hidden = analysisMetric !== 'income' && analysisMetric !== 'expense';
   if (detail.hidden) return;
+  // En PC el detalle empieza abierto: cerrado dejaba medio panel en blanco. Luego respeta lo que elija la persona.
+  if (!detail.dataset.started) { detail.dataset.started = '1'; detail.open = !mobileAnalysis(); }
   $('#analysisDetailHint').textContent=metric.label+' · '+y;
   $('#analysisMovementsAction').innerHTML=`<button type="button" class="btn sm" data-analysis-movements="${analysisMetric}">${ic('list')} Ver movimientos del año</button>`;
   if (mobileAnalysis()){renderMobileYearDetail();return;}

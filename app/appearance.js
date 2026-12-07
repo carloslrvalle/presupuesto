@@ -273,6 +273,8 @@ function dpOpen(anchor, o){
   const host = anchor.closest('dialog') || document.body; if (dpEl.parentNode !== host) host.appendChild(dpEl);
   dpRender();
   dpEl.inert=false;
+  // El modo lateral se marca antes de mostrar: es el estado del que parte la entrada (antes salía del de los menús comunes).
+  dpEl.toggleAttribute('data-side', Boolean(anchor.closest('#desktopSidebar .desktop-period-host')));
   if (dpEl.showPopover){ try{ if (!dpEl.matches(':popover-open')) dpEl.showPopover(); }catch(e){} }
   dpPlace();
   const opened=dpS;
@@ -303,8 +305,10 @@ function dpPlace(){
    const c = card.getBoundingClientRect(), sw = dpEl.offsetWidth*zoom, sh = dpEl.offsetHeight*zoom;
    dpEl.classList.remove('up');
    dpEl.style.left = (card.closest('#desktopSidebar').getBoundingClientRect().right + 12)/zoom + 'px'; // 12 px de lienzo, como entre barra y contenido
-   dpEl.style.top = Math.max(y+12, Math.min(c.top, y+height-sh-12))/zoom + 'px';
-   dpEl.style.transformOrigin = 'left top';
+   const top = Math.max(y+12, Math.min(c.top, y+height-sh-12));
+   dpEl.style.top = top/zoom + 'px';
+   // Crece desde la altura del botón aunque el borde de la ventana empuje el selector hacia arriba.
+   dpEl.style.transformOrigin = `left ${(r.top + r.height/2 - top)/zoom}px`;
    return;
   }
   let left = dpS.align === 'center' ? r.left + r.width / 2 - w / 2 : r.left;
@@ -365,7 +369,13 @@ dpEl.addEventListener('click', e => {
   else if (a === 'm'){ if (S.mode === 'month') return dpPick(S.y + '-' + pad2(b.dataset.v), b); S.m = Number(b.dataset.v); S.view = 'days'; }
   else if (a === 'd') return dpPick(b.dataset.v, b);
   else if (a === 'today') return dpPick(S.cycle ? cycleMonthForDate() : S.mode === 'month' ? thisMonth() : todayISO());
-  else if (a === 'period'){ dpClose(true); return openPeriodEditor(true, $('#monthLabel')); }
+  else if (a === 'period'){
+    // El diálogo del período reemplaza al selector en su sitio: el selector se retira sin fundido para no ver dos paneles a la vez.
+    dpClose(true); clearTimeout(dpEl._hideTimer); dpEl.style.transition = 'none';
+    if (dpEl.hidePopover){ try{ dpEl.hidePopover(); }catch(e){} }
+    requestAnimationFrame(() => { dpEl.style.transition = ''; });
+    return openPeriodEditor(true, $('#monthLabel'));
+  }
   else if (a === 'clear') return dpPick('');
   else return;
   dpRender(); dpPlace();

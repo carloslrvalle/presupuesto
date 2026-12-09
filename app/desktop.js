@@ -1,7 +1,7 @@
 // Presentación de escritorio: los controles conservan sus eventos y sus datos.
 const desktopSurface=matchMedia('(min-width:601px) and (min-height:501px), (min-width:961px), (min-width:601px) and (pointer:fine)');
 const desktopSidebarSpace=matchMedia('(min-width:1050px)');
-// Barra lateral adaptada del Sidebar nav de Motion Brew (sin React); el plegado usa los resortes de «Sidebar collapse» (designbookmark.com).
+// Barra lateral sin animaciones: se reescribirá aparte.
 const desktopSidebar=document.createElement('aside');
 desktopSidebar.id='desktopSidebar';desktopSidebar.setAttribute('aria-label','Menú lateral');
 // Dos cápsulas: arriba marca, «Nuevo movimiento» y fechas; abajo navegación y cuenta.
@@ -18,14 +18,7 @@ desktopThemeSwitch.innerHTML=[['light','Modo claro','sun'],['dark','Modo oscuro'
 desktopThemeSwitch.onclick=event=>{
  const button=event.target.closest('[data-quick-theme]');
  if(!button||button.getAttribute('aria-pressed')==='true')return;
- const id=button.dataset.quickTheme,root=document.documentElement;
- if(!document.startViewTransition||reduceMotion())return applyTheme(id);
- // El nuevo modo se revela en círculo desde el botón: dice de dónde viene el cambio.
- const box=button.getBoundingClientRect(),x=box.left+box.width/2,y=box.top+box.height/2,radius=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
- root.dataset.themeReveal='';
- const transition=document.startViewTransition(()=>applyTheme(id));
- transition.ready.then(()=>root.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${radius}px at ${x}px ${y}px)`]},{duration:560,easing:'cubic-bezier(.22,1,.36,1)',pseudoElement:'::view-transition-new(root)'})).catch(()=>{});
- transition.finished.finally(()=>delete root.dataset.themeReveal);
+ applyTheme(button.dataset.quickTheme);
 };
 desktopFooterTools.append(desktopSettings,desktopThemeSwitch);
 desktopSidebar.querySelector('.desktop-sidebar-footer').append(desktopFooterTools);
@@ -37,115 +30,34 @@ let sidebarCollapsed=false;
 try{sidebarCollapsed=localData.readText(sidebarKey)==='collapsed';}catch(e){/* Sin almacenamiento: barra completa. */}
 const sidebarToggle=document.createElement('button');
 sidebarToggle.type='button';sidebarToggle.className='desktop-sidebar-toggle';sidebarToggle.setAttribute('aria-controls','desktopSidebar');
-// Un solo icono: la flecha gira con su propio resorte y señala hacia dónde irá; se puede revertir a medio giro.
 sidebarToggle.innerHTML='<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/><path class="toggle-chevron" d="m16 15-3-3 3-3"/></svg>';
 desktopSidebar.querySelector('.desktop-sidebar-head').append(sidebarToggle);
-// Plegado con resortes críticamente amortiguados (SPRING en ui.js): uno para el ancho visible (barra y página lo siguen),
-// otro para girar la flecha y uno por nombre, que al abrir arranca en cascada (30 ms por fila, 150 ms como máximo) y al cerrar todos a la vez.
-// El ancho no se anima: la barra toma el mayor de los dos anchos una sola vez y un recorte (clip-path) muestra la parte visible.
-const sidebarChevron=sidebarToggle.querySelector('.toggle-chevron');
-const sidebarTurn=spring(0,SPRING.turn,x=>{sidebarChevron.style.transform=`rotate(${180*x}deg)`;});
-const sidebarWidth=Object.assign(spring(0,SPRING.width,()=>{}),{eps:.25}); // un cuarto de píxel: la cola invisible retrasaba el cierre ~700 ms
-const sidebarLabels=new Map();
-let sidebarSlide=null;
-function sidebarLabelSpring(node){
- if(!sidebarLabels.has(node))sidebarLabels.set(node,Object.assign(spring(1,SPRING.label,o=>{node.style.opacity=o;node.style.translate=`${(1-o)*-10}px 0`;}),{eps:.01}));
- return sidebarLabels.get(node);
-}
-function slideSidebar(rail,moving,before,settle){
- const fresh=!sidebarSlide,fromWidth=fresh?before.width:sidebarWidth.x,toWidth=desktopSidebar.offsetWidth,box=Math.max(fromWidth,toWidth),radius=getComputedStyle(desktopSidebar).borderTopRightRadius;
- const css=getComputedStyle(document.documentElement),slotPx=parseFloat(css.getPropertyValue('--side-slot'))||36,padPx=parseFloat(css.getPropertyValue('--side-pad'))||11;
- const shifts=moving.map((node,i)=>before.left[i]-node.getBoundingClientRect().left);
- const labels=[...desktopSidebar.querySelectorAll('#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)')];
- const clear=()=>{
-  springStop(sidebarWidth);labels.forEach(node=>springStop(sidebarLabelSpring(node)));
-  desktopSidebar.style.width='';desktopSidebar.style.clipPath='';sidebarToggle.style.transform='';moving.forEach(node=>node.style.translate='');
-  labels.forEach(node=>{node.style.opacity='';node.style.translate='';});
-  desktopSidebar.classList.remove('no-motion');sidebarSlide=null;
- };
- sidebarSlide={rail,clear};
- desktopSidebar.classList.add('no-motion');
- sidebarWidth.x=fromWidth;desktopSidebar.style.width=box+'px';
- sidebarWidth.render=w=>{
-  // La barra y la página se desplazan juntas: p es la parte del camino que falta (1 al empezar, 0 al llegar).
-  const p=fromWidth===toWidth?0:(w-toWidth)/(fromWidth-toWidth);
-  desktopSidebar.style.clipPath=`inset(0 ${Math.max(0,box-w)}px 0 0 round ${radius})`;
-  moving.forEach((node,i)=>node.style.translate=`${shifts[i]*p}px 0`);
-  sidebarToggle.style.transform=`translateX(${Math.max(0,w-slotPx-2*(padPx+1))}px)`;
- };
- // Termina cuando el ancho y todos los nombres se asientan.
- const finish=()=>{if(sidebarSlide?.clear===clear&&!springs.has(sidebarWidth)&&labels.every(node=>!springs.has(sidebarLabelSpring(node))&&sidebarLabelSpring(node).t===(rail?0:1))){clear();settle();}};
- sidebarWidth.done=finish;
- sidebarWidth.render(fromWidth);
- springTo(sidebarWidth,toWidth);
- springTo(sidebarTurn,rail?1:0);
- labels.forEach((node,i)=>{
-  const s=sidebarLabelSpring(node);
-  if(fresh){s.x=s.t=rail?1:0;s.v=0;}
-  s.done=finish;
-  if(rail)return springTo(s,0);
-  s.render(s.x);
-  setTimeout(()=>{if(sidebarSlide?.rail===false)springTo(s,1);},Math.min(i*30,150));
- });
-}
-function applySidebarMode(animate=false){
- const root=document.documentElement,rail=sidebarCollapsed||!desktopSidebarSpace.matches;
- const smooth=animate&&!reduceMotion()&&root.dataset.desktopNav==='side'&&root.hasAttribute('data-sidebar-rail')!==rail;
- const moving=[$('.topbar'),$('main.wrap'),desktopSidebar];
- // Medidas con el desplazamiento en curso: un clic a medio camino parte de donde está todo.
- const before=smooth?{width:desktopSidebar.offsetWidth,left:moving.map(node=>node.getBoundingClientRect().left)}:null;
- // Sin transiciones CSS en la barra: el ancho final se mide al instante y los resortes mueven cada cuadro.
- desktopSidebar.classList.add('no-motion');
- if(smooth){desktopSidebar.style.width='';desktopSidebar.style.clipPath='';moving.forEach(node=>node.style.translate='');}
- else{sidebarSlide?.clear();springStop(sidebarTurn);sidebarTurn.x=sidebarTurn.t=rail?1:0;sidebarTurn.render(sidebarTurn.x);}
- // Mientras la barra cambia de ancho, el ResizeObserver no recalcula alturas en cada cuadro (20–40 ms cada vez entrecortaban el plegado): se sincroniza al empezar y al terminar.
- clearTimeout(desktopSidebar._slideEnd);desktopSidebar._sliding=smooth;
- root.toggleAttribute('data-sidebar-rail',rail);
- // Barra estrecha: arriba solo el botón de plegar (cápsula de 60 × 60, como la cabecera); «Nuevo movimiento» encabeza el menú.
+function applySidebarMode(){
+ const rail=sidebarCollapsed||!desktopSidebarSpace.matches;
+ document.documentElement.toggleAttribute('data-sidebar-rail',rail);
+ // Barra estrecha: arriba solo el botón de plegar; «Nuevo movimiento» encabeza el menú.
  const create=desktopSidebar.querySelector('.desktop-create-host');
  if(rail)desktopSidebar.querySelector('.desktop-side-main').prepend(create);else desktopSidebar.querySelector('.desktop-sidebar-head').after(create);
  create.after(desktopSidebar.querySelector('.desktop-period-host')); // el período sigue a «Nuevo movimiento» en las dos anchuras
- // Cambian de cápsula y de forma: se ocultan durante el cambio de ancho y aparecen con la última fila de la cascada (150 ms).
- if(smooth)[create,create.nextElementSibling].forEach(node=>node.animate([{opacity:0},{opacity:1}],{duration:150,delay:150,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'}));
  positionHomePeriod();
  sidebarToggle.hidden=!desktopSidebarSpace.matches;
  sidebarToggle.setAttribute('aria-expanded',String(!rail));
  const label=rail?'Expandir menú':'Contraer menú';
  sidebarToggle.setAttribute('aria-label',label);sidebarToggle.title=label;
  hideNavTip();
- // La cápsula de arriba deja de medir lo que las cifras de Inicio al plegarse (y vuelve al abrirse).
- // Con animación, el clic solo quita o repone ese alto (guardado al plegar): medir todo aquí bloqueaba 55–75 ms el primer cuadro. La medida completa llega al terminar.
- if(smooth){
-  const capsule=desktopSidebar.querySelector('.desktop-side-top'),kpis=$('#tab-dashboard>.dashboard-kpis');
-  if(rail){desktopSidebar._capsuleMin=capsule.style.minHeight;capsule.style.minHeight='';kpis?.style.removeProperty('--kpi-h');}
-  else if(desktopSidebar._capsuleMin&&activeTab()==='dashboard'){capsule.style.minHeight=desktopSidebar._capsuleMin;kpis?.style.setProperty('--kpi-h',desktopSidebar._capsuleMin);}
-  desktopSidebar.classList.add('sliding');
- }else requestAnimationFrame(syncSidebarHeight);
- if(!smooth)requestAnimationFrame(()=>desktopSidebar.classList.remove('no-motion'));
- // Las medidas pesadas (60–300 ms) esperan a que el ancho y la cascada de nombres se asienten: hechas a medio camino la congelaban.
- const settle=()=>{desktopSidebar._sliding=false;desktopSidebar.classList.remove('sliding');if(smooth){syncSidebarHeight();if(activeTab()==='dashboard')renderActivity(false);}moveTabInd(false);fitMetricValues();};
- if(smooth)slideSidebar(rail,moving,before,settle);else desktopSidebar._slideEnd=setTimeout(settle,0);
+ queueSidebarSync();requestAnimationFrame(()=>{moveTabInd(false);fitMetricValues();});
 }
 sidebarToggle.onclick=()=>{
  sidebarCollapsed=!sidebarCollapsed;
  try{localData.writeText(sidebarKey,sidebarCollapsed?'collapsed':'expanded');}catch(e){/* La preferencia dura solo esta sesión. */}
- applySidebarMode(true);
+ applySidebarMode();
 };
 desktopSidebarSpace.addEventListener('change',()=>applySidebarMode());
-// Secciones, puntero suave, iconos que se dibujan al apuntar y globo único en la barra estrecha.
+// Secciones del menú y teclado.
 {
  const tabs=$('#tabs'),section=(name,before)=>{const title=document.createElement('div');title.className='nav-section';title.setAttribute('aria-hidden','true');title.innerHTML=`<span>${name}</span>`;tabs.insertBefore(title,before);};
  section('General',tabs.querySelector('[data-tab="dashboard"]'));
  section('Herramientas',tabs.querySelector('[data-tab="analysis"]'));
- tabs.querySelectorAll(':scope>button').forEach((button,i)=>{button.style.setProperty('--i',i);});
- const hover=document.createElement('span');hover.className='nav-hover';hover.setAttribute('aria-hidden','true');tabs.prepend(hover);
- const finePointer=matchMedia('(hover:hover) and (pointer:fine)'); // en pantalla táctil, un toque dejaba la píldora pegada
- tabs.addEventListener('pointerover',event=>{
-  const button=event.target.closest('#tabs>button');
-  if(!button||document.documentElement.dataset.desktopNav!=='side'||!finePointer.matches)return;
-  hover.style.transform=`translateY(${button.offsetTop}px)`;hover.style.height=button.offsetHeight+'px';hover.classList.add('show');
- });
- tabs.addEventListener('pointerleave',()=>hover.classList.remove('show'));
  // Flechas arriba y abajo recorren las filas; Inicio y Fin van a los extremos.
  desktopSidebar.addEventListener('keydown',event=>{
   const rows=[...desktopSidebar.querySelectorAll('#tabs>button,.desktop-settings')].filter(row=>row.offsetParent),at=rows.indexOf(event.target);
@@ -156,23 +68,20 @@ desktopSidebarSpace.addEventListener('change',()=>applySidebarMode());
  });
 }
 const navTip=document.createElement('div');navTip.className='nav-tip';navTip.setAttribute('aria-hidden','true');document.body.append(navTip);
-// Globo de la barra plegada: el primero espera 300 ms (un paso del puntero no lo abre) y entra en 125 ms;
-// mientras hay uno abierto, el siguiente aparece al instante y sin animación. Con teclado, siempre al instante.
-let navTipTimer=0,navTipWarm=0; // tibio: hasta 300 ms después de cerrarse, el siguiente globo sigue siendo instantáneo
+// Globo de la barra plegada: espera 300 ms con el puntero (un paso no lo abre); con teclado, al instante.
+let navTipTimer=0;
 function showNavTip(row,now=false){
  if(!document.documentElement.hasAttribute('data-sidebar-rail')||document.documentElement.dataset.desktopNav!=='side')return hideNavTip();
  clearTimeout(navTipTimer);
- const open=navTip.classList.contains('show')||performance.now()<navTipWarm;
- if(!open&&!now){navTipTimer=setTimeout(()=>showNavTip(row,true),300);return;}
+ if(!navTip.classList.contains('show')&&!now){navTipTimer=setTimeout(()=>showNavTip(row,true),300);return;}
  const tab=row.dataset.tab||'settings',box=row.getBoundingClientRect();
  // El calendario de la barra plegada muestra el período elegido en lugar de una nota fija.
  const month=row.id==='monthLabel';
  navTip.innerHTML=month?`<b>Período</b><small>${esc(row.textContent.trim())}</small>`:`<b>${esc(row.getAttribute('aria-label'))}</b><small>${esc(desktopNavNotes[tab]||'')}</small>`;
- navTip.classList.toggle('instant',open||reduceMotion());
  navTip.style.transform=`translate(${box.right+14}px,${box.top+box.height/2-navTip.offsetHeight/2}px)`;
  navTip.classList.add('show');
 }
-function hideNavTip(){clearTimeout(navTipTimer);if(navTip.classList.contains('show'))navTipWarm=performance.now()+300;navTip.classList.remove('show','instant');}
+function hideNavTip(){clearTimeout(navTipTimer);navTip.classList.remove('show');}
 desktopSidebar.addEventListener('pointerover',event=>{const row=event.target.closest('#tabs>button,.desktop-settings,#monthLabel');if(row)showNavTip(row);else hideNavTip();});
 desktopSidebar.addEventListener('pointerleave',hideNavTip);
 desktopSidebar.addEventListener('focusin',event=>{const row=event.target.closest('#tabs>button,.desktop-settings,#monthLabel');if(row&&row.matches(':focus-visible'))showNavTip(row,true);});
@@ -220,7 +129,7 @@ function updateDesktopNavigation(){
  const home=tab==='dashboard';desktopSectionTitle.classList.toggle('visually-hidden',home);
  if(home){if(homeName)desktopSectionTitle.textContent=homeName;$('#tab-dashboard').prepend(desktopSectionTitle);}else $('.topbar>.wrap').prepend(desktopSectionTitle);
  // Inicio va sin cabecera y el resto con ella: el alto de la página cambia aunque la página mida igual.
- requestAnimationFrame(syncSidebarHeight);
+ queueSidebarSync();
  mobileGreeting.lastElementChild.textContent=profOf(activeProfile).name;
  // Fila de cuenta: el correo con sesión; sin ella, este dispositivo.
  const chip=$('#profChip');let mail=chip.querySelector('.prof-mail');
@@ -240,7 +149,6 @@ function updateDesktopNavigation(){
   }
  }
  // Punto de corte después de «@»: en la barra angosta el correo baja de línea en vez de recortarse.
- requestAnimationFrame(syncSidebarHeight);
  if(mail.title!==address){mail.title=address;mail.replaceChildren(...(at?[address.slice(0,at),document.createElement('wbr'),address.slice(at)]:[address]));}
 }
 function positionDesktopNavigation(){
@@ -268,8 +176,6 @@ mobileLayout.addEventListener('change',()=>{positionDesktopNavigation();updateDe
 // Las superficies cambian solo al cruzar el umbral de escritorio o teléfono.
 positionDesktopNavigation();
 applySidebarMode();
-// Las filas suben en cascada la primera vez que se muestra la barra: sin espera y con un tope de 150 ms (antes la navegación quedaba invisible ~0,7 s).
-if(desktopSurface.matches&&!reduceMotion())desktopSidebar.querySelectorAll('.desktop-sidebar-head,.desktop-create-host,.desktop-period-host,.nav-section,#tabs>button,.desktop-sidebar-footer').forEach((row,i)=>row.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:MOTION.panel,delay:Math.min(i,5)*30,easing:MOTION.ease,fill:'backwards'}));
 // La barra mide lo mismo que la página (cabecera visible y contenido) y nunca menos que su propio contenido.
 // En Inicio con la barra ancha, la cápsula de arriba y las cuatro cifras comparten alto: el mayor de los dos.
 let sidebarSyncing=false;
@@ -290,6 +196,8 @@ function fitRecent(root,page,top,inset){
  rows.slice(fit).forEach(item=>{item.hidden=true;item.dataset.fitHidden='';});
  recent.style.height=height+'px';
 }
+// Una medida por cuadro como máximo: resize, ResizeObserver y cada render la pedían por separado y forzaban varios layouts seguidos.
+function queueSidebarSync(){queueSidebarSync.frame||=requestAnimationFrame(()=>{queueSidebarSync.frame=0;syncSidebarHeight();});}
 function syncSidebarHeight(){
  if(sidebarSyncing)return;sidebarSyncing=true;
  const root=document.documentElement,page=$('main.wrap'),top=$('.topbar'),capsule=desktopSidebar.querySelector('.desktop-side-top'),kpis=$('#tab-dashboard>.dashboard-kpis');
@@ -312,8 +220,8 @@ function syncSidebarHeight(){
  sidebarSyncing=false;
 }
 {
- const ro=new ResizeObserver(()=>{if(!desktopSidebar._sliding)requestAnimationFrame(syncSidebarHeight);});
+ const ro=new ResizeObserver(queueSidebarSync);
  [$('main.wrap'),$('.topbar'),desktopSidebar.querySelector('.desktop-side-top')].forEach(node=>ro.observe(node));
- addEventListener('resize',syncSidebarHeight);
+ addEventListener('resize',queueSidebarSync);
  syncSidebarHeight();
 }

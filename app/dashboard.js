@@ -787,7 +787,7 @@ function renderActivity(animate){
   const plot = card.querySelector('.act-plot'), width = plot.clientWidth;
   if (!width) return;
   // Al cambiar el ancho caben otras semanas: se vuelve a dibujar sin animar.
-  if (!card._ro) (card._ro = new ResizeObserver(() => { if (activeTab() === 'dashboard' && !document.getElementById('desktopSidebar')?._sliding) renderActivity(false); })).observe(plot); // al plegar la barra se redibuja al terminar (desktop.js)
+  if (!card._ro) (card._ro = new ResizeObserver(() => { if (activeTab() === 'dashboard') renderActivity(false); })).observe(plot);
   const room = width - ACT.label + ACT.gap;
   const weeks = Math.max(4, Math.min(ACT.weeks, Math.floor(room / (ACT.min + ACT.gap))));
   // Los cuadros crecen hasta llenar el ancho: la rejilla termina justo en el borde derecho.

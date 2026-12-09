@@ -3691,15 +3691,15 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side]{--desktop-sidebar-width:256px;--sidebar-inset:12px}
  html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:64px}
  html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) var(--sidebar-inset);gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04)}
- #desktopSidebar.no-motion,#desktopSidebar.no-motion *{transition:none!important}
  .desktop-sidebar-head{position:relative;display:flex;align-items:center;gap:4px;min-height:40px}
  .desktop-sidebar-head>.desktop-brand-host{flex:1;min-width:0}
  .desktop-brand-host .brand{padding:0;font-size:16px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
  /* El botón de plegar se desliza del final de la fila de marca a debajo del logo; sus dos iconos se cruzan. */
- .desktop-sidebar-toggle{position:absolute;top:2px;left:2px;display:grid;width:36px;height:36px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;transform:translateX(calc(var(--desktop-sidebar-width) - 62px));transition:transform var(--motion-panel) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .desktop-sidebar-toggle{position:absolute;top:2px;left:2px;display:grid;width:36px;height:36px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;transform:translateX(calc(var(--desktop-sidebar-width) - 62px))}
  .desktop-sidebar-toggle[hidden]{display:none}
- .desktop-sidebar-toggle>.vi{grid-area:1/1;place-self:center;width:18px;height:18px;transition:opacity var(--motion-fast) var(--motion-ease)}
+ .desktop-sidebar-toggle>.vi{grid-area:1/1;place-self:center;width:18px;height:18px}
  .desktop-sidebar-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center}
+ html[data-sidebar-rail] .desktop-sidebar-toggle .toggle-chevron{transform:rotate(180deg)}
  .desktop-sidebar-toggle:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:2px}
  @media(hover:hover){.desktop-sidebar-toggle:hover{color:var(--text);background:var(--surface-2)}}
  html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:84px;align-items:flex-start}
@@ -3711,11 +3711,9 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side] #tabs .tb-i{width:40px;height:40px}
  html[data-desktop-nav=side] #tabs .tb-i>.vi{width:18px;height:18px}
  html[data-desktop-nav=side] #tabs>#tabInd{background:var(--surface-2);box-shadow:none}
- html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap;transition:opacity var(--motion-popup) var(--motion-ease) calc(160ms + 15ms * var(--i,0))}
- html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0;transition-duration:90ms;transition-delay:0ms}
- .nav-hover{position:absolute;z-index:0;top:0;left:0;right:0;height:40px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface-2) 55%,transparent);opacity:0;pointer-events:none;transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
- .nav-hover.show{opacity:1}
- .nav-hover:not(.show){transition:opacity var(--motion-fast) var(--motion-ease)}
+ html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap}
+ html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0}
+ @media(hover:hover){html[data-desktop-nav=side] #tabs>button:not(.active):hover{background:color-mix(in srgb,var(--text) 5%,transparent)}}
  .nav-section{position:relative;display:flex;align-items:center;height:28px;padding-inline:12px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.02em}
  .nav-section:not(:first-of-type){margin-top:8px}
  .nav-section::after{content:"";position:absolute;left:12px;width:16px;border-top:1px solid var(--border);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
@@ -3735,13 +3733,13 @@ html[data-large-text] .month-nav{height:auto}
  html[data-sidebar-rail] .desktop-sidebar-footer{flex-direction:column;align-items:flex-start}
  html[data-sidebar-rail] .desktop-profile-host>.top-pair{flex-direction:column;align-items:flex-start;gap:4px}
  /* Globo único de la barra estrecha: salta de fila en fila con resorte. */
- .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;scale:.97;transform-origin:left center;transition:opacity 125ms cubic-bezier(.23,1,.32,1),scale 125ms cubic-bezier(.23,1,.32,1)}
+ .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0}
  .nav-tip.show{opacity:1;scale:1}
- .nav-tip.instant{transition:none}
  /* Oculto también para la accesibilidad y las capturas: con solo opacidad 0 quedaba una cápsula en la esquina 0,0; se oculta al terminar el fundido. */
- .nav-tip:not(.show){visibility:hidden;transition:opacity 100ms cubic-bezier(.23,1,.32,1),scale 100ms cubic-bezier(.23,1,.32,1),visibility 0s linear 100ms}
+ .nav-tip:not(.show){visibility:hidden}
  .nav-tip small{opacity:.72;font-size:11px}
- @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] #desktopSidebar *,.nav-tip{transition:none!important;animation:none!important}}
+ /* Barra lateral sin animaciones ni transiciones (se reescribirá aparte). */
+ html[data-desktop-nav=side] :is(#desktopSidebar,#desktopSidebar *,#desktopSidebar *::before,#desktopSidebar *::after),.nav-tip{transition:none!important;animation:none!important}
  @media(max-width:760px){
   .topbar>.wrap:first-child{gap:12px}
   .dashboard-charts>.card{padding:20px}
@@ -4294,11 +4292,10 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  #desktopSidebar #fab[hidden]{display:flex!important;visibility:hidden}
  /* «Volver arriba» ocupa la esquina que dejó el «+», dentro del contenido. */
  html[data-desktop-nav=side] .to-top{right:calc(var(--frame-right) + 16px);bottom:calc(var(--sidebar-inset) + 16px)}
- #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px;transition:transform var(--motion-panel) var(--motion-spring)}
- #desktopSidebar #fab::after{content:attr(aria-label);transition:opacity var(--motion-panel) var(--motion-ease) calc(var(--motion-stagger) * 3)}
- html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0;transition-duration:var(--motion-fast);transition-delay:0ms}
- #desktopSidebar #fab:active{transform:scale(.97)}
- @media(hover:hover){#desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary-fill,var(--primary)) 86%,var(--bg))}#desktopSidebar #fab:hover>.vi{transform:rotate(90deg)}}
+ #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px}
+ #desktopSidebar #fab::after{content:attr(aria-label)}
+ html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0}
+ @media(hover:hover){#desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary-fill,var(--primary)) 86%,var(--bg))}}
  /* Sin capa fija que tape el contenido: la página se desplaza entera y nada queda cortado al pie. */
  html[data-desktop-nav=side] body::before,html[data-desktop-nav=side]::after{content:none}
  html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){position:relative;top:auto;background:var(--bg);border:1px solid var(--border);border-bottom:0;box-shadow:none}
@@ -4521,12 +4518,9 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-dashboard .dashboard-kpis>.kpi,.dashboard-figure,.act-tile{transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
  #tab-dashboard .dashboard-kpis>.kpi:has(>summary:active){background-color:color-mix(in srgb,var(--text) 3%,var(--bg));transition-duration:0ms}
  #topExp>.dashboard-activity-row:active{background:color-mix(in srgb,var(--text) 6%,var(--surface-2));transition-duration:0ms}
- html[data-desktop-nav=side] #tabs:has(>button:active) .nav-hover{background:var(--surface-2);transition-duration:0ms}
- .nav-hover{transition:transform var(--motion-popup) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
  /* scale y no transform: la flecha de plegar se coloca con transform y saltaba al pulsar, perdiendo el clic. */
- :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle):not(:disabled):active{scale:.97;transition-duration:0ms}
- :is(.evo-view>button,#desktopSidebar .plan-period .period-trigger,.desktop-sidebar-toggle){transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease),transform var(--motion-panel) var(--motion-ease)}
- #desktopSidebar #fab:not(:disabled):active{transition-duration:0ms}
+ .evo-view>button:not(:disabled):active{scale:.97;transition-duration:0ms}
+ .evo-view>button{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease)}
 
  /* Un solo margen interior para las cápsulas de Inicio (20 px): cifras, gráficos y movimientos alinean su texto a la misma distancia del borde. */
  html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:20px}
@@ -4591,12 +4585,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  .desktop-brand-host .brand{padding-inline-start:9px}
  .desktop-sidebar-toggle{top:0;left:0;width:var(--side-slot);height:var(--side-slot);transform:translateX(calc(var(--desktop-sidebar-width) - var(--side-slot) - 2 * (var(--side-pad) + 1px)))}
  html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
- /* Plegado con resorte críticamente amortiguado (amortiguación 1, respuesta 0,35 s): arranca sin salto y se asienta sin rebote.
-    --motion-ease recorría la mitad del camino en el primer cuadro y se leía como un tirón. Barra, botón, flecha y contenido comparten curva. */
- /* Ancho, flecha y nombres los mueven los resortes de desktop.js (SPRING en ui.js); aquí solo color, fondo y pulsación. */
- html[data-desktop-nav=side] #desktopSidebar .desktop-sidebar-toggle{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease)}
- /* Mientras la barra cambia de ancho el nombre no se parte: con el ancho intermedio saltaba a varias líneas y el cuadro de usuario crecía y encogía. */
- html #desktopSidebar.sliding .desktop-profile-host :is(.prof-nm,.prof-mail){white-space:nowrap;overflow-wrap:normal}
  /* Bajo 1050 px no hay botón de plegar: la cápsula de arriba quedaría vacía. */
  html[data-sidebar-rail] .desktop-side-top:not(:has(.desktop-sidebar-toggle:not([hidden]))){display:none}
  /* Filas: casilla de icono y texto en la misma columna para menú, alta, período y cuenta. */
@@ -4663,7 +4651,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--bg) 50%,#000)}
  html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] :is(.desktop-side-top,.desktop-side-main){border-color:transparent;background:none;box-shadow:none}
  html[data-desktop-nav=side] #tabs>#tabInd{background:var(--bg);box-shadow:var(--shadow-xs),0 0 0 1px var(--border)}
- html[data-desktop-nav=side] .nav-hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap{padding:var(--sidebar-inset);background:var(--bg);border:1px solid var(--border);border-radius:calc(var(--radius-card) + var(--sidebar-inset) + 1px);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap .card{box-shadow:none}
  html[data-desktop-nav=side] #tabs>button{position:relative}
@@ -4697,7 +4684,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button{height:40px;min-height:40px;border-radius:12px;font-size:14px;color:var(--muted)}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button.active{color:var(--text)}
  @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button:hover{color:var(--text)}}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>#tabInd,html[data-desktop-nav=side]:not([data-sidebar-rail]) .nav-hover{border-radius:12px}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>#tabInd{border-radius:12px}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs .tb-n{padding-inline-end:12px;font-size:13px}
  /* Tarjeta de presupuesto: cifra más grande, aire uniforme. */
  /* Cuenta al pie: separada por una línea, ajustes del mismo radio que las filas. */
@@ -4887,9 +4874,6 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row::before{left:12px;right:12px}
  html[data-desktop-nav=side] #topExp .dashboard-activity-row .ico{border-radius:10px;transition:background-color var(--motion-popup) var(--motion-ease),box-shadow var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-spring)}
 }
-/* Cambio de modo con View Transitions: la nueva vista se revela en círculo desde el botón pulsado. */
-html[data-theme-reveal]::view-transition-old(root),html[data-theme-reveal]::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html[data-theme-reveal]::view-transition-new(root){z-index:2}
 /* Borrador (taste): período sin marco. Dos líneas de texto sobre el lienzo, separadas por un filo; el control
    se reconoce por su icono y las flechas, no por una caja. La cuenta conserva su recuadro. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
@@ -4983,12 +4967,12 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
    Es el del icono (10 px) más su margen (12 px); en filas de 44 px o menos queda en cápsula. Las cajas que contienen
    una fila suman su relleno (cuenta: 22 + 4). En la barra estrecha, casillas de 40 px con radio de 12 px. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) :is(#tabs>button,#tabs>#tabInd,#tabs .nav-hover),
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) :is(#tabs>button,#tabs>#tabInd),
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host .prof-chip,
  html[data-desktop-nav=side] :is(#topExp>.dashboard-activity-row,.prow.link,.cd-tx,.settings-nav button){border-radius:var(--radius-row)}
  /* La lista de Movimientos hereda el radio de los controles con !important (regla común de controles). */
  html[data-desktop-nav=side] #movBody .history-row{border-radius:var(--radius-row)!important}
- html[data-desktop-nav=side][data-sidebar-rail] :is(#tabs>button,#tabs>#tabInd,#tabs .nav-hover){border-radius:var(--radius-lg)}
+ html[data-desktop-nav=side][data-sidebar-rail] :is(#tabs>button,#tabs>#tabInd){border-radius:var(--radius-lg)}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-main>.desktop-sidebar-footer{border-radius:calc(var(--radius-row) + 4px)}
 }
 /* 1.10.215: «Nuevo movimiento» con la forma de fila. Período de la barra ancha en un recuadro como el de la cuenta
@@ -5077,8 +5061,6 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
  #tab-movs #view-list #movExtraFilters{grid-column:1/-1}
  #tab-movs #view-list #movementInsight{grid-row:1/span 2}
 }
-/* Al plegar o abrir la barra, gráficos y mapa se redibujan al terminar: mientras tanto no invaden la tarjeta vecina. */
-html:has(#desktopSidebar.sliding) .dashboard-figure{overflow:clip}
 /* Profundidad sutil: todas las tarjetas de Inicio comparten la sombra de las demás superficies. */
 html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap :is(#tab-dashboard .dashboard-kpis>.kpi.card,#tab-dashboard>.dashboard-activity){box-shadow:var(--card-lift)}
 /* Gráfico de ingresos y gastos en grises, como Actividad: el color queda para las cifras de arriba. withAlpha necesita hex. */

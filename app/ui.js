@@ -343,9 +343,9 @@ function syncMotionTokens(){
  MOTION.ease=styles.getPropertyValue('--motion-ease').trim();
 }
 syncMotionTokens();
-// Resortes de «Sidebar collapse» (designbookmark.com, motion.js): rigidez k y amortiguación c, 4 subpasos por cuadro, cuadro máximo de 1/30 s.
-// Auditoría 1.10.218: sin rebote en un panel de datos. 300/35 está críticamente amortiguado (~230 ms); 500/40, rápido y firme.
-const SPRING={width:[300,35],turn:[300,35],label:[300,35],highlight:[500,40]};
+// Resortes de las cifras de Inicio: rigidez k y amortiguación c, 4 subpasos por cuadro, cuadro máximo de 1/30 s.
+// 300/35 está críticamente amortiguado (~230 ms); 500/40, rápido y firme.
+const SPRING={number:[300,35],reflow:[500,40]};
 const springs=new Set();let springLast=0,springRaf=0;
 function spring(x,[k,c],render,done){return {x,v:0,t:x,k,c,render,done};}
 function springTo(s,t){
@@ -729,7 +729,6 @@ function animateDigit(digit, from, duration = MOTION.number, to = 'translateY(ca
 // con un resorte críticamente amortiguado (300/35, ~230 ms, sin pasarse; el `spring.number` 90/50 de Animate UI tardaba ~2,5 s), sin tambor, desenfoque ni escalonado.
 // Las columnas que aparecen o se van cambian de ancho con `spring.reflow` (500/40).
 const odoMetric = el => !mobileLayout.matches && el.matches('#tab-dashboard .dashboard-kpis .value'); // en teléfono siguen las columnas de rollDigits
-SPRING.number = [300,35]; SPRING.reflow = [500,40];
 function odometer(el, text, animate){
   if (!el.classList.contains('odo')) {
     el._odo = {cols:new Map(), seps:new Map()};
@@ -910,7 +909,7 @@ function showTab(name, scrollTop = 0){
       finishAnalysisTrace(chYear);
     }
   }
-  if(entering && !mobileLayout.matches && tabBar.querySelector('button.active'))tabIndicator._navigationRect=tabIndicator.getBoundingClientRect();
+  if(entering && !mobileLayout.matches && document.documentElement.dataset.desktopNav!=='side' && tabBar.querySelector('button.active'))tabIndicator._navigationRect=tabIndicator.getBoundingClientRect();
   for (const button of document.querySelectorAll('#tabs button[data-tab]')) {
     button.classList.toggle('active', button === b);
     if (button === b) button.setAttribute('aria-current', 'page');
@@ -1176,13 +1175,6 @@ function moveIndicator(indicator, geometry, previousRect, duration=MOTION.tab){
  const zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
  const x=(before.left-after.left)/zoom,y=(before.top-after.top)/zoom,sx=before.width/after.width,sy=before.height/after.height;
  if(Math.abs(x)<.5&&Math.abs(y)<.5&&Math.abs(sx-1)<.001&&Math.abs(sy-1)<.001)return;
- // Barra lateral: la píldora sigue a la fila elegida con su propio resorte; p va de 1 (sitio anterior) a 0 (sitio nuevo).
- if(indicator.id==='tabInd'&&document.documentElement.dataset.desktopNav==='side'){
-  const s=spring(1,SPRING.highlight,p=>{indicator.style.transform=p?`translate(${x*p}px,${y*p}px) scale(${1+(sx-1)*p},${1+(sy-1)*p})`:'';},()=>{if(indicator._motion===motion)indicator._motion=null;});
-  const motion=indicator._motion={cancel(){springStop(s);indicator.style.transform='';}};
-  springTo(s,0);
-  return;
- }
  const animation=indicator.animate([{transform:'translate('+x+'px,'+y+'px) scale('+sx+','+sy+')'},{transform:'none'}],{duration,easing:cssVar('--motion-tab-ease')||MOTION.ease});
  indicator._motion=animation;
  animation.onfinish=()=>{if(indicator._motion===animation)indicator._motion=null;};
@@ -1205,7 +1197,8 @@ function moveTabInd(animate=true){
     height: box.height/zoom + 'px'
   };
   if(!previous && Object.entries(geometry).every(([key, value]) => ind.style[key] === value))return;
-  if(!animate || !wasVisible){ind._motion?.cancel();ind._motion=null;Object.assign(ind.style,geometry);return;}
+  // En la barra lateral la píldora salta sin animación.
+  if(!animate || !wasVisible || document.documentElement.dataset.desktopNav==='side'){ind._motion?.cancel();ind._motion=null;Object.assign(ind.style,geometry);return;}
   moveIndicator(ind, geometry, previous);
 }
 moveTabInd();

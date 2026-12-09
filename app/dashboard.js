@@ -162,7 +162,6 @@ function budgetMeter(budget, expense) {
 // Gráfico mixto del presupuesto (adaptado del Mix chart de Motion Brew, sin React): gasto por categoría en barras apiladas.
 // Semana: días; Mes: semanas del período; Año: meses. Las dos categorías con más gasto del período y «Otras».
 const MIX_RANGES = [['week','Semana'],['month','Mes'],['year','Año']];
-const MIX_SPRING = getComputedStyle(document.documentElement).getPropertyValue('--motion-spring').trim() || 'cubic-bezier(.34,1.32,.64,1)';
 let mixRange = 'month', mixHidden = new Set(), mixBar = -1, mixSeg = -1, mixData = null, mixShown = 0;
 const mixReal = (start, end) => state.transactions.filter(t => t.date >= start && t.date <= end && t.type === 'expense' && !isSavingTx(t) && !isPlanned(t));
 const mixDay = new Intl.DateTimeFormat('es-PE',{weekday:'short',timeZone:'UTC'});
@@ -214,8 +213,11 @@ function mixCount(el, to) {
     el.textContent = fmt(from + (to - from) * e); if (k < 1) el._mixFrame = requestAnimationFrame(step); };
   el._mixFrame = requestAnimationFrame(step);
 }
-// Cada cambio de escala o de categorías reescribe las alturas; la transición las lleva desde las actuales.
+// Cada cambio de escala o de categorías reescribe las alturas una vez; cada segmento viaja desde su caja anterior
+// solo con transform (FLIP, 300 ms): antes se animaban height y margin 620 ms con rebote.
 function mixApply(root) {
+  const segs = [...root.querySelectorAll('.mix-seg')], flip = !reduceMotion() && root.isConnected && segs.some(seg => seg.offsetHeight);
+  const old = flip ? segs.map(seg => seg.getBoundingClientRect()) : null;
   const {max, total, change} = mixScale();
   root.querySelectorAll('.mix-grid>div').forEach((line, i, all) => {
     const value = max * (all.length - 1 - i) / (all.length - 1);
@@ -236,6 +238,13 @@ function mixApply(root) {
     chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${Math.abs(change)}%`;
     chip.title = `Frente ${mixRange === 'week' ? 'a los 7 días anteriores' : mixRange === 'month' ? 'al período anterior' : 'al año anterior'}`; }
   mixFocus(root, mixBar, mixSeg);
+  if (!flip) return;
+  const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1;
+  segs.forEach((seg, k) => {
+    const a = old[k], b = seg.getBoundingClientRect();
+    if (!b.height || (Math.abs(a.top - b.top) < .5 && Math.abs(a.height - b.height) < .5)) return;
+    seg.animate([{transform:`translateY(${(a.top - b.top) / zoom}px) scaleY(${a.height / b.height})`},{transform:'none'}], {duration:300, easing:'cubic-bezier(.23,1,.32,1)'});
+  });
 }
 function mixFocus(root, bar, seg = -1) {
   const bars = [...root.querySelectorAll('.mix-bar')], tip = root.querySelector('.mix-tip');
@@ -258,8 +267,9 @@ function mixGrow(root) {
   // Al entrar a Presupuesto lo piden el dibujo y la transición: crece una sola vez.
   if (reduceMotion() || !root.isConnected || root.getAnimations({subtree:true}).some(a => a.playState === 'running')) return;
   root.querySelectorAll('.mix-grid>div').forEach((line, i) => line.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration:MOTION.data, delay:i * 40, easing:MOTION.ease, fill:'backwards'}));
-  root.querySelectorAll('.mix-bar').forEach((bar, i) => bar.querySelectorAll('.mix-seg:not(.off)').forEach((seg, j) =>
-    seg.animate([{height:'0px', marginTop:'0px'},{height:seg.offsetHeight + 'px', marginTop:'2px'}], {duration:MOTION.data, delay:i * 40 + j * 90, easing:MIX_SPRING, fill:'backwards'})));
+  // Cada barra crece desde la base con transform (300 ms, 40 ms entre barras y 200 ms como máximo).
+  root.querySelectorAll('.mix-stack').forEach((stack, i) =>
+    stack.animate([{transform:'scaleY(0)'},{transform:'none'}], {duration:300, delay:Math.min(i * 40, 200), easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards'}));
 }
 function mixPill(root, animate) {
   const pill = root.querySelector('.mix-pill'), button = root.querySelector('.mix-switch [aria-pressed=true]');
@@ -826,11 +836,12 @@ function renderActivity(animate){
   tiles[2].querySelector('small').textContent = stats.current ? `Desde el ${actShort(stats.currentFrom)}` : 'Sin racha activa';
   if ((animate || initial) && activeTab() === 'dashboard') requestAnimationFrame(() => revealActivity(card));
 }
-// Ola diagonal: cada cuadro entra con resorte según su columna y fila; las cifras giran como las de arriba.
+// Ola diagonal: cada cuadro entra con resorte según su columna y fila; las cifras aparecen con un fundido (en teléfono, giran).
 function revealActivity(card){
   if (reduceMotion() || !card.isConnected || card.classList.contains('act-in')) return;
   void card.offsetWidth; card.classList.add('act-in');
-  card.querySelectorAll('[data-act=total],.act-n').forEach(spinValue);
+  const values = card.querySelectorAll('[data-act=total],.act-n');
+  if (mobileLayout.matches) values.forEach(spinValue); else fadeValues(values);
   clearTimeout(card._in); card._in = setTimeout(() => card.classList.remove('act-in'), 1500);
 }
 function activityFocus(cell, announce){

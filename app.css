@@ -153,7 +153,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .dp[data-cycle-picker]{overflow:hidden;width:352px;padding:12px;border-radius:var(--radius-card)}
 .dp[data-cycle-picker]:is(:popover-open,.show){display:flex;flex-direction:column}
 .dp[data-cycle-picker]>:is(.dp-h,.dp-f){flex-shrink:0}
-.dp[data-cycle-picker] .dp-body{min-height:0;overflow-y:auto;padding:2px}
+.dp[data-cycle-picker] .dp-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px}
 .dp[data-cycle-picker] .months{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 8px}
 .dp[data-cycle-picker] .months .dp-c{display:grid;align-content:center;gap:2px;padding:5px 10px;text-align:start;border-radius:var(--radius-lg);line-height:1.25}
 .dp[data-cycle-picker] .months .dp-c.sel{background:var(--primary-soft);color:var(--text);box-shadow:inset 0 0 0 1px var(--ring)}
@@ -413,7 +413,7 @@ html[data-large-text] .month-nav .month-label{height:auto;padding-block:4px;font
  #tabs .tb-i .vi{width:22px;height:22px}
  #tabs .tb-t{display:none}
  #tabs button.active .tb-i{color:var(--accent-ink,var(--text))}
- #tabs button.is-pressed .tb-i{transform:scale(.9);transition-duration:0ms}
+ #tabs button.is-pressed .tb-i{transform:scale(.95);transition-duration:0ms}
  #tabs button:focus-visible{outline:2px solid var(--ring,var(--text));outline-offset:-2px}
  #tabs .tab-ind{display:block;bottom:auto;z-index:0;border-radius:var(--radius-lg);background:var(--accent-bg,var(--primary-soft))}
  #tabs button::after{content:attr(aria-label);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translate(-50%,4px);visibility:hidden;opacity:0;pointer-events:none;padding:7px 11px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:.75rem;font-weight:600;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),visibility var(--motion-fast) var(--motion-ease)}
@@ -3690,17 +3690,16 @@ html[data-large-text] .month-nav{height:auto}
     Cada icono vive en una casilla fija de 40 px: al plegar solo cambia el ancho y los nombres se desvanecen, nada salta. */
  html[data-desktop-nav=side]{--desktop-sidebar-width:256px;--sidebar-inset:12px}
  html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:64px}
- html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) var(--sidebar-inset);gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04);transition:width var(--motion-panel) var(--motion-ease)}
+ html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) var(--sidebar-inset);gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04)}
  #desktopSidebar.no-motion,#desktopSidebar.no-motion *{transition:none!important}
- .desktop-sidebar-head{position:relative;display:flex;align-items:center;gap:4px;min-height:40px;transition:min-height var(--motion-panel) var(--motion-ease)}
+ .desktop-sidebar-head{position:relative;display:flex;align-items:center;gap:4px;min-height:40px}
  .desktop-sidebar-head>.desktop-brand-host{flex:1;min-width:0}
  .desktop-brand-host .brand{padding:0;font-size:16px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
  /* El botón de plegar se desliza del final de la fila de marca a debajo del logo; sus dos iconos se cruzan. */
  .desktop-sidebar-toggle{position:absolute;top:2px;left:2px;display:grid;width:36px;height:36px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;transform:translateX(calc(var(--desktop-sidebar-width) - 62px));transition:transform var(--motion-panel) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .desktop-sidebar-toggle[hidden]{display:none}
  .desktop-sidebar-toggle>.vi{grid-area:1/1;place-self:center;width:18px;height:18px;transition:opacity var(--motion-fast) var(--motion-ease)}
- .desktop-sidebar-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center;transition:transform var(--motion-panel) var(--motion-ease)}
- [data-sidebar-rail] .desktop-sidebar-toggle .toggle-chevron{transform:rotate(180deg)}
+ .desktop-sidebar-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center}
  .desktop-sidebar-toggle:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:2px}
  @media(hover:hover){.desktop-sidebar-toggle:hover{color:var(--text);background:var(--surface-2)}}
  html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:84px;align-items:flex-start}
@@ -3736,10 +3735,11 @@ html[data-large-text] .month-nav{height:auto}
  html[data-sidebar-rail] .desktop-sidebar-footer{flex-direction:column;align-items:flex-start}
  html[data-sidebar-rail] .desktop-profile-host>.top-pair{flex-direction:column;align-items:flex-start;gap:4px}
  /* Globo único de la barra estrecha: salta de fila en fila con resorte. */
- .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;transition:transform var(--motion-panel) var(--motion-spring),opacity var(--motion-fast) var(--motion-ease)}
- .nav-tip.show{opacity:1}
+ .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;scale:.97;transform-origin:left center;transition:opacity 125ms cubic-bezier(.23,1,.32,1),scale 125ms cubic-bezier(.23,1,.32,1)}
+ .nav-tip.show{opacity:1;scale:1}
+ .nav-tip.instant{transition:none}
  /* Oculto también para la accesibilidad y las capturas: con solo opacidad 0 quedaba una cápsula en la esquina 0,0; se oculta al terminar el fundido. */
- .nav-tip:not(.show){visibility:hidden;transition:transform var(--motion-panel) var(--motion-spring),opacity var(--motion-fast) var(--motion-ease),visibility 0s linear var(--motion-fast)}
+ .nav-tip:not(.show){visibility:hidden;transition:opacity 100ms cubic-bezier(.23,1,.32,1),scale 100ms cubic-bezier(.23,1,.32,1),visibility 0s linear 100ms}
  .nav-tip small{opacity:.72;font-size:11px}
  @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] #desktopSidebar *,.nav-tip{transition:none!important;animation:none!important}}
  @media(max-width:760px){
@@ -4232,8 +4232,8 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 .mix-grid span{position:absolute;right:0;bottom:3px;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;background:var(--bg);padding-left:4px}
 .mix-bars{position:absolute;inset:0 44px 0 0;display:grid;grid-template-columns:repeat(var(--mix-n),minmax(0,1fr));gap:6px}
 .mix-bar{display:grid;grid-template-rows:var(--mix-plot) 22px;justify-items:center;min-width:0;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);font:inherit;cursor:pointer}
-.mix-stack{display:flex;flex-direction:column-reverse;justify-content:flex-start;align-self:end;width:min(70%,30px);height:100%}
-.mix-seg{height:calc(var(--v,0) * (var(--mix-plot) - 6px));margin-top:2px;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--bg)) 0 2px,color-mix(in srgb,var(--c) 14%,var(--bg)) 2px 5px);transition:height var(--motion-data) var(--motion-spring),margin var(--motion-data) var(--motion-ease),background var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
+.mix-stack{transform-origin:bottom;display:flex;flex-direction:column-reverse;justify-content:flex-start;align-self:end;width:min(70%,30px);height:100%}
+.mix-seg{height:calc(var(--v,0) * (var(--mix-plot) - 6px));margin-top:2px;border-radius:4px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 34%,var(--bg)) 0 2px,color-mix(in srgb,var(--c) 14%,var(--bg)) 2px 5px);transform-origin:top;transition:background var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
 .mix-seg.off{margin-top:0}
 .mix-bar.on .mix-seg{background:var(--c)}
 .mix-bar.on.picking .mix-seg:not(.hot){background:color-mix(in srgb,var(--c) 30%,var(--bg))}
@@ -4316,8 +4316,6 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  #desktopSidebar #syncBadge{width:28px;min-width:28px;padding:0}
  #desktopSidebar #syncBadge::after{content:none}
  /* Iconos de la barra: un leve impulso con resorte en lugar de redibujarse desde cero. */
- html[data-desktop-nav=side] #tabs .tb-i>.vi{transition:transform var(--motion-panel) var(--motion-spring)}
- @media(hover:hover){html[data-desktop-nav=side] #tabs>button:hover .tb-i>.vi{transform:translateY(-1px) scale(1.08)}}
  /* Filas: fondo redondeado que entra y sale suave; la línea vecina se oculta para que el realce no quede cortado. */
  #topExp>.dashboard-activity-row{position:relative;width:calc(100% + 20px);margin-inline:-10px;padding-inline:10px;border-top:0;border-radius:var(--radius);transition:background-color var(--motion-fast) var(--motion-ease)}
  #topExp>.dashboard-activity-row::before{content:"";position:absolute;top:0;left:10px;right:10px;border-top:1px solid var(--border);transition:opacity var(--motion-fast) var(--motion-ease)}
@@ -4429,8 +4427,9 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 .act-tile .act-u{color:var(--muted);font-size:var(--metric-title-size);font-weight:500}
 .act-tile small{align-self:end;color:var(--muted);font-size:var(--type-meta);line-height:1.35}
 /* Entrada: ola diagonal con resorte y un leve impulso de los iconos al final. */
-@keyframes actIn{from{opacity:0;transform:scale(.3)}}
-.act-in .act-grid .act-c{animation:actIn var(--motion-number) var(--motion-spring) calc(var(--w) * 14ms) both}
+/* Ola diagonal, solo la primera vez por sesión: 300 ms sin rebote y 8 ms por semana (antes 520 ms con rebote, desde .3 y 14 ms: ~830 ms en cada visita). */
+@keyframes actIn{from{opacity:0;transform:scale(.9)}}
+.act-in .act-grid .act-c{animation:actIn 300ms cubic-bezier(.23,1,.32,1) calc(var(--w) * 8ms) both}
 @media(prefers-reduced-motion:reduce){.act-in .act-grid .act-c{animation:none}.act-c,.act-tip{transition:none}}
 @media(forced-colors:active){.act-c{forced-color-adjust:none;border:1px solid CanvasText}.act-c[data-l="0"]{background:Canvas}.act-c:not([data-l="0"]){background:CanvasText}}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
@@ -4594,10 +4593,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
  /* Plegado con resorte críticamente amortiguado (amortiguación 1, respuesta 0,35 s): arranca sin salto y se asienta sin rebote.
     --motion-ease recorría la mitad del camino en el primer cuadro y se leía como un tirón. Barra, botón, flecha y contenido comparten curva. */
- html[data-desktop-nav=side]{--sidebar-move:420ms;--sidebar-spring:linear(0,.04,.131,.243,.358,.466,.562,.645,.715,.774,.821,.859,.89,.914,.934,.949,.96,.97,.977,.982,.986,.99,.992,.994,1)}
- html[data-desktop-nav=side] #desktopSidebar{transition:width var(--sidebar-move) var(--sidebar-spring)}
- html[data-desktop-nav=side] #desktopSidebar .desktop-sidebar-toggle{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease),transform var(--sidebar-move) var(--sidebar-spring)}
- html[data-desktop-nav=side] .desktop-sidebar-toggle .toggle-chevron{transition-duration:var(--sidebar-move);transition-timing-function:var(--sidebar-spring)}
+ /* Ancho, flecha y nombres los mueven los resortes de desktop.js (SPRING en ui.js); aquí solo color, fondo y pulsación. */
+ html[data-desktop-nav=side] #desktopSidebar .desktop-sidebar-toggle{transition:color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),scale var(--motion-fast) var(--motion-ease)}
  /* Mientras la barra cambia de ancho el nombre no se parte: con el ancho intermedio saltaba a varias líneas y el cuadro de usuario crecía y encogía. */
  html #desktopSidebar.sliding .desktop-profile-host :is(.prof-nm,.prof-mail){white-space:nowrap;overflow-wrap:normal}
  /* Bajo 1050 px no hay botón de plegar: la cápsula de arriba quedaría vacía. */
@@ -4650,7 +4647,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
    Una sola cápsula: marca, selector de período y mes (como el selector de cuenta), «Nuevo movimiento», menú,
    tarjeta de presupuesto usado al pie y cuenta. Solo la barra ancha; la estrecha no cambia. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{gap:var(--side-gap);padding:var(--side-pad);overflow:hidden auto}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{gap:var(--side-gap);padding:var(--side-pad);overflow:hidden auto;overscroll-behavior:contain}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) :is(.desktop-side-top,.desktop-side-main){display:contents}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-sidebar-head{order:1}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-top>.desktop-period-host{order:2;margin:4px 0 8px;gap:0;padding:2px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
@@ -4667,7 +4664,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] :is(.desktop-side-top,.desktop-side-main){border-color:transparent;background:none;box-shadow:none}
  html[data-desktop-nav=side] #tabs>#tabInd{background:var(--bg);box-shadow:var(--shadow-xs),0 0 0 1px var(--border)}
  html[data-desktop-nav=side] .nav-hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
- html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap{padding:var(--sidebar-inset);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap{padding:var(--sidebar-inset);background:var(--bg);border:1px solid var(--border);border-radius:calc(var(--radius-card) + var(--sidebar-inset) + 1px);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap .card{box-shadow:none}
  html[data-desktop-nav=side] #tabs>button{position:relative}
  html[data-desktop-nav=side] #tabs .tb-n{margin-inline-start:auto;padding-inline-end:10px;font-size:var(--type-meta);color:var(--muted);font-variant-numeric:tabular-nums}
@@ -4698,7 +4695,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) .nav-section{height:auto;padding:12px 10px 6px;color:var(--muted);font-size:12px}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>.nav-section:first-of-type{padding-top:4px}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button{height:40px;min-height:40px;border-radius:12px;font-size:14px;color:var(--muted)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button:is(.active,:hover){color:var(--text)}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button.active{color:var(--text)}
+ @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button:hover{color:var(--text)}}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>#tabInd,html[data-desktop-nav=side]:not([data-sidebar-rail]) .nav-hover{border-radius:12px}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs .tb-n{padding-inline-end:12px;font-size:13px}
  /* Tarjeta de presupuesto: cifra más grande, aire uniforme. */
@@ -4746,7 +4744,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  .desktop-theme-switch>button .vi{width:16px;height:16px;transition:transform var(--motion-popup) var(--motion-spring)}
  .desktop-theme-switch>button[aria-pressed=true] .vi{transform:rotate(-20deg)}
  @media(hover:hover){.desktop-theme-switch>button:hover{color:var(--text)}}
- .desktop-theme-switch>button:active{transform:scale(.92);transition-duration:0ms}
+ .desktop-theme-switch>button:active{transform:scale(.95);transition-duration:0ms}
  .desktop-theme-switch>button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
  html[data-desktop-nav=side] .desktop-settings{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
  html[data-desktop-nav=side] .desktop-settings .vi{transition:transform var(--motion-panel) var(--motion-spring)}
@@ -4853,7 +4851,7 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>.vi:last-child{display:none}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{padding-inline-end:12px}
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-range{right:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger:hover>.vi:first-child{color:var(--text)}
+ @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger:hover>.vi:first-child{color:var(--text)}}
 }
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Mes calendario ocupa una línea: fila de 40 px como la del mes; el ciclo (con rango) conserva sus 52 px. */
@@ -4888,7 +4886,6 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row{width:calc(100% + 24px);margin-inline:-12px;padding-inline:12px;border-radius:18px}
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row::before{left:12px;right:12px}
  html[data-desktop-nav=side] #topExp .dashboard-activity-row .ico{border-radius:10px;transition:background-color var(--motion-popup) var(--motion-ease),box-shadow var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-spring)}
- @media(hover:hover){html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover .ico{transform:scale(1.06)}}
 }
 /* Cambio de modo con View Transitions: la nueva vista se revela en círculo desde el botón pulsado. */
 html[data-theme-reveal]::view-transition-old(root),html[data-theme-reveal]::view-transition-new(root){animation:none;mix-blend-mode:normal}
@@ -4905,7 +4902,7 @@ html[data-theme-reveal]::view-transition-new(root){z-index:2}
  /* Flechas: paso al pasar (fondo tenue) y presión al pulsar; nada más se mueve. */
  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label){background:transparent}
  @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label):hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label):active{transform:scale(.9)}
+ html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label):active{transform:scale(.95)}
 
  /* Movimientos recientes: la fila sube 2 px y gana una sombra blanda con un filo fino; al pulsar, vuelve abajo. */
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row{transition:transform 220ms cubic-bezier(.22,1,.36,1),box-shadow 220ms cubic-bezier(.22,1,.36,1),background-color 220ms cubic-bezier(.22,1,.36,1)}
@@ -5095,3 +5092,13 @@ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure .m
    y queda a la misma distancia óptica de las dos (unos 10 px hasta la mayúscula y desde la línea base). */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosure>summary>.value.value{margin-top:0;padding-inline-start:0}
 html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
+/* Odómetro de las cifras de Inicio (ui.js): tambor con desvanecido arriba y abajo, cifras tabulares. */
+.dashboard-kpis .value.odo{position:relative;display:flex;align-items:center;height:1.32em;overflow:hidden;line-height:1;font-variant-numeric:tabular-nums;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.odo>.odo-col{position:relative;display:block;height:1em;flex:none}
+.odo .odo-dg{position:absolute;left:50%;top:0;height:1em;line-height:1}
+.odo>:is(.odo-sep,.odo-pre){display:block;flex:none;line-height:1;white-space:pre;text-align:center;overflow:hidden}
+.odo>.odo-probe{position:absolute;left:0;top:0;visibility:hidden;line-height:1}
+/* Pulido (better-ui, 1.10.218): los iconos del menú y de «Nuevo movimiento» (18 px) junto a texto de peso 500 se dibujan a 2 px (antes 1,5);
+   los anillos de selección conservan un borde en modo de alto contraste, que quita box-shadow (:where, para que el foco siga mandando). */
+html[data-desktop-nav=side] :is(#tabs .tb-i,#desktopSidebar #fab) svg{stroke-width:2.667}
+:where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,.prow.over,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}

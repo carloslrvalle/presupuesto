@@ -4658,12 +4658,16 @@ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure .m
    y queda a la misma distancia óptica de las dos (unos 10 px hasta la mayúscula y desde la línea base). */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosure>summary>.value.value{margin-top:0;padding-inline-start:0}
 html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
-/* Odómetro de las cifras de Inicio (ui.js): tambor con desvanecido arriba y abajo, cifras tabulares. */
-.dashboard-kpis .value.odo{position:relative;display:flex;align-items:center;height:1.32em;overflow:hidden;line-height:1;font-variant-numeric:tabular-nums;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+/* Odómetro de las cifras de PC (ui.js): tambor con desvanecido arriba y abajo, cifras tabulares. */
+/* También Análisis y Actividad en PC: una sola animación de cifras. La altura 1.32em es ODO_ROW en ui.js. */
+.odo.odo{position:relative;display:inline-flex;vertical-align:bottom;align-items:center;height:1.32em;overflow:hidden;line-height:1;font-variant-numeric:tabular-nums;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.dashboard-kpis .value.odo,#anKpis .value.odo{display:flex}
 .odo>.odo-col{position:relative;display:block;height:1em;flex:none}
 .odo .odo-dg{position:absolute;left:50%;top:0;height:1em;line-height:1}
 .odo>:is(.odo-sep,.odo-pre){display:block;flex:none;line-height:1;white-space:pre;text-align:center;overflow:hidden}
 .odo>.odo-probe{position:absolute;left:0;top:0;visibility:hidden;line-height:1}
+/* Sin prefijo, un espacio de ancho cero da a la cifra su línea base: «registros» y «días» se alinean con ella. */
+.odo>.odo-pre:first-child:empty::before{content:"\200b"}
 /* Pulido (better-ui, 1.10.218): los iconos del menú y de «Nuevo movimiento» (18 px) junto a texto de peso 500 se dibujan a 2 px (antes 1,5);
    los anillos de selección conservan un borde en modo de alto contraste, que quita box-shadow (:where, para que el foco siga mandando). */
 :where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,.prow.over,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}

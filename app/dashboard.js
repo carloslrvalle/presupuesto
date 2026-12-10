@@ -822,7 +822,7 @@ function renderActivity(animate){
   if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'; chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${Math.abs(change)}%`; chip.title = `Frente a las ${weeks} semanas anteriores`; }
   plot.innerHTML = `<div class="act-months" aria-hidden="true">${months.join('')}</div><div class="act-days" aria-hidden="true"><span style="grid-row:1">Lun</span><span style="grid-row:3">Mié</span><span style="grid-row:5">Vie</span></div>
     <div class="act-grid" tabindex="0" role="group" aria-label="Registros por día, ${weeks} semanas hasta el ${fmtDateLong(end)}. Usa las flechas para recorrer los días." aria-describedby="activityReading">${cells.join('')}</div><div class="act-tip" aria-hidden="true"></div>`;
-  const days = n => n === 1 ? 'día' : 'días', roll = (el, n) => rollDigits(el, String(n), fresh && el._rollText !== undefined && !reduceMotion() ? MOTION.number : 0);
+  const days = n => n === 1 ? 'día' : 'días', roll = (el, n) => rollNumber(el, String(n), fresh && (el._rollText !== undefined || el._odoText != null));
   roll(card.querySelector('[data-act=total]'), stats.total);
   card.querySelector('.act-unit').textContent = stats.total === 1 ? 'registro' : 'registros';
   const tiles = card.querySelectorAll('.act-tile');

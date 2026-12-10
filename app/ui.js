@@ -716,7 +716,15 @@ function animateDigit(digit, from, duration = MOTION.number, to = 'translateY(ca
 // Cifras de Inicio (PC) con el Sliding Number de Animate UI: cada columna se desliza en línea recta a su dígito
 // con un resorte críticamente amortiguado (300/35, ~230 ms, sin pasarse; el `spring.number` 90/50 de Animate UI tardaba ~2,5 s), sin tambor, desenfoque ni escalonado.
 // Las columnas que aparecen o se van cambian de ancho con `spring.reflow` (500/40).
-const odoMetric = el => !mobileLayout.matches && el.matches('#tab-dashboard .dashboard-kpis .value'); // en teléfono siguen las columnas de rollDigits
+const odoMetric = el => !mobileLayout.matches && el.matches('#tab-dashboard .dashboard-kpis .value,#anKpis .value,#tab-dashboard :is(.act-total .value,.act-tile .act-n)'); // en teléfono siguen las columnas de rollDigits
+const ODO_ROW = 1.32; // em entre dígitos de una columna = alto de la ventana (.odo en app.css): el anterior y el siguiente quedan fuera, sin asomar bajo la cifra
+// Una sola animación de cifras por plataforma: odómetro en PC, columnas de rollDigits en teléfono.
+function rollNumber(el, text, animate){
+  el.setAttribute('role','img'); el.setAttribute('aria-label',text); // las columnas animadas se leen como un solo número
+  if (odoMetric(el)) { if (el._odo && el.firstElementChild?.classList.contains('odo-pre')) el.classList.add('odo'); if (el._odoText !== text) { el._odoText = text; odometer(el, text, animate); } }
+  else if (el._odo) { el.classList.remove('odo'); el._odo = el._odoText = null; rollDigits(el, text, 0); }
+  else if (el.textContent !== text || !el.firstElementChild) rollDigits(el, text, animate && !reduceMotion() ? MOTION.number : 0);
+}
 function odometer(el, text, animate){
   if (!el.classList.contains('odo')) {
     el._odo = {cols:new Map(), seps:new Map()};
@@ -772,7 +780,7 @@ function odoRender(o, col){
   col.nodes.forEach((n, k) => {
     const i = base + k, txt = i < 0 || (col.c >= o.minCols && i === 0) ? '' : String(((i % 10) + 10) % 10);
     if (n.textContent !== txt) n.textContent = txt;
-    n.style.transform = `translate(-50%,${(i - x).toFixed(4)}em)`;
+    n.style.transform = `translate(-50%,${((i - x) * ODO_ROW).toFixed(4)}em)`;
   });
   const w = Math.max(0, col.w.x), op = Math.min(1, w);
   col.el.style.width = (w * o.dw).toFixed(4) + 'em'; col.el.style.opacity = op;
@@ -802,15 +810,10 @@ function countUp(el, to, kind = 'money', cls, animateDigits = true){
   if (rollsDigits(el)){
     const key = el.id || el.dataset.k, target = kind === 'pct' ? to.toFixed(1) + '%' : fmt(to), changed = key in numMemo && numMemo[key] !== to;
     if (cls !== undefined) el.className = cls;
-    // Las columnas animadas representan un solo importe para el lector de pantalla.
-    el.setAttribute('role','img');
-    el.setAttribute('aria-label',target);
     numMemo[key] = to; el._countValue = to; el._countTarget = to; el._fitTexts = [target];
     // countUp reasigna className al cambiar de tema o de estado: el odómetro ya montado conserva su clase.
-    if (odoMetric(el)) { if (el._odo && el.firstElementChild?.classList.contains('odo-pre')) el.classList.add('odo'); if (el._odoText !== target) { el._odoText = target; odometer(el, target, changed && animateDigits); } fitMetricValue(el); }
-    else if (el._odo) { el.classList.remove('odo'); el._odo = el._odoText = null; rollDigits(el, target, 0); }
-    else if (el.textContent !== target || !el.firstElementChild) rollDigits(el, target, changed && animateDigits && !reduceMotion() ? MOTION.number : 0);
-    else fitMetricValue(el);
+    rollNumber(el, target, changed && animateDigits);
+    fitMetricValue(el);
     return;
   }
   const key=el.id||el.dataset.k, target=kind==='pct'?to.toFixed(1)+'%':fmt(to);

@@ -59,7 +59,6 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
  /* Escala de escritorio más contenida (1.10.156): al 100 % de zoom la densidad equivale a la que antes se lograba al 80 %, sin bajar el texto de 12 px. */
  :root{--content-width:1440px;--page-gutter:32px;--section-gap:20px;--report-gap:20px;--metric-padding:1.25rem;--metric-value-size:1.625rem;--metric-title-size:.8125rem;--metric-meta-size:.75rem}
  :root{--canvas:color-mix(in srgb,var(--surface-2) 60%,var(--bg))}
- html[data-desktop-nav=side]{--desktop-sidebar-width:232px}
  @media(max-width:1049px){
   :root{--page-gutter:24px}
  }
@@ -479,25 +478,10 @@ html[data-large-text] .month-nav .month-label{height:auto;padding-block:4px;font
  .topbar .month-nav .month-label{font-size:14px;font-weight:600}
  .mobile-more-list>button+button::before{content:"";position:absolute;inset:0 8px auto;border-top:1px solid var(--border);pointer-events:none}
 }
-#desktopSidebar{display:none}
 html:not([data-desktop-nav=side]) #desktopSectionTitle{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- #tabs{--tab-surface:var(--surface-2);display:flex;gap:4px;align-items:center;flex:0 1 auto;width:auto;margin:0;padding:4px;background:var(--surface-2);border:0;box-shadow:none}
- #tabs>button{min-height:40px;padding:8px 18px;font-size:13px;font-weight:500}
- #tabs>button.active{background:transparent;color:var(--text);box-shadow:none}
- #tabs>#tabInd{display:block;z-index:0;bottom:auto;background:var(--surface);box-shadow:0 1px 3px rgb(17 24 39 / .08);pointer-events:none}
- .topbar.scrolled #tabs{box-shadow:none}
  #fab{box-shadow:var(--shadow-fab)}
  html[data-desktop-nav=side] .topbar>.wrap:last-child{display:none}
- .desktop-profile-host .prof-chip .prof-av{width:32px;height:32px}
- .desktop-profile-host .sync-badge .sb-t{display:none}
- .desktop-navigation-host{flex:1;min-width:0;min-height:0;max-width:100%;overflow-x:hidden;overflow-y:auto}
- html[data-desktop-nav=side] #tabs>button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:40px;padding:9px 12px;color:var(--muted);font-size:14px;font-weight:500;text-align:left}
- html[data-desktop-nav=side] #tabs>button.active{background:transparent;color:var(--text);box-shadow:none}
- html[data-desktop-nav=side] #tabs>#tabInd{background:var(--bg);box-shadow:0 0 0 1px var(--border),0 1px 2px rgb(17 24 39 / .05)}
- html[data-desktop-nav=side] #tabs .tb-i{display:grid;place-items:center;width:20px;height:20px;flex:none}
- html[data-desktop-nav=side] #tabs .tb-i>.vi{width:19px;height:19px}
- html[data-desktop-nav=side] #tabs .tb-t{display:block;min-width:0;white-space:normal}
 }
 @container(max-width:300px){
  .topbar .brand #appName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1804,7 +1788,7 @@ html dialog.sheet-dismissed{opacity:0!important;transition:none!important}
 :is(.section-disclosure,.metric-disclosure)[open] > summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
 #movSummary{border-radius:var(--radius-card) var(--radius-card) 0 0}
 :is(.table-wrap,.prof-menu,dialog:not(.mobile-more):not(.tx-mobile-simple)){border-radius:var(--radius-lg)}
-:is(.gear-btn,.seg,.vseg,#tabs,.desktop-settings,#movBody.mov-history .history-row,.mobile-more-list>button,#txDialog .amount-input,.btn,.chip,.period-trigger,.mobile-tx-keypad button,#txSeg,#txSeg>button,#fDateField .dp-trigger,#mobileTxCategory,#mobileTxNote,#fDesc){border-radius:var(--control-radius,var(--radius))!important}
+:is(.gear-btn,.seg,.vseg,#tabs,#movBody.mov-history .history-row,.mobile-more-list>button,#txDialog .amount-input,.btn,.chip,.period-trigger,.mobile-tx-keypad button,#txSeg,#txSeg>button,#fDateField .dp-trigger,#mobileTxCategory,#mobileTxNote,#fDesc){border-radius:var(--control-radius,var(--radius))!important}
 .mobile-more[open],html #txDialog.tx-mobile-simple{border-radius:var(--radius-lg) var(--radius-lg) 0 0!important}
 
 /* ==================== Ajustes ==================== */
@@ -2296,7 +2280,6 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 #monthLabel::before,#monthLabel::after{content:none}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  .search-box{background:var(--surface);border-color:var(--border)}
- .desktop-brand-host #appName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #desktopSectionTitle{margin:0 auto 0 0;font-size:var(--type-title);font-weight:600;letter-spacing:-.5px;line-height:1.2}
 }
 #monthLabel{overflow:hidden;text-overflow:ellipsis;text-decoration:none;line-height:1.4;-webkit-text-stroke:0;isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0)}
@@ -2732,9 +2715,9 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .category-personalize{gap:8px;min-height:40px;border-radius:var(--radius)}
 .category-personalize .vi{color:var(--primary);width:18px;height:18px}
 @media(hover:hover){.category-personalize:hover{border-color:var(--primary);background:var(--primary-soft)}}
-button,.btn,.chip,.iconbtn,#tabs>button,.desktop-settings,.seg button,.month-nav button,.year-nav button,.emoji-grid button,.fsel-btn,.swatch,.cat-row .ico,.goal-icon-btn,.settings-nav button,.settings-status,.category-personalize,.theme-card,.cal-d,.pp-mo,.dp-trigger,.pay-btn{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),filter var(--motion-fast) var(--motion-ease)}
+button,.btn,.chip,.iconbtn,#tabs>button,.seg button,.month-nav button,.year-nav button,.emoji-grid button,.fsel-btn,.swatch,.cat-row .ico,.goal-icon-btn,.settings-nav button,.settings-status,.category-personalize,.theme-card,.cal-d,.pp-mo,.dp-trigger,.pay-btn{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),filter var(--motion-fast) var(--motion-ease)}
 @media(hover:hover){.btn:hover,.chip:hover,.iconbtn:hover,.cat-row .ico:hover,.goal-icon-btn:hover,.emoji-grid button:hover,.swatch:hover,.theme-card:hover,.cal-d:hover,.kpi.link:hover,.category-personalize:hover{transform:none}}
-.btn:active,.btn.primary:active,.btn.danger-solid:active,.chip:active,.desktop-settings:active,.iconbtn:active,.seg button:active,.month-nav button:active,.year-nav button:active,.emoji-grid button:active,.fsel-btn:active,.swatch:active,.cat-row .ico:active,.goal-icon-btn:active,.settings-nav button:active,.category-personalize:active,.theme-card:active,.cal-d:active,.kpi.link:active,#txDialog .dp-trigger:active,.tx-mobile-simple :is(.tx-text-button,.q-chip,.quick-toggle):active{transform:scale(.97);transition-duration:var(--motion-fast)}
+.btn:active,.btn.primary:active,.btn.danger-solid:active,.chip:active,.iconbtn:active,.seg button:active,.month-nav button:active,.year-nav button:active,.emoji-grid button:active,.fsel-btn:active,.swatch:active,.cat-row .ico:active,.goal-icon-btn:active,.settings-nav button:active,.category-personalize:active,.theme-card:active,.cal-d:active,.kpi.link:active,#txDialog .dp-trigger:active,.tx-mobile-simple :is(.tx-text-button,.q-chip,.quick-toggle):active{transform:scale(.97);transition-duration:var(--motion-fast)}
 @media(hover:hover){.btn:hover .vi,.iconbtn:hover .vi,.iconbtn[data-edit]:hover .vi,.iconbtn[title=Editar]:hover .vi,.iconbtn[data-del]:hover .vi,.iconbtn[title=Eliminar]:hover .vi,.gear-btn:hover .vi{transform:none;animation:none}}
 .swatch.active,#colorDialog .swatch.active{transform:none}
 @media(hover:hover){.swatch:hover,#colorDialog .swatch:hover{transform:none}}
@@ -3658,15 +3641,8 @@ html[data-large-text] .month-nav{height:auto}
  dialog .dlg-foot{padding:16px 24px 22px}
  .topbar .brand{font-size:24px;letter-spacing:-.7px;margin-right:auto}
  html[data-desktop-nav=side] #btnSettings{display:none}
- html[data-desktop-nav=side] #desktopSidebar{position:fixed;z-index:20;inset:0 auto 0 var(--frame-left);display:flex;flex-direction:column;gap:20px;width:var(--desktop-sidebar-width);padding:20px 12px 16px;border:0;border-radius:0;background:transparent}
- .desktop-profile-host .prof-chip{flex:1;max-width:none}
  /* Sin flecha y hasta dos líneas: el nombre completo cabe en la barra lateral sin recortarse. */
- .desktop-profile-host .prof-nm{flex:0 1 auto;max-width:none;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;font-size:13px;font-weight:600;line-height:1.25;text-align:left}
- .desktop-profile-host .prof-cv{display:none}
- html[data-desktop-nav=side] #tabs{--tab-surface:transparent;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%;margin:0;padding:0;background:transparent;box-shadow:none;overflow:visible}
  /* Con barra lateral, el nombre de la app sube al menú y el encabezado nombra la sección. */
- .desktop-brand-host:empty{display:none}
- .desktop-brand-host .brand{min-height:0;padding:2px 8px 0;font-size:17px;letter-spacing:-.3px}
  html[data-desktop-nav=side] #desktopSectionTitle{display:block}
  /* Con barra lateral, el título de la cabecera ya nombra Ajustes: se evita repetirlo. */
  html[data-desktop-nav=side] .settings-intro{display:none}
@@ -3683,63 +3659,17 @@ html[data-large-text] .month-nav{height:auto}
  html[data-desktop-nav=side] body{--frame-end:calc(var(--creation-size) + 2 * var(--sidebar-inset));--creation-right:max(var(--sidebar-inset),calc(var(--frame-right) - var(--creation-size) - var(--sidebar-inset)))}
  html[data-desktop-nav=side] #fab{bottom:var(--sidebar-inset)}
  /* La píldora elegida ocupa la fila completa: sigue el ancho de la barra mientras se pliega, sin saltar al final. */
- html[data-desktop-nav=side] #tabs>#tabInd{left:0!important;right:0;width:auto!important}
  html[data-desktop-nav=side]::after{--r:var(--radius-card);--i:var(--sidebar-inset);--edge:transparent calc(var(--r) - 1px),var(--border) calc(var(--r) - 1px),var(--border) var(--r),var(--canvas) calc(var(--r) + .5px);content:"";position:fixed;z-index:15;top:0;bottom:0;left:calc(var(--frame-left) + var(--frame-start));right:var(--frame-right);pointer-events:none;
   background:radial-gradient(circle at 100% 100%,var(--edge)) 0 var(--i)/var(--r) var(--r) no-repeat,radial-gradient(circle at 0 100%,var(--edge)) 100% var(--i)/var(--r) var(--r) no-repeat,radial-gradient(circle at 100% 0,var(--edge)) 0 calc(100% - var(--i))/var(--r) var(--r) no-repeat,radial-gradient(circle at 0 0,var(--edge)) 100% calc(100% - var(--i))/var(--r) var(--r) no-repeat,linear-gradient(var(--canvas),var(--canvas)) 0 0/100% var(--i) no-repeat,linear-gradient(var(--canvas),var(--canvas)) 0 100%/100% var(--i) no-repeat}
  /* Barra lateral (adaptada del Sidebar nav de Motion Brew): tarjeta blanca de 256 px con nombres o de 64 px solo con iconos.
     Cada icono vive en una casilla fija de 40 px: al plegar solo cambia el ancho y los nombres se desvanecen, nada salta. */
- html[data-desktop-nav=side]{--desktop-sidebar-width:256px;--sidebar-inset:12px}
- html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:64px}
- html[data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) auto var(--sidebar-inset) var(--sidebar-inset);gap:12px;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .04)}
- .desktop-sidebar-head{position:relative;display:flex;align-items:center;gap:4px;min-height:40px}
- .desktop-sidebar-head>.desktop-brand-host{flex:1;min-width:0}
- .desktop-brand-host .brand{padding:0;font-size:16px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
+ html[data-desktop-nav=side]{--sidebar-inset:12px}
  /* El botón de plegar se desliza del final de la fila de marca a debajo del logo; sus dos iconos se cruzan. */
- .desktop-sidebar-toggle{position:absolute;top:2px;left:2px;display:grid;width:36px;height:36px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer;transform:translateX(calc(var(--desktop-sidebar-width) - 62px))}
- .desktop-sidebar-toggle[hidden]{display:none}
- .desktop-sidebar-toggle>.vi{grid-area:1/1;place-self:center;width:18px;height:18px}
- .desktop-sidebar-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center}
- html[data-sidebar-rail] .desktop-sidebar-toggle .toggle-chevron{transform:rotate(180deg)}
- .desktop-sidebar-toggle:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:2px}
- @media(hover:hover){.desktop-sidebar-toggle:hover{color:var(--text);background:var(--surface-2)}}
- html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:84px;align-items:flex-start}
- html[data-sidebar-rail] .desktop-sidebar-toggle{transform:translate(0,44px)}
  /* Filas: casilla fija, nombre que se difumina al plegar y vuelve en cascada al abrir. */
- html[data-desktop-nav=side] #tabs{position:relative;gap:2px}
- html[data-desktop-nav=side] #tabs>button{position:relative;z-index:1;gap:0;height:40px;min-height:40px;padding:0;overflow:hidden;white-space:nowrap;color:var(--muted);transition:color var(--motion-fast) var(--motion-ease)}
- html[data-desktop-nav=side] #tabs>button.active{color:var(--text)}
- html[data-desktop-nav=side] #tabs .tb-i{width:40px;height:40px}
- html[data-desktop-nav=side] #tabs .tb-i>.vi{width:18px;height:18px}
- html[data-desktop-nav=side] #tabs>#tabInd{background:var(--surface-2);box-shadow:none}
- html[data-desktop-nav=side] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){white-space:nowrap}
- html[data-sidebar-rail] :is(#tabs .tb-t,.nav-section>span,.desktop-brand-host,.desktop-profile-host :is(.prof-nm,.prof-mail)){opacity:0}
- @media(hover:hover){html[data-desktop-nav=side] #tabs>button:not(.active):hover{background:color-mix(in srgb,var(--text) 5%,transparent)}}
- .nav-section{position:relative;display:flex;align-items:center;height:28px;padding-inline:12px;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.02em}
- .nav-section:not(:first-of-type){margin-top:8px}
- .nav-section::after{content:"";position:absolute;left:12px;width:16px;border-top:1px solid var(--border);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
- html[data-sidebar-rail] .nav-section::after{opacity:1}
  /* Fila de cuenta: avatar, estado de guardado, nombre, correo y engranaje que gira al apuntar. */
- .desktop-sidebar-footer{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:12px;border-top:1px solid var(--border)}
- .desktop-sidebar-footer>.desktop-profile-host{flex:1;min-width:0}
- .desktop-profile-host .prof-chip{display:grid;grid-template-columns:40px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:4px;padding:0;min-height:40px;background:transparent;border:0}
- .desktop-profile-host .prof-chip .prof-av{grid-row:1/3;justify-self:center}
- .desktop-profile-host .prof-nm{display:block;-webkit-line-clamp:unset;overflow:hidden;text-overflow:ellipsis;font-size:13px}
- .desktop-profile-host .prof-mail{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:11px;line-height:1.3;text-align:left}
- .desktop-settings{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--muted);cursor:pointer}
- .desktop-settings>.vi{width:18px;height:18px;transition:transform var(--motion-number) var(--motion-ease)}
- .desktop-settings.active{color:var(--text);background:var(--surface-2)}
- .desktop-settings:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:-2px}
- @media(hover:hover){.desktop-settings:hover{color:var(--text);background:var(--surface-2)}.desktop-settings:hover>.vi{transform:rotate(90deg)}}
- html[data-sidebar-rail] .desktop-sidebar-footer{flex-direction:column;align-items:flex-start}
- html[data-sidebar-rail] .desktop-profile-host>.top-pair{flex-direction:column;align-items:flex-start;gap:4px}
  /* Globo único de la barra estrecha: salta de fila en fila con resorte. */
- .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius-sm);background:var(--text);color:var(--bg);font-size:var(--type-meta);line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0}
- .nav-tip.show{opacity:1;scale:1}
  /* Oculto también para la accesibilidad y las capturas: con solo opacidad 0 quedaba una cápsula en la esquina 0,0; se oculta al terminar el fundido. */
- .nav-tip:not(.show){visibility:hidden}
- .nav-tip small{opacity:.72;font-size:11px}
  /* Barra lateral sin animaciones ni transiciones (se reescribirá aparte). */
- html[data-desktop-nav=side] :is(#desktopSidebar,#desktopSidebar *,#desktopSidebar *::before,#desktopSidebar *::after),.nav-tip{transition:none!important;animation:none!important}
  @media(max-width:760px){
   .topbar>.wrap:first-child{gap:12px}
   .dashboard-charts>.card{padding:20px}
@@ -4037,7 +3967,6 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  .desktop-report-only{display:block}
  .skip-content{display:block;position:fixed;z-index:35;inset:12px auto auto 12px;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);transform:translateY(calc(-100% - 16px))}
  .skip-content:focus{transform:none}
- .desktop-profile-host>.top-pair{padding:0;border:0;background:transparent}
  .desktop-chart-values:not(:empty){display:block;margin-top:8px;border-top:1px solid var(--border)}
  .desktop-chart-values summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:6px;min-height:var(--control-height-compact);list-style:none;color:var(--muted);font-size:var(--type-meta);cursor:pointer}
  .desktop-chart-values summary::-webkit-details-marker{display:none}
@@ -4286,16 +4215,10 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
 /* ==================== 1.10.210: secciones en cápsulas, barra lateral angosta y hover parejo ==================== */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Barra de 224 px y el alta arriba del menú: sin margen propio para el «+», el grupo queda centrado con 12 px de lienzo a cada lado. */
- html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--card-lift:0 1px 2px rgb(17 24 39 / .06),0 6px 16px -4px rgb(17 24 39 / .08),0 24px 40px -16px rgb(17 24 39 / .12)}
+ html[data-desktop-nav=side]{--card-lift:0 1px 2px rgb(17 24 39 / .06),0 6px 16px -4px rgb(17 24 39 / .08),0 24px 40px -16px rgb(17 24 39 / .12)}
  html[data-desktop-nav=side] body{--frame-end:var(--sidebar-inset)}
- #desktopSidebar #fab{position:relative;inset:auto;display:flex;align-items:center;width:100%;min-width:0;height:40px;padding:0;overflow:hidden;white-space:nowrap;border-radius:var(--radius)!important;box-shadow:none;font:inherit;font-size:var(--type-item);font-weight:500;transition:background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
- #desktopSidebar #fab[hidden]{display:flex!important;visibility:hidden}
  /* «Volver arriba» ocupa la esquina que dejó el «+», dentro del contenido. */
  html[data-desktop-nav=side] .to-top{right:calc(var(--frame-right) + 16px);bottom:calc(var(--sidebar-inset) + 16px)}
- #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:10px}
- #desktopSidebar #fab::after{content:attr(aria-label)}
- html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0}
- @media(hover:hover){#desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary-fill,var(--primary)) 86%,var(--bg))}}
  /* Sin capa fija que tape el contenido: la página se desplaza entera y nada queda cortado al pie. */
  html[data-desktop-nav=side] body::before,html[data-desktop-nav=side]::after{content:none}
  html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){position:relative;top:auto;background:var(--bg);border:1px solid var(--border);border-bottom:0;box-shadow:none}
@@ -4304,14 +4227,10 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  /* Inicio: la cabecera sigue en las cifras y cada bloque es su propia cápsula, separada por el mismo lienzo. */
  html[data-desktop-nav=side] main.wrap:has(>#tab-dashboard.active){padding:0;background:none;border:0;box-shadow:none}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement){margin:0;padding:4px var(--page-gutter) 24px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
- html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),
- html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-dashboard>#firstMovement[hidden]{display:none}
  html[data-mode=dark][data-desktop-nav=side]{--card-lift:inset 0 1px rgb(255 255 255 / .06),0 1px 2px rgb(0 0 0 / .5),0 16px 36px -12px rgb(0 0 0 / .7)}
  /* Nombre y correo completos: bajan de línea (el correo, después de «@») en vez de recortarse. */
- html:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host :is(.prof-nm,.prof-mail){white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
- #desktopSidebar #syncBadge{width:28px;min-width:28px;padding:0}
- #desktopSidebar #syncBadge::after{content:none}
  /* Iconos de la barra: un leve impulso con resorte en lugar de redibujarse desde cero. */
  /* Filas: fondo redondeado que entra y sale suave; la línea vecina se oculta para que el realce no quede cortado. */
  #topExp>.dashboard-activity-row{position:relative;width:calc(100% + 20px);margin-inline:-10px;padding-inline:10px;border-top:0;border-radius:var(--radius);transition:background-color var(--motion-fast) var(--motion-ease)}
@@ -4338,9 +4257,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] main.wrap>#tab-dashboard.active{max-width:none}
  /* Barra estrecha: avatar, estado y ajustes en el mismo eje que los iconos del menú. */
  /* Alineados al inicio, no centrados: en el pie aún ancho del primer cuadro el centrado los lanzaba 85 px a la derecha. Al final el resultado es el mismo (casilla y pie miden 36 px). */
- html[data-sidebar-rail] :is(.desktop-sidebar-footer,.desktop-profile-host>.top-pair){align-items:flex-start}
- html[data-sidebar-rail] .desktop-profile-host .prof-chip{column-gap:0}
- html[data-sidebar-rail] #desktopSidebar #syncBadge{width:40px;min-width:40px}
  /* Etiquetas de las cifras con fondo suave, para ubicarlas de un vistazo. */
  #tab-dashboard .dashboard-kpis>.kpi>summary .label{justify-self:start;width:max-content;max-width:100%;padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-weight:500}
  /* Tendencias sin máscara lateral: la línea termina en su último dato y el relleno se desvanece dentro del SVG. */
@@ -4356,7 +4272,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 /* Inicio: cada cifra en su propia tarjeta, cabecera sin título ni ayuda y la curva a la derecha; la columna izquierda queda libre para otro gráfico. */
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:has(#tab-dashboard.active) #desktopSectionTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  html:has(#tab-dashboard.active) .topbar .plan-period .info-tip{display:none}
  #tab-dashboard>.dashboard-kpis{gap:12px}
  #tab-dashboard .dashboard-kpis>.kpi{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);transition:border-color var(--motion-fast) var(--motion-ease)}
@@ -4440,24 +4355,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Títulos de Inicio con la misma pastilla y tamaño que las etiquetas de las cifras. */
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading .section-title{width:max-content;max-width:100%;padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-size:var(--metric-title-size);font-weight:500;line-height:1.4;letter-spacing:0}
  /* Barra lateral centrada en la ventana; nunca más alta que ella. */
- html[data-desktop-nav=side] #desktopSidebar{top:var(--sidebar-inset);bottom:var(--sidebar-inset);max-height:calc(100dvh - 2 * var(--sidebar-inset));margin-block:auto}
  /* El nombre puede ocupar dos líneas: la fila de cuenta crece en vez de encimarlo sobre el correo. */
- html[data-desktop-nav=side] .desktop-profile-host .prof-chip{height:auto;padding-block:2px}
  /* Período y mes bajo «Nuevo movimiento» (barra ancha); en la estrecha vuelven a la cabecera. */
- .desktop-period-host{display:grid;gap:8px;min-width:0}
- .desktop-period-host:empty,.desktop-period-host:has(>.month-nav[hidden]){display:none}
- #desktopSidebar .plan-period{display:flex;align-items:center;gap:2px;min-width:0;margin:0;padding:2px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card)}
- #desktopSidebar .plan-period .period-trigger{flex:1;min-width:0;gap:6px;white-space:nowrap;justify-content:flex-start;height:var(--control-height);min-height:var(--control-height);padding:0 6px 0 10px;border:0;border-radius:calc(var(--radius-card) - 3px);background:transparent;box-shadow:none;color:var(--text);font-size:14px;font-weight:500}
- #desktopSidebar .plan-period{flex-wrap:wrap}
- #desktopSidebar .plan-period .period-range{order:3;flex-basis:100%;padding:0 12px 6px;font-size:var(--type-meta);color:var(--muted)}
- #desktopSidebar .plan-period .info-tip{flex:none;width:32px;min-width:32px;height:var(--control-height);margin:0;border-radius:calc(var(--radius-card) - 3px)}
- html:has(#tab-dashboard.active) #desktopSidebar .plan-period .info-tip{display:none}
- @media(hover:hover){#desktopSidebar .plan-period .period-trigger:hover{background:var(--surface-2)}}
- #desktopSidebar .month-nav{width:100%}
- #desktopSidebar .month-nav>button:not(.month-label){width:32px;min-width:32px}
- #desktopSidebar .month-nav .month-label{flex:1;min-width:0;padding-inline:4px;font-size:14px;font-weight:600;white-space:nowrap}
- html[data-desktop-nav=side]:not([data-sidebar-rail]):has(#tab-dashboard.active) .topbar{display:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]):has(#tab-dashboard.active) main.wrap{margin-top:var(--sidebar-inset)}
 
  /* Más presencia en Inicio, misma proporción en las seis cápsulas: curvas de 96 px, Actividad más aireada y seis movimientos recientes de 52 px. */
  .metric-trend{height:96px}
@@ -4469,37 +4368,28 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] body{display:flex;flex-direction:column;justify-content:safe center;min-height:100dvh}
 
  /* Barra lateral en dos cápsulas del alto de la página (--side-h lo fija desktop.js); la de abajo crece y deja la cuenta al pie. */
- html[data-desktop-nav=side] #desktopSidebar{height:var(--side-h,fit-content);gap:var(--sidebar-inset);padding:0;overflow:visible;border:0;border-radius:0;background:none;box-shadow:none}
- .desktop-side-top,.desktop-side-main{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px 11px 12px;overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);box-shadow:var(--card-lift)}
- .desktop-side-top{flex:none}
- .desktop-side-main{flex:1 1 auto;min-height:0;padding-top:12px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}
- html[data-desktop-nav=side] .desktop-side-main>.desktop-sidebar-footer{margin-top:auto}
 
  /* Escala de texto de PC (DESIGN.md): cifras 28 px, títulos en pastilla 13 px, filas y menú 14 px, datos secundarios 13 px y nada por debajo de 12 px. */
  :root{--type-meta:.8125rem;--metric-meta-size:.8125rem;--metric-value-size:1.75rem}
- .nav-section{height:30px;font-size:12px;font-weight:500;letter-spacing:.01em}
- .desktop-profile-host .prof-mail,.nav-tip small,.act-months,.act-days{font-size:12px}
+ .act-months,.act-days{font-size:12px}
  /* Barra sin logo: marca alineada con las filas; en la estrecha la fila de marca solo guarda el botón de plegar. */
- .desktop-brand-host .brand{padding-inline-start:10px}
- html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:40px}
- html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
- html[data-sidebar-rail] .desktop-sidebar-head:not(:has(.desktop-sidebar-toggle:not([hidden]))){display:none}
  /* Cápsula de arriba del alto de las cifras (desktop.js fija --kpi-h): el período baja al pie. */
- .desktop-side-top>.desktop-period-host{margin-top:auto}
  #tab-dashboard>.dashboard-kpis>.kpi{min-height:var(--kpi-h,0px)}
  #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{align-self:stretch;height:auto;min-height:96px}
  /* Pie de cuenta: el estado del guardado es un punto sobre el avatar y el nombre cabe en una línea. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host>.top-pair{position:relative}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge{position:absolute;z-index:1;left:25px;top:25px;display:grid;place-items:center;width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:var(--bg)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge::before{width:8px;height:8px;box-shadow:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge::after{content:"";inset:-4px;border:0}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-nm{white-space:nowrap}
  /* Etiquetas de las cifras sin punto de color. */
  #tab-dashboard .dashboard-kpis>.kpi>summary .label::before{content:none}
  /* «Ingresos y gastos» de borde a borde de su cápsula, como las curvas de las cifras; el pie de ejes se queda dentro. */
  html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts>.dashboard-evolution{overflow:hidden}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-evolution #barsWrap{margin-inline:calc(-1 * var(--page-gutter))}
  .evo-tools{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+ /* Leyenda fija: las dos curvas son grises y solo se distinguen por el tono. */
+ .evo-legend{display:flex;align-items:center;gap:12px;margin:0;color:var(--muted);font-size:var(--type-meta);white-space:nowrap}
+ .evo-legend>span{display:inline-flex;align-items:center;gap:6px}
+ .evo-legend>span::before{content:"";width:12px;height:2px;border-radius:var(--radius-pill);background:var(--c)}
+ .evo-tools:has(.evo-view[data-view=bar]) .evo-legend>span::before{width:8px;height:8px;border-radius:2px}
+ /* Dos columnas estrechas: período y vista siguen en la fila del título; la leyenda baja a su propia línea. */
+ @container (min-width:768px) and (max-width:1120px){.evo-tools{display:contents}.evo-legend{order:9;flex-basis:100%}#dashboardEvolutionPeriod{margin-inline-start:auto}}
  .evo-view{position:relative;display:flex;padding:2px;border-radius:var(--radius-pill);background:var(--surface-2)}
  .evo-view::before{content:"";position:absolute;top:2px;left:2px;width:28px;height:24px;border-radius:var(--radius-pill);background:var(--bg);box-shadow:0 1px 2px rgb(17 24 39 / .08);transition:transform var(--motion-panel) var(--motion-spring)}
  .evo-view[data-view=bar]::before{transform:translateX(28px)}
@@ -4539,13 +4429,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* ==================== 1.10.212: densidad de PC, Inicio a la altura de la ventana ==================== */
  /* Densidad: todo un escalón más chico (cifras 26 px, títulos 12 px, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
  :root{--content-width:1280px;--type-item:.8125rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.625rem;--radius-card:24px}
- html[data-desktop-nav=side]{--desktop-sidebar-width:208px;--control-height:36px}
+ html[data-desktop-nav=side]{--control-height:36px}
  html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:16px}
- html[data-desktop-nav=side] #tabs>button,#desktopSidebar #fab{height:36px;min-height:36px;font-size:13px}
- .nav-section{height:28px}
- .desktop-side-top,.desktop-side-main{gap:10px;padding:12px 9px 10px}
- .desktop-side-main{padding-top:10px}
- #desktopSidebar .plan-period .period-trigger,#desktopSidebar .month-nav .month-label{font-size:13px}
  .metric-trend{height:80px}
  #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{min-height:80px}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading{min-height:26px;margin-top:-2px}
@@ -4568,10 +4453,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-dashboard>.dashboard-activity{display:flex;flex-direction:column;min-height:0}
  #tab-dashboard>.dashboard-activity>#topExp{flex:1 1 auto;display:grid;grid-auto-rows:1fr;align-content:stretch;min-height:0;overflow:hidden}
  #topExp>[hidden]{display:none!important}
- /* Período del ciclo: rótulo y rango como título y subtítulo del mismo botón. */
- #desktopSidebar .plan-period:has(>.period-range){position:relative}
- #desktopSidebar .plan-period:has(>.period-range) .period-trigger{height:auto;min-height:0;padding:7px 6px 25px 10px;align-items:center}
- #desktopSidebar .plan-period .period-range{position:absolute;left:34px;bottom:8px;max-width:calc(100% - 44px);overflow:hidden;text-overflow:ellipsis;padding:0;line-height:16px;pointer-events:none;white-space:nowrap}
 }
 /* ==================== 1.10.213: cuadrícula de la barra lateral y la cabecera ==================== */
 /* Casilla de 36 px a 12 px del borde exterior (11 px de relleno + 1 px de borde) en las dos barras: los iconos no se mueven al plegar.
@@ -4579,39 +4460,10 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
    La cabecera mide lo mismo que la cápsula del botón de plegar (60 px): títulos, píldoras y el botón comparten la línea central. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side]{--side-slot:36px;--side-pad:11px;--side-gap:8px;--side-text:40px;--head-h:calc(var(--side-slot) + 2 * (var(--side-pad) + 1px))}
- html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:var(--head-h)}
- .desktop-side-top,.desktop-side-main{gap:var(--side-gap);padding:var(--side-pad)}
- .desktop-sidebar-head,html[data-sidebar-rail] .desktop-sidebar-head:has(.desktop-sidebar-toggle:not([hidden])){min-height:var(--side-slot)}
- .desktop-brand-host .brand{padding-inline-start:9px}
- .desktop-sidebar-toggle{top:0;left:0;width:var(--side-slot);height:var(--side-slot);transform:translateX(calc(var(--desktop-sidebar-width) - var(--side-slot) - 2 * (var(--side-pad) + 1px)))}
- html[data-sidebar-rail] .desktop-sidebar-toggle{transform:none}
  /* Bajo 1050 px no hay botón de plegar: la cápsula de arriba quedaría vacía. */
- html[data-sidebar-rail] .desktop-side-top:not(:has(.desktop-sidebar-toggle:not([hidden]))){display:none}
  /* Filas: casilla de icono y texto en la misma columna para menú, alta, período y cuenta. */
- html[data-desktop-nav=side] #tabs>button{gap:calc(var(--side-text) - var(--side-slot))}
- html[data-desktop-nav=side] #tabs .tb-i{width:var(--side-slot);height:var(--side-slot)}
- html[data-desktop-nav=side] #tabs>button,#desktopSidebar #fab{height:var(--side-slot);min-height:var(--side-slot)}
- #desktopSidebar #fab>.vi{margin-inline:9px calc(var(--side-text) - var(--side-slot) + 9px)}
- .nav-section{padding-inline:9px}
- .nav-section::after{left:10px}
  /* Período: icono en el eje de los iconos del menú; el texto no cabe en la columna de 52 px junto a la ayuda, así que va a 8 px del icono y se recorta si hace falta. */
- #desktopSidebar .plan-period .period-trigger{gap:4px;padding-inline:7px 4px}
- #desktopSidebar .plan-period:has(>.period-range) .period-trigger{padding-inline:7px 4px}
- #desktopSidebar .plan-period .period-trigger>.vi:first-child{margin-inline-end:4px}
- #desktopSidebar .plan-period .period-trigger>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
- #desktopSidebar .plan-period .info-tip{width:28px;min-width:28px}
- #desktopSidebar .plan-period .period-range{left:33px;max-width:calc(100% - 41px)}
- #desktopSidebar .month-nav>button:not(.month-label){width:30px;min-width:30px}
  /* Cuenta: avatar en la casilla, estado como punto sobre el avatar también en la barra estrecha y ajustes del mismo tamaño. */
- .desktop-sidebar-footer{gap:var(--side-gap);padding-top:var(--side-gap)}
- .desktop-profile-host .prof-chip{grid-template-columns:var(--side-slot) minmax(0,1fr);column-gap:calc(var(--side-text) - var(--side-slot));min-height:var(--side-slot)}
- html[data-sidebar-rail] .desktop-profile-host .prof-chip{column-gap:0;width:var(--side-slot)}
- .desktop-settings{width:var(--side-slot);height:var(--side-slot)}
- html[data-desktop-nav=side] .desktop-profile-host>.top-pair{position:relative}
- html[data-desktop-nav=side] #desktopSidebar #syncBadge{position:absolute;z-index:1;left:21px;top:calc(50% + 3px);display:grid;place-items:center;width:16px;min-width:16px;height:16px;min-height:16px;padding:0;border:0;border-radius:50%;background:var(--bg)}
- html[data-desktop-nav=side] #desktopSidebar #syncBadge::before{width:8px;height:8px;box-shadow:none}
- html[data-desktop-nav=side] #desktopSidebar #syncBadge::after{content:"";inset:-4px;border:0}
- html[data-sidebar-rail] .desktop-sidebar-footer{gap:var(--side-gap)}
  /* Cabecera de 60 px: su línea central coincide con la del botón de plegar y el contenido empieza a la altura del menú. */
  html[data-desktop-nav=side] .topbar>.wrap:first-child{min-height:calc(var(--head-h) - 1px);padding-block:0}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) .topbar>.wrap:first-child{min-height:calc(var(--head-h) - 1px + var(--sidebar-inset));padding:0 0 var(--sidebar-inset)}
@@ -4634,109 +4486,21 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 /* ==================== Borrador: barra lateral con la distribución de la referencia ====================
    Una sola cápsula: marca, selector de período y mes (como el selector de cuenta), «Nuevo movimiento», menú,
    tarjeta de presupuesto usado al pie y cuenta. Solo la barra ancha; la estrecha no cambia. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{gap:var(--side-gap);padding:var(--side-pad);overflow:hidden auto;overscroll-behavior:contain}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) :is(.desktop-side-top,.desktop-side-main){display:contents}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-sidebar-head{order:1}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-top>.desktop-period-host{order:2;margin:4px 0 8px;gap:0;padding:2px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host>:is(.plan-period,.month-nav){border:0;background:none;box-shadow:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-create-host{order:3;margin-bottom:8px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-navigation-host{order:4}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-main>.desktop-sidebar-footer{order:6;margin-top:0}
-}
 /* Borrador: lienzo de color con la barra sin cápsula (como la referencia) y el contenido en un panel blanco.
    Fila activa como pastilla blanca; contadores a la derecha de las filas. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side]{--canvas:var(--surface-2)}
  html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--bg) 50%,#000)}
- html[data-desktop-nav=side] #desktopSidebar,html[data-desktop-nav=side] :is(.desktop-side-top,.desktop-side-main){border-color:transparent;background:none;box-shadow:none}
- html[data-desktop-nav=side] #tabs>#tabInd{background:var(--bg);box-shadow:var(--shadow-xs),0 0 0 1px var(--border)}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap{padding:var(--sidebar-inset);background:var(--bg);border:1px solid var(--border);border-radius:calc(var(--radius-card) + var(--sidebar-inset) + 1px);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap .card{box-shadow:none}
- html[data-desktop-nav=side] #tabs>button{position:relative}
- html[data-desktop-nav=side] #tabs .tb-n{margin-inline-start:auto;padding-inline-end:10px;font-size:var(--type-meta);color:var(--muted);font-variant-numeric:tabular-nums}
- html[data-desktop-nav=side] #tabs>button.active .tb-n{color:var(--text);font-weight:600}
- html[data-sidebar-rail] #tabs .tb-n{display:none}
 }
 /* Borrador: menú izquierdo más aireado. Barra de 240 px, filas de 40 px con texto de 14 px, ritmo de 4/8/16 px,
    radios coherentes (filas y botones 12 px, tarjetas 16 px con interiores de 12 px) y títulos de sección con aire arriba. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]){--desktop-sidebar-width:240px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{gap:4px;padding:12px 12px 12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-sidebar-head{margin-bottom:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-brand-host .brand{font-size:17px;letter-spacing:-.01em}
- html[data-desktop-nav=side] .desktop-sidebar-toggle{border-radius:10px}
- /* Tarjeta de período y mes: una tarjeta con dos filas separadas por una línea fina. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-top>.desktop-period-host{margin:0 0 12px;padding:4px;box-shadow:var(--shadow-xs)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host>.plan-period{padding:0;border-radius:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host .period-trigger,
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host .info-tip,
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host .month-nav>button{height:36px;min-height:36px;border-radius:12px;font-size:14px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host>.month-nav{position:relative;padding:0;border-radius:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-period-host>.month-nav::before{content:"";position:absolute;top:0;left:8px;right:8px;height:1px;background:var(--border)}
- /* Nuevo movimiento: botón principal de 40 px. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #fab{height:40px;min-height:40px;border-radius:12px!important;font-size:14px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-create-host{margin-bottom:12px}
- /* Secciones y filas. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs{gap:2px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .nav-section{height:auto;padding:12px 10px 6px;color:var(--muted);font-size:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>.nav-section:first-of-type{padding-top:4px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button{height:40px;min-height:40px;border-radius:12px;font-size:14px;color:var(--muted)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button.active{color:var(--text)}
- @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>button:hover{color:var(--text)}}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs>#tabInd{border-radius:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #tabs .tb-n{padding-inline-end:12px;font-size:13px}
- /* Tarjeta de presupuesto: cifra más grande, aire uniforme. */
- /* Cuenta al pie: separada por una línea, ajustes del mismo radio que las filas. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-main>.desktop-sidebar-footer{padding-top:12px;border-top:1px solid color-mix(in srgb,var(--text) 10%,transparent)}
- html[data-desktop-nav=side] .desktop-settings{border-radius:12px}
-}
 /* Borrador: tarjeta de período en tres niveles (icono en casilla, título y rango alineados, mes centrado),
    pie con cuenta más grande y fila de ajustes + modo claro/oscuro, y «Movimientos recientes» sin borde con hover suave. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.plan-period{display:block;position:relative}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{display:flex;align-items:center;gap:10px;width:100%;height:auto;min-height:48px;padding:6px 10px 6px 6px;border-radius:12px;text-align:left}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>.vi:first-child{box-sizing:border-box;width:36px;height:36px;margin:0;padding:9px;border-radius:10px;background:var(--surface-2);color:var(--text);flex:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>span{flex:1;min-width:0;font-size:14px;font-weight:600;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(>.period-range) .period-trigger>span{padding-bottom:16px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>.vi:last-child{width:16px;height:16px;margin-inline-start:auto;color:var(--muted);flex:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-range{position:absolute;top:29px;left:54px;right:34px;max-width:none;padding:0;font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav{display:flex;align-items:center;gap:4px;height:44px;padding:0 4px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav::before{left:6px;right:6px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label){display:grid;place-items:center;width:32px;min-width:32px;height:32px;min-height:32px;padding:0;border-radius:10px;color:var(--muted);transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label) .vi{width:16px;height:16px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav .month-label{flex:1;height:32px;min-height:32px;border-radius:10px;font-size:14px;font-weight:600;text-align:center}
- @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:hover{background:var(--surface-2);color:var(--text)}}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:active{transform:scale(.94);transition-duration:0ms}
 
  /* Pie: cuenta de 52 px con avatar de 36 px; debajo, ajustes a la izquierda y modo a la derecha. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-main>.desktop-sidebar-footer{flex-direction:column;align-items:stretch;gap:8px;margin-top:auto}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-chip{width:100%;min-height:52px;padding:8px;border-radius:14px;transition:background-color var(--motion-fast) var(--motion-ease)}
- @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-chip:hover{background:color-mix(in srgb,var(--text) 5%,transparent)}}
- html[data-desktop-nav=side] .desktop-profile-host .prof-av{width:36px;height:36px;font-size:14px;background:var(--bg);box-shadow:0 0 0 1px var(--border),var(--shadow-xs)}
- html[data-desktop-nav=side] .desktop-profile-host .prof-av>.vi{width:18px;height:18px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-chip{row-gap:2px;align-content:center}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-nm{font-size:14px;line-height:20px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-profile-host .prof-mail{font-size:12px;line-height:16px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge{left:29px;top:calc(50% + 7px)}
- .desktop-footer-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-footer-tools{padding-inline:4px}
- html[data-sidebar-rail] .desktop-footer-tools{flex-direction:column}
- html[data-sidebar-rail] .desktop-theme-switch{display:none}
- .desktop-theme-switch{position:relative;display:flex;gap:2px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--text) 6%,transparent)}
- .desktop-theme-switch::before{content:"";position:absolute;top:3px;left:3px;width:32px;height:30px;border-radius:9px;background:var(--bg);box-shadow:var(--shadow-xs),0 0 0 1px var(--border);transition:transform var(--motion-popup) var(--motion-spring)}
- .desktop-theme-switch[data-mode=dark]::before{transform:translateX(34px)}
- .desktop-theme-switch>button{position:relative;z-index:1;display:grid;place-items:center;width:32px;height:30px;padding:0;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer;transition:color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
- .desktop-theme-switch>button[aria-pressed=true]{color:var(--text)}
- .desktop-theme-switch>button .vi{width:16px;height:16px;transition:transform var(--motion-popup) var(--motion-spring)}
- .desktop-theme-switch>button[aria-pressed=true] .vi{transform:rotate(-20deg)}
- @media(hover:hover){.desktop-theme-switch>button:hover{color:var(--text)}}
- .desktop-theme-switch>button:active{transform:scale(.95);transition-duration:0ms}
- .desktop-theme-switch>button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
- html[data-desktop-nav=side] .desktop-settings{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
- html[data-desktop-nav=side] .desktop-settings .vi{transition:transform var(--motion-panel) var(--motion-spring)}
- @media(hover:hover){html[data-desktop-nav=side] .desktop-settings:hover .vi{transform:rotate(45deg)}}
- html[data-desktop-nav=side] .desktop-settings:active{transform:scale(.94);transition-duration:0ms}
 
  /* Movimientos recientes: sin borde dentro del panel; hover suave, redondeado y con un filo fino. */
  html[data-desktop-nav=side] #tab-dashboard>.dashboard-activity{border-color:transparent}
@@ -4747,110 +4511,17 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  }
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row:active{background:color-mix(in srgb,var(--text) 6%,var(--bg))}
 }
-@media(prefers-reduced-motion:reduce){.desktop-theme-switch::before,.desktop-theme-switch>button .vi,.desktop-settings .vi{transition:none}}
 /* Borrador, modo oscuro: la pastilla activa, el selector de modo y la tarjeta de período se separan del lienzo. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-mode=dark][data-desktop-nav=side] #tabs>#tabInd,html[data-mode=dark] .desktop-theme-switch::before{background:var(--surface-2)}
- html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) .desktop-side-top>.desktop-period-host{background:var(--surface)}
-}
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* La ayuda del período ya está en su diálogo: en la tarjeta se oculta para que el título quepa entero. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .info-tip{display:none}
-}
 /* Borrador: rejilla única de la barra ancha. Contenido de 216 px (x 24–240); columna de iconos centrada a 24 px del borde
    del contenido, texto a 48 px y columna final (flechas, contadores) centrada a 24 px del borde derecho.
    Filas de una línea 40 px, de dos líneas 52 px; filas y botones radio 12, tarjetas 16 con 4 px de relleno, botones internos 10. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{--sb-ico:32px;--sb-lead:8px;--sb-text:48px}
- /* Marca y botón de plegar. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-sidebar-head{min-height:40px;align-items:center}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-brand-host .brand{padding-inline-start:var(--sb-lead)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-sidebar-toggle{top:0;width:36px;height:36px;border-radius:10px;transform:translateX(calc(var(--desktop-sidebar-width) - 66px))}
- /* Tarjetas: período arriba y cuenta abajo, mismo marco. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar :is(.desktop-side-top>.desktop-period-host,.desktop-side-main>.desktop-sidebar-footer){padding:4px;border:1px solid var(--border);border-radius:16px;background:var(--bg);box-shadow:var(--shadow-xs)}
- html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar :is(.desktop-side-top>.desktop-period-host,.desktop-side-main>.desktop-sidebar-footer){background:var(--surface)}
- /* Fila principal de tarjeta (52 px): icono o avatar de 32 px en la columna de iconos, texto en la columna de texto, flecha al final. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{min-height:52px;gap:8px;padding:6px 11px 6px 3px;border-radius:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>.vi:first-child{width:var(--sb-ico);height:var(--sb-ico);padding:8px;border-radius:10px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-range{top:31px;left:43px;right:30px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(>.period-range) .period-trigger>span{padding-bottom:18px}
- /* Segunda fila de tarjeta (40 px), separada por una línea fina: botones de 32 px en las dos columnas. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav{height:40px;padding:0 3px;margin-top:4px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav::before{top:-2px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav .month-label{border-radius:10px}
- /* Cuenta. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-main>.desktop-sidebar-footer{gap:4px;margin-top:auto}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host .prof-chip{grid-template-columns:var(--sb-ico) minmax(0,1fr);column-gap:8px;min-height:52px;padding:6px 11px 6px 3px;border-radius:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host .prof-av{width:var(--sb-ico);height:var(--sb-ico)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #syncBadge{left:25px;top:calc(50% + 4px)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-footer-tools{position:relative;height:40px;margin-top:4px;padding:0 3px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-footer-tools::before{content:"";position:absolute;top:-2px;left:6px;right:6px;height:1px;background:var(--border)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-settings{width:32px;min-width:32px;height:32px;min-height:32px;border-radius:10px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-theme-switch{padding:2px;border-radius:10px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-theme-switch::before{top:2px;left:2px;height:28px;border-radius:8px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-theme-switch>button{height:28px;border-radius:8px}
- /* Nuevo movimiento y filas del menú (40 px): icono centrado en la columna de iconos, texto en la de texto, contador al final. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #fab>.vi{margin-inline:15px 15px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #tabs>button{gap:8px;padding-inline:var(--sb-lead) 0}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #tabs .tb-i{width:var(--sb-ico);height:var(--sb-ico)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #tabs .tb-n{padding-inline-end:16px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .nav-section{padding-inline:var(--sb-lead)}
-}
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* Ajuste fino a la rejilla (medido): la tarjeta de período lleva 2 px propios y el botón principal 1 px de borde. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{padding-inline:1px 9px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #fab>.vi{margin-inline:14px 15px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-theme-switch{margin-inline-end:-2px}
-}
 /* Borrador: desde la barra ancha, el selector de mes y el diálogo de período se abren pequeños junto a la tarjeta,
    creciendo desde su esquina superior izquierda; sin oscurecer la página. */
 /* Movimiento común de los dos desplegables: nacen del botón que los abre (el origen lo fija JS) con la curva de los demás
    menús; el resorte rebasaba la escala al abrir y al cerrar. */
-#budgetDatePicker[data-side],html #periodDialog.anchored{transform:translateX(-6px) scale(.96);transform-origin:left top;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease),overlay var(--motion-popup) allow-discrete,display var(--motion-popup) allow-discrete}
-#budgetDatePicker[data-side]{width:248px;padding:8px;border-radius:16px}
-#budgetDatePicker[data-side].show{transform:none}
 @starting-style{#budgetDatePicker[data-side].show{opacity:0;transform:translateX(-6px) scale(.96)}}
-#budgetDatePicker[data-side] .dp-h{margin-bottom:4px}
-#budgetDatePicker[data-side] .dp-nav{width:32px;height:32px;border-radius:10px}
-#budgetDatePicker[data-side] .dp-g.months{gap:2px}
-#budgetDatePicker[data-side] .dp-g.months .dp-c{min-height:36px;border-radius:10px;font-size:13px}
-#budgetDatePicker[data-side] .dp-f{margin-top:4px;padding-top:4px}
-#budgetDatePicker[data-side] .dp-f button{min-height:32px;border-radius:10px;font-size:13px}
-html #periodDialog.anchored{position:fixed;inset:auto;margin:0;width:300px;max-width:calc(100vw - 24px);max-height:calc(100dvh - 24px);border-radius:16px;box-shadow:var(--shadow-float);opacity:0}
-html #periodDialog.anchored[open]{opacity:1;transform:none}
 @starting-style{html #periodDialog.anchored[open]{opacity:0;transform:translateX(-6px) scale(.96)}}
-html #periodDialog.anchored[open]::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
-#periodDialog.anchored :is(.dlg-head,.dlg-body,.dlg-foot){padding-inline:14px}
-#periodDialog.anchored .dlg-head{padding-block:12px 4px}
-#periodDialog.anchored .dlg-head h3{font-size:14px}
-#periodDialog.anchored .dlg-head .iconbtn{width:32px;height:32px;border-radius:10px}
-#periodDialog.anchored .dlg-body{gap:10px;padding-block:6px 10px}
-#periodDialog.anchored .period-day-grid{gap:2px}
-#periodDialog.anchored .period-day-grid>button{height:30px;min-height:30px;border-radius:8px;font-size:12px}
-#periodDialog.anchored .dlg-foot{padding-block:10px 12px}
-#periodDialog.anchored .dlg-foot .btn{min-height:32px;height:32px;border-radius:10px;font-size:13px}
-@media(prefers-reduced-motion:reduce){#budgetDatePicker[data-side],html #periodDialog.anchored{transition:opacity var(--motion-fast) linear;transform:none}}
 /* El diálogo anclado no desenfoca ni oscurece la página: es un menú junto a su tarjeta. */
-body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::after{opacity:0;visibility:hidden}
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* Período sin casilla de fondo ni flecha: icono de 18 px centrado en la columna de iconos, como en el menú. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>.vi:first-child{box-sizing:content-box;width:18px;height:18px;padding:0 7px;border-radius:0;background:none;color:var(--muted)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>.vi:last-child{display:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{padding-inline-end:12px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-range{right:12px}
- @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger:hover>.vi:first-child{color:var(--text)}}
-}
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* Mes calendario ocupa una línea: fila de 40 px como la del mes; el ciclo (con rango) conserva sus 52 px. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{min-height:40px;padding-block:4px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(>.period-range) .period-trigger{min-height:52px;padding-block:6px}
-}
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* Sin el relleno heredado de 2 px: las dos filas quedan a la misma distancia del borde de la tarjeta. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.plan-period{padding:0}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger{padding-inline-start:3px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-range{left:43px}
-}
 /* Borrador: títulos de las cuatro cifras a la derecha de su tarjeta. La flecha de despliegue ocuparía ese sitio, así que
    la pastilla misma la sustituye: se oscurece al pasar el puntero. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
@@ -4858,16 +4529,6 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary .label{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 
  /* Período minimalista: sin rellenos de fondo al pasar o abrir; solo cambia el color del texto y del icono. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host :is(.period-trigger,.month-label),
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host :is(.period-trigger,.month-label):is(:hover,.open,[aria-expanded=true]){background:transparent!important;box-shadow:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>span{transition:color var(--motion-fast) var(--motion-ease)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-label{color:var(--text);transition:color var(--motion-fast) var(--motion-ease)}
- @media(hover:hover){
-  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger:hover>span,
-  html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-label:hover{color:color-mix(in srgb,var(--text) 70%,var(--muted))}
- }
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host :is(.period-trigger,.month-label):focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label){border-radius:50%}
 
  /* Movimientos recientes: el resalte sobresale 12 px a cada lado del contenido y es más redondo; las líneas siguen el contenido. */
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row{width:calc(100% + 24px);margin-inline:-12px;padding-inline:12px;border-radius:18px}
@@ -4877,16 +4538,7 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
 /* Borrador (taste): período sin marco. Dos líneas de texto sobre el lienzo, separadas por un filo; el control
    se reconoce por su icono y las flechas, no por una caja. La cuenta conserva su recuadro. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-top>.desktop-period-host,
- html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-top>.desktop-period-host{border-color:transparent;background:transparent;box-shadow:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav::before{left:8px;right:8px;background:color-mix(in srgb,var(--text) 10%,transparent)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period{background:transparent;box-shadow:none;border-color:transparent}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .period-trigger>span{font-weight:500}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav .month-label{font-weight:600;letter-spacing:-.005em}
  /* Flechas: paso al pasar (fondo tenue) y presión al pulsar; nada más se mueve. */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label){background:transparent}
- @media(hover:hover){html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label):hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label):active{transform:scale(.95)}
 
  /* Movimientos recientes: la fila sube 2 px y gana una sombra blanda con un filo fino; al pulsar, vuelve abajo. */
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row{transition:transform 220ms cubic-bezier(.22,1,.36,1),box-shadow 220ms cubic-bezier(.22,1,.36,1),background-color 220ms cubic-bezier(.22,1,.36,1)}
@@ -4900,22 +4552,9 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
 /* Borrador: «Mes calendario» pasa al pie del selector de mes; la barra solo muestra el mes.
    Modo oscuro: el lienzo de la barra toma el gris de las tarjetas de Actividad (--surface-2). */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period{display:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav::before{display:none}
- #budgetDatePicker[data-side] .dp-f .dp-period-edit{gap:6px;padding-inline:10px 12px;background:transparent;color:var(--muted);font-weight:500}
- #budgetDatePicker[data-side] .dp-f .dp-period-edit>.vi{width:15px;height:15px}
- @media(hover:hover){#budgetDatePicker[data-side] .dp-f .dp-period-edit:hover{background:var(--surface-2);color:var(--text)}}
  html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--surface-2) 55%,var(--bg))}
- html[data-mode=dark][data-desktop-nav=side] #tabs>#tabInd,
- html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-main>.desktop-sidebar-footer{background:var(--bg)}
- html[data-mode=dark][data-desktop-nav=side] #desktopSidebar .desktop-theme-switch::before{background:var(--surface-2)}
 }
 /* Borrador: en modo ciclo la barra conserva las fechas del ciclo bajo el mes, sin el botón de período. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){display:block;order:2;margin-top:-6px;padding:0 0 4px;text-align:center}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range)>:not(.period-range){display:none}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period>.period-range{position:static;display:block;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
-}
 /* Borrador: títulos de las cifras a la izquierda, en el mismo borde que la cifra y su variación; la variación usa la
    pastilla de color de «Actividad» (verde si mejora, roja si empeora). */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
@@ -4926,36 +4565,14 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
 }
 /* Borrador: con la barra plegada el período sigue en la barra, en su mismo sitio: un botón de calendario del tamaño de
    los demás que abre el selector junto a la barra. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar .desktop-period-host{display:flex;justify-content:center;order:0;margin:0 0 8px;padding:0;border:0;background:none;box-shadow:none}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar .desktop-period-host>.plan-period,
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar .desktop-period-host .month-nav>button:not(.month-label){display:none}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar .desktop-period-host>.month-nav{display:flex;padding:0;border:0;background:none;box-shadow:none}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar .desktop-period-host>.month-nav::before{display:none}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar #monthLabel{position:relative;display:grid;place-items:center;width:40px;min-width:40px;height:40px;min-height:40px;padding:0;border:0;border-radius:12px;background:transparent;color:var(--muted);font-size:0;overflow:hidden;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar #monthLabel>*{display:none}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar #monthLabel::before{content:"";width:18px;height:18px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E") center/18px no-repeat}
- @media(hover:hover){html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar #monthLabel:hover{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--text)}}
- html[data-desktop-nav=side][data-sidebar-rail] #desktopSidebar #monthLabel:active{transform:scale(.94)}
-}
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side][data-sidebar-rail]:has(#tab-dashboard.active) .topbar{display:none}
- html[data-desktop-nav=side][data-sidebar-rail]:has(#tab-dashboard.active) main.wrap{margin-top:var(--sidebar-inset)}
-}
 /* 1.10.215: un solo borde de texto. En las tarjetas de Inicio las cajas (pastillas, mosaicos, iconos) se apoyan en el borde
    del contenido y todo texto empieza 10 px adentro, a la altura del texto de las pastillas. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #tab-dashboard{--text-x:10px}
  html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.act-range,.dashboard-kpis>.kpi .delta){padding-inline:var(--text-x)}
- html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary>:is(.value,.metric-preview:not(:has(>.delta))),
- html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:var(--text-x)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary>:is(.value,.metric-preview:not(:has(>.delta))),html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:var(--text-x)}
  html[data-desktop-nav=side] #tab-dashboard .act-plot{margin-inline-start:var(--text-x)}
  html[data-desktop-nav=side] #tab-dashboard .act-tile{padding-inline:var(--text-x)}
- /* Período de la barra ancha como una fila del menú: flecha anterior en la columna de iconos, mes y rango en la de texto
-    y flecha siguiente al final (centro a 24 px del borde, como el botón de plegar). */
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav{gap:0}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{display:block;padding:0 4px 0 8px;line-height:32px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){margin-top:-8px;padding-inline-start:42.4px;text-align:left}
 }
 /* 1.10.215: el resalte de Movimientos recientes no se corta. #topExp recorta filas por alto, así que su caja se ensancha
    hasta el borde de su tarjeta (16 px por lado, para que el filo de 1 px de la sombra no se corte) (y 4 px arriba para la subida de 2 px) y la fila ocupa ese ancho; el texto no se mueve.
@@ -4967,50 +4584,22 @@ body:has(#periodDialog.anchored[open]):not(:has(dialog[open]:not(.anchored)))::a
    Es el del icono (10 px) más su margen (12 px); en filas de 44 px o menos queda en cápsula. Las cajas que contienen
    una fila suman su relleno (cuenta: 22 + 4). En la barra estrecha, casillas de 40 px con radio de 12 px. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) :is(#tabs>button,#tabs>#tabInd),
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-profile-host .prof-chip,
  html[data-desktop-nav=side] :is(#topExp>.dashboard-activity-row,.prow.link,.cd-tx,.settings-nav button){border-radius:var(--radius-row)}
  /* La lista de Movimientos hereda el radio de los controles con !important (regla común de controles). */
  html[data-desktop-nav=side] #movBody .history-row{border-radius:var(--radius-row)!important}
- html[data-desktop-nav=side][data-sidebar-rail] :is(#tabs>button,#tabs>#tabInd){border-radius:var(--radius-lg)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-main>.desktop-sidebar-footer{border-radius:calc(var(--radius-row) + 4px)}
 }
 /* 1.10.215: «Nuevo movimiento» con la forma de fila. Período de la barra ancha en un recuadro como el de la cuenta
    (mismo borde, fondo y radio 22 + 4): flecha anterior en la columna de iconos, mes y rango en la de texto, flecha
    siguiente en la columna final; las flechas quedan centradas en el alto del recuadro. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #fab{border-radius:var(--radius-row)!important}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-top>.desktop-period-host,
- html[data-mode=dark][data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-side-top>.desktop-period-host{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) 32px;grid-template-rows:auto auto;align-content:center;column-gap:8px;min-height:46px;margin:0 0 8px;padding:4px 7px;border:1px solid var(--border);border-radius:calc(var(--radius-row) + 4px);background:var(--bg);box-shadow:var(--shadow-xs)}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host>.month-nav{display:contents}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host #prevM{grid-area:1/1/3/2;align-self:center}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host #nextM{grid-area:1/3/3/4;align-self:center}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{grid-area:1/2;align-self:end;height:20px;min-height:20px;padding:0;line-height:20px;border-radius:6px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel:only-of-type,
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host:not(:has(.period-range)) #monthLabel{grid-row:1/3;align-self:center}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period:has(.period-range){grid-area:2/2;align-self:start;margin:0;padding:0}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar .desktop-period-host .plan-period>.period-range{line-height:16px}
-}
 /* 1.10.215: selector de mes junto a la barra con la misma regla de formas: celdas y botones del pie en cápsula
    (--radius-row), flechas redondas como las de la barra y contenedor concéntrico (radio de celda + 8 px de relleno). */
-#budgetDatePicker[data-side]{border-radius:calc(var(--radius-row) + 8px)}
-#budgetDatePicker[data-side] :is(.dp-g.months .dp-c,.dp-f button,.dp-t){border-radius:var(--radius-row)}
-#budgetDatePicker[data-side] .dp-nav{border-radius:50%}
-#budgetDatePicker[data-side] .dp-g{margin-inline:0}
-html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
-#periodDialog.anchored :is(.dlg-foot .btn,.dlg-head .iconbtn,.period-day-grid>button){border-radius:var(--radius-row)}
 /* 1.10.215: la barra ancha va sobre el lienzo, sin caja propia: su relleno inferior dejaba el recuadro de la cuenta
    12 px por encima del pie de la cápsula de contenido. Sin él, ambos pies coinciden. */
-@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar{padding-bottom:0;border-bottom-width:0}
-}
 /* 1.10.215: al pasar por recientes, la fila no se mueve (subirla 2 px sacaba el puntero de su borde inferior y el
    resalte parpadeaba). Una capa propia (::after) lleva el fondo, la sombra y la subida; la fila y su área de clic quedan quietas. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row{isolation:isolate;transition:none}
- html[data-desktop-nav=side] #topExp>.dashboard-activity-row,
- html[data-desktop-nav=side] #topExp>.dashboard-activity-row:is(:hover,:active),
- html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{transform:none;background:transparent;box-shadow:none}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row,html[data-desktop-nav=side] #topExp>.dashboard-activity-row:is(:hover,:active),html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{transform:none;background:transparent;box-shadow:none}
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bg);box-shadow:0 10px 24px -12px rgb(17 24 39 / .18),0 2px 6px -2px rgb(17 24 39 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent);opacity:0;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease);pointer-events:none}
  html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row::after{background:var(--surface);box-shadow:0 10px 24px -12px rgb(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
  @media(hover:hover){html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover::after{opacity:1;transform:translateY(-2px)}}
@@ -5023,9 +4612,6 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
    cápsula) y los botones de solo icono (ajustes, plegar) son redondos como las flechas del período. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #tab-dashboard>.dashboard-activity{background:transparent;border-color:transparent;box-shadow:none}
- html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar :is(.desktop-theme-switch,.desktop-theme-switch>button){border-radius:var(--radius-row)}
- html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar .desktop-theme-switch::before{border-radius:var(--radius-row)}
- html[data-desktop-nav=side]:is([data-sidebar-rail],:not([data-sidebar-rail])) #desktopSidebar :is(.desktop-settings,.desktop-sidebar-toggle){border-radius:50%!important}
  /* !important: la regla común de controles fija el radio de .desktop-settings con !important. */
 }
 
@@ -5033,7 +4619,6 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
    «S/» junto a su monto y estados vacíos que ocupan el panel. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Análisis, Categorías y Ajustes ocultan el mes: el recuadro del período se vuelve invisible pero guarda su sitio, como «Nuevo movimiento», para que el menú no salte entre secciones. */
- html[data-desktop-nav=side] #desktopSidebar .desktop-side-top>.desktop-period-host:has(>.month-nav[hidden]){visibility:hidden}
  /* Al abrir una cifra, las cerradas conservan su alto y su curva en vez de estirarse hasta la abierta. */
  #tab-dashboard>.dashboard-kpis:has(>.kpi[open])>.kpi:not([open]){align-self:start}
  /* Nada por debajo de 12 px (DESIGN.md): día de la semana en Movimientos y ejes del reparto en Presupuesto. */
@@ -5044,7 +4629,6 @@ html #periodDialog.anchored{border-radius:calc(var(--radius-row) + 8px)}
  /* Área de toque de 44 px con el mismo dibujo de 32 × 28: los márgenes negativos conservan el paso de 32 px que sigue el indicador. */
  .evo-view>button{width:44px;height:44px;margin:-8px -6px}
  #tab-dashboard>section>div:first-child>.btn.sm{min-height:44px;margin-block:-9px}
- html[data-desktop-nav=side]:not([data-sidebar-rail]) #desktopSidebar #monthLabel{height:32px;min-height:32px;margin-block:-6px;line-height:32px}
  /* «S/» pegado al monto: la celda sigue ancha, el campo mide lo que su cifra. */
  #tab-budget .bud-table .budget-plan-field{justify-content:flex-end}
  #tab-budget .bud-table .budget-plan-field>.budget-input{flex:none;width:auto;margin-left:0;field-sizing:content;min-width:2ch;max-width:12ch}
@@ -5082,5 +4666,88 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 .odo>.odo-probe{position:absolute;left:0;top:0;visibility:hidden;line-height:1}
 /* Pulido (better-ui, 1.10.218): los iconos del menú y de «Nuevo movimiento» (18 px) junto a texto de peso 500 se dibujan a 2 px (antes 1,5);
    los anillos de selección conservan un borde en modo de alto contraste, que quita box-shadow (:where, para que el foco siga mandando). */
-html[data-desktop-nav=side] :is(#tabs .tb-i,#desktopSidebar #fab) svg{stroke-width:2.667}
 :where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,.prow.over,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}
+/* ==================== Barra lateral de PC (1.10.220) ====================
+   Una sola superficie sobre el lienzo, fija a la altura de la ventana (sin medidas en JS).
+   Rejilla: casilla de icono de 40 px a 10 px del borde interior; los iconos no se mueven al plegar.
+   Abierta 224 px, plegada 60 px. El plegado anima el ancho 180 ms (excepción documentada en DESIGN.md). */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--side-pad:10px;--side-slot:40px}
+ html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:60px}
+ html[data-desktop-nav=side] .topbar .brand{display:none}
+ html[data-desktop-nav=side] main.wrap{flex:1 0 auto}
+ #desktopSidebar{display:none}
+ html[data-desktop-nav=side] #desktopSidebar{position:fixed;z-index:20;inset:var(--sidebar-inset) auto var(--sidebar-inset) calc(var(--frame-left) + var(--sidebar-inset));display:flex;flex-direction:column;width:var(--desktop-sidebar-width);padding:var(--side-pad);overflow:hidden;contain:layout paint;color:var(--text)}
+ /* Filas: casilla de icono fija y nombre que se desvanece al plegar; el ancho de la barra recorta lo que sobra. */
+ #desktopSidebar :is(#tabs>button,#fab,.side-toggle,.side-settings){-webkit-tap-highlight-color:transparent}
+ #desktopSidebar :is(#tabs .tb-t,#profNm,.prof-mail),#desktopSidebar #fab::after{white-space:nowrap;transition:opacity 120ms var(--motion-ease)}
+ html[data-sidebar-rail] #desktopSidebar :is(#tabs .tb-t,#profNm,.prof-mail),html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0}
+ /* Cabecera de la barra: solo el botón de plegar, en la casilla de los iconos. */
+ .side-head{display:flex;flex:none;height:var(--side-slot);margin-bottom:8px}
+ .side-toggle{display:grid;place-items:center;width:var(--side-slot);height:var(--side-slot);padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .side-head:has(>.side-toggle[hidden]){display:none}
+ .side-toggle>.vi{width:18px;height:18px}
+ .side-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center;transition:transform var(--motion-panel) var(--motion-ease)}
+ html[data-sidebar-rail] .side-toggle .toggle-chevron{transform:rotate(180deg)}
+ /* Alta: «Nuevo movimiento» con la forma de fila; plegada, solo el «+». */
+ .side-create{flex:none;margin-bottom:16px}
+ #desktopSidebar #fab{position:relative;inset:auto;display:flex;align-items:center;width:100%;min-width:0;height:var(--side-slot);min-height:0;padding:0;overflow:hidden;border:0;border-radius:var(--radius-row)!important;background:var(--primary);color:var(--on-primary);box-shadow:var(--shadow-xs);font:inherit;font-size:var(--type-item);font-weight:500;opacity:1;transform:none}
+ #desktopSidebar #fab[hidden]{display:flex!important;visibility:hidden}
+ #desktopSidebar #fab>.vi{flex:none;width:18px;height:18px;margin-inline:11px}
+ #desktopSidebar #fab::after{content:attr(aria-label)}
+ /* Menú: seis filas en un bloque y un filo entre el día a día y las herramientas. */
+ .side-nav{flex:1;min-height:0;overflow:hidden auto;margin-inline:calc(-1 * var(--side-pad));padding-inline:var(--side-pad)}
+ html[data-desktop-nav=side] #tabs{position:static;display:flex;flex-direction:column;gap:2px;width:auto;height:auto;margin:0;padding:0;border:0;background:none;box-shadow:none}
+ html[data-desktop-nav=side] #tabs>#tabInd{display:none}
+ html[data-desktop-nav=side] #tabs>button{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:0;width:100%;height:var(--side-slot);min-height:0;padding:0;overflow:hidden;border:0;border-radius:var(--radius-row);background:transparent;color:var(--muted);font:inherit;font-size:var(--type-item);font-weight:500;text-align:left;box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ html[data-desktop-nav=side] #tabs>button.active{background:var(--bg);color:var(--text);box-shadow:var(--shadow-xs),0 0 0 1px var(--border)}
+ html[data-desktop-nav=side] #tabs .tb-i{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);margin:0;background:none}
+ html[data-desktop-nav=side] #tabs .tb-i>.vi{width:18px;height:18px}
+ html[data-desktop-nav=side] #tabs .tb-t{display:block;min-width:0;overflow:hidden;font-size:inherit;line-height:1.5}
+ .side-rule{flex:none;width:auto;height:1px;margin:8px 10px;border:0;background:var(--border)}
+ /* Pie: cuenta, ajustes y modo de color en un recuadro; plegada, solo el avatar y el engranaje. */
+ .side-foot{display:flex;flex-direction:column;flex:none;gap:4px;margin-top:12px;padding:4px;border:1px solid var(--border);border-radius:calc(var(--radius-row) + 4px);background:var(--bg);box-shadow:var(--shadow-xs)}
+ .side-account>.top-pair{position:relative;display:flex;align-items:center;gap:0;padding:0;border:0;border-radius:var(--radius-row);background:transparent}
+ .side-account #profChip{display:grid;grid-template-columns:32px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:0;width:100%;max-width:none;min-height:48px;padding:6px 10px 6px 4px;border:0;border-radius:var(--radius-row);background:transparent;color:var(--text);text-align:left;cursor:pointer}
+ .side-account #profAv{grid-row:1/3;width:32px;height:32px;box-shadow:0 0 0 1px var(--border)}
+ .side-account #profNm{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:var(--type-item);font-weight:600;line-height:1.4}
+ .side-account .prof-mail{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-size:12px;line-height:1.35}
+ .side-account #profCv{display:none}
+ /* Estado del guardado: punto sobre el avatar, con la misma acción que antes. */
+ .side-account #syncBadge{position:absolute;left:26px;top:28px;display:grid;place-items:center;width:16px;min-width:0;height:16px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bg);font-size:0}
+ .side-account #syncBadge .sb-t{display:none}
+ .side-account #syncBadge::before{width:8px;height:8px;box-shadow:none}
+ .side-account #syncBadge::after{content:"";position:absolute;inset:-4px;border:0}
+ .side-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 2px}
+ .side-settings{display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .side-settings>.vi{width:18px;height:18px}
+ .side-settings.active{background:var(--surface-2);color:var(--text)}
+ .side-theme{position:relative;display:flex;gap:2px;padding:2px;border-radius:var(--radius-row);background:color-mix(in srgb,var(--text) 6%,transparent)}
+ .side-theme::before{content:"";position:absolute;top:2px;left:2px;width:32px;height:28px;border-radius:var(--radius-row);background:var(--bg);box-shadow:var(--shadow-xs),0 0 0 1px var(--border);transition:transform var(--motion-panel) var(--motion-ease)}
+ html[data-mode=dark] .side-theme::before{background:var(--surface-2)}
+ .side-theme[data-mode=dark]::before{transform:translateX(34px)}
+ .side-theme>button{position:relative;display:grid;place-items:center;width:32px;height:28px;padding:0;border:0;border-radius:var(--radius-row);background:transparent;color:var(--muted);cursor:pointer;transition:color var(--motion-fast) var(--motion-ease)}
+ .side-theme>button[aria-pressed=true]{color:var(--text)}
+ .side-theme>button>.vi{width:16px;height:16px}
+ html[data-sidebar-rail] .side-foot{gap:2px;padding:0;border-color:transparent;background:transparent;box-shadow:none}
+ html[data-sidebar-rail] .side-account #profChip{grid-template-columns:var(--side-slot);justify-items:center;min-height:var(--side-slot);padding:4px 0}
+ html[data-sidebar-rail] .side-account #profNm,html[data-sidebar-rail] .side-account .prof-mail{display:none}
+ html[data-sidebar-rail] .side-account #syncBadge{top:24px}
+ html[data-sidebar-rail] .side-tools{justify-content:center;padding:0}
+ html[data-sidebar-rail] .side-settings{width:var(--side-slot);height:var(--side-slot)}
+ html[data-sidebar-rail] .side-theme{display:none}
+ /* Foco y estados. */
+ :is(.side-toggle,.side-settings,.side-theme>button,.side-account #profChip,.side-account #syncBadge,#desktopSidebar #fab):focus-visible,html[data-desktop-nav=side] #tabs>button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+ @media(hover:hover){
+  :is(.side-toggle,.side-settings):hover,html[data-desktop-nav=side] #tabs>button:not(.active):hover,.side-account #profChip:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+  .side-theme>button:hover{color:var(--text)}
+  #desktopSidebar #fab:hover{background:color-mix(in srgb,var(--primary) 86%,var(--bg))}
+ }
+ :is(.side-toggle,.side-settings,#desktopSidebar #fab,html[data-desktop-nav=side] #tabs>button):active{scale:.97;transition-duration:0ms}
+ /* Globo de la barra plegada. */
+ .nav-tip{position:fixed;z-index:60;top:0;left:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius);background:var(--text);color:var(--bg);font-size:12px;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden}
+ .nav-tip.show{opacity:1;visibility:visible}
+ .nav-tip small{opacity:.72;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){#desktopSidebar *,#desktopSidebar *::before{transition:none!important}}
+@media(forced-colors:active){html[data-desktop-nav=side] #tabs>button.active{outline:2px solid CanvasText;outline-offset:-2px}}

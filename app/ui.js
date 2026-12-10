@@ -56,23 +56,11 @@ function renderPeriodEditor(){
  $('#periodExample').textContent=fmtDateLong(start)+' – '+fmtDateLong(end);
  $('#periodShortMonth').hidden=d.day<29;
 }
-function openPeriodEditor(fromHeader=false,anchor=null){
+function openPeriodEditor(fromHeader=false){
  periodDraft={enabled:cycleEnabled(),day:cycleDay(),fromHeader};renderPeriodEditor();
- const dialog=$('#periodDialog'),card=anchor?.closest('#desktopSidebar .desktop-period-host');
- // Desde la barra ancha, el período se abre pequeño junto a su tarjeta en lugar de centrado.
- const anchored=Boolean(card);
- dialog.classList.toggle('anchored',anchored);
- dialog.showModal();
- if(anchored){
-  const box=card.getBoundingClientRect();
-  dialog.style.left=Math.round(card.closest('#desktopSidebar').getBoundingClientRect().right+12)+'px';
-  const top=Math.round(Math.max(12,Math.min(box.top,innerHeight-dialog.offsetHeight-12))),from=anchor.offsetParent?anchor.getBoundingClientRect():box;
-  dialog.style.top=top+'px';
-  // Crece desde la altura del botón, también cuando el borde de la ventana sube el diálogo.
-  dialog.style.transformOrigin=`left ${Math.round(from.top+from.height/2-top)}px`;
- }else{dialog.style.left='';dialog.style.top='';dialog.style.transformOrigin='';}
+ $('#periodDialog').showModal();
 }
-document.addEventListener('click',e=>{const trigger=e.target.closest('[data-period-open]');if(trigger)openPeriodEditor(false,trigger);});
+document.addEventListener('click',e=>{const trigger=e.target.closest('[data-period-open]');if(trigger)openPeriodEditor();});
 document.addEventListener('click',e=>{
  if(!periodDraft||!e.target.closest('#periodDialog'))return;
  const mode=e.target.closest('[data-period-mode]'),day=e.target.closest('[data-period-day]');
@@ -1182,7 +1170,8 @@ function moveIndicator(indicator, geometry, previousRect, duration=MOTION.tab){
 function moveTabInd(animate=true){
   const b = $('#tabs button.active'), ind = $('#tabInd'), previous=ind._navigationRect;
   delete ind._navigationRect;
-  if(floatingTabs.matches){ind._motion?.cancel();ind._motion=null;return;}
+  // En la barra lateral la fila elegida lleva su propio fondo: no hay pieza que medir.
+  if(floatingTabs.matches||document.documentElement.dataset.desktopNav==='side'){ind._motion?.cancel();ind._motion=null;return;}
   const wasVisible = ind.style.opacity === '1';
   ind.style.opacity = b ? 1 : 0;
   if (!b) { ind._motion?.cancel();ind._motion=null;return; }
@@ -1197,8 +1186,7 @@ function moveTabInd(animate=true){
     height: box.height/zoom + 'px'
   };
   if(!previous && Object.entries(geometry).every(([key, value]) => ind.style[key] === value))return;
-  // En la barra lateral la píldora salta sin animación.
-  if(!animate || !wasVisible || document.documentElement.dataset.desktopNav==='side'){ind._motion?.cancel();ind._motion=null;Object.assign(ind.style,geometry);return;}
+  if(!animate || !wasVisible){ind._motion?.cancel();ind._motion=null;Object.assign(ind.style,geometry);return;}
   moveIndicator(ind, geometry, previous);
 }
 moveTabInd();

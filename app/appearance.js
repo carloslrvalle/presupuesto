@@ -273,8 +273,6 @@ function dpOpen(anchor, o){
   const host = anchor.closest('dialog') || document.body; if (dpEl.parentNode !== host) host.appendChild(dpEl);
   dpRender();
   dpEl.inert=false;
-  // El modo lateral se marca antes de mostrar: es el estado del que parte la entrada (antes salía del de los menús comunes).
-  dpEl.toggleAttribute('data-side', Boolean(anchor.closest('#desktopSidebar .desktop-period-host')));
   if (dpEl.showPopover){ try{ if (!dpEl.matches(':popover-open')) dpEl.showPopover(); }catch(e){} }
   dpPlace();
   const opened=dpS;
@@ -296,21 +294,8 @@ function dpPlace(){
   const vv=window.visualViewport, zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
   const x=vv?.offsetLeft||0, y=vv?.offsetTop||0, width=vv?.width||innerWidth, height=vv?.height||innerHeight;
   dpEl.style.maxHeight=Math.max(0,(height-16)/zoom)+'px';
-  // Desde la barra ancha, el selector se abre pequeño junto a la tarjeta de período; se marca antes de medir su ancho.
-  const card = dpS.anchor.closest('#desktopSidebar .desktop-period-host'), side = Boolean(card);
-  dpEl.toggleAttribute('data-side', side);
   const r = dpS.anchor.getBoundingClientRect(), w = dpEl.offsetWidth*zoom, h = dpEl.offsetHeight*zoom;
   const gutter = dpS.cycle && mobileLayout.matches ? parseFloat(getComputedStyle(document.body).getPropertyValue('--page-gutter'))*zoom : 8;
-  if (side){
-   const c = card.getBoundingClientRect(), sw = dpEl.offsetWidth*zoom, sh = dpEl.offsetHeight*zoom;
-   dpEl.classList.remove('up');
-   dpEl.style.left = (card.closest('#desktopSidebar').getBoundingClientRect().right + 12)/zoom + 'px'; // 12 px de lienzo, como entre barra y contenido
-   const top = Math.max(y+12, Math.min(c.top, y+height-sh-12));
-   dpEl.style.top = top/zoom + 'px';
-   // Crece desde la altura del botón aunque el borde de la ventana empuje el selector hacia arriba.
-   dpEl.style.transformOrigin = `left ${(r.top + r.height/2 - top)/zoom}px`;
-   return;
-  }
   let left = dpS.align === 'center' ? r.left + r.width / 2 - w / 2 : r.left;
   left = Math.max(x+gutter, Math.min(left, x+width-w-gutter));
   const up = r.bottom+8+h>y+height-8 && r.top-y>y+height-r.bottom;
@@ -343,7 +328,7 @@ function dpRender(){
     head = `<button class="dp-nav" data-dp="pm" aria-label="Mes anterior">${ic('chevron-left')}</button><button class="dp-t" data-dp="tomonths" title="Elegir mes">${monthLong(S.y + '-' + pad2(S.m))}</button><button class="dp-nav" data-dp="nm" aria-label="Mes siguiente">${ic('chevron-right')}</button>`;
     body = `<div class="dp-g days">${DP_W.map(w => `<div class="dp-wd">${w}</div>`).join('')}${cells.join('')}</div>`;
   }
-  const foot = S.mode === 'month' ? `<button data-dp="today">${S.cycle ? 'Este ciclo' : 'Este mes'}</button>${S.editPeriod ? `<button class="dp-period-edit" data-dp="period" aria-haspopup="dialog" aria-controls="periodDialog">${S.periodLabel ? ic('calendar-days') + esc(S.periodLabel) : 'Mes o ciclo ' + ic('chevron-right')}</button>` : ''}`
+  const foot = S.mode === 'month' ? `<button data-dp="today">${S.cycle ? 'Este ciclo' : 'Este mes'}</button>${S.editPeriod ? `<button class="dp-period-edit" data-dp="period" aria-haspopup="dialog" aria-controls="periodDialog">Mes o ciclo ${ic('chevron-right')}</button>` : ''}`
     : `${S.clearable ? '<button class="muted-b" data-dp="clear">Quitar fecha</button>' : '<span></span>'}<button data-dp="today">Hoy</button>`;
   dpEl.innerHTML = `<div class="dp-h">${head}</div><div class="dp-body">${body}</div><div class="dp-f">${foot}</div>`;
   const grid = dpEl.querySelector('.dp-g');
@@ -374,7 +359,7 @@ dpEl.addEventListener('click', e => {
     dpClose(true); clearTimeout(dpEl._hideTimer); dpEl.style.transition = 'none';
     if (dpEl.hidePopover){ try{ dpEl.hidePopover(); }catch(e){} }
     requestAnimationFrame(() => { dpEl.style.transition = ''; });
-    return openPeriodEditor(true, $('#monthLabel'));
+    return openPeriodEditor(true);
   }
   else if (a === 'clear') return dpPick('');
   else return;
@@ -442,11 +427,8 @@ function dpField(input, opts = {}){
 dpField($('#fDate'));
 dpField($('#gDeadline'), {clearable:true, placeholder:'Sin fecha límite'});
 dpField($('#wdDate'));
-const sideMonth = () => Boolean($('#monthLabel').closest('#desktopSidebar'));
 $('#monthLabel').onclick = () => dpOpen($('#monthLabel'), {
   mode:'month', value:currentMonth, align:'center', cycle:displayedCycle(),
-  editPeriod:(mobileLayout.matches && ['dashboard','budget'].includes(activeTab())) || sideMonth(),
-  // En la barra ancha, «Mes calendario» vive en el pie del selector junto a «Este mes».
-  periodLabel:sideMonth() ? (cycleEnabled() ? 'Ciclo · día ' + cycleDay() : 'Mes calendario') : '',
+  editPeriod:mobileLayout.matches && ['dashboard','budget'].includes(activeTab()),
   onPick:goMonth
 });

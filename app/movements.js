@@ -1179,7 +1179,7 @@ function updateCreationControls(){
  const button=$('#fab'),tab=activeTab();
  const inline=fabDock.matches&&tab==='movs'&&movView==='cal';
  // Con barra lateral, el alta vive arriba del menú y no ocupa un margen propio.
- const side=document.documentElement.dataset.desktopNav==='side'&&$('#desktopSidebar .desktop-create-host');
+ const side=document.documentElement.dataset.desktopNav==='side'&&$('#desktopSidebar .side-create');
  const parent=inline?$('#tab-movs>.toolbar'):side||document.body;
  if(button.parentElement!==parent){
   const focused=document.activeElement===button;

@@ -511,7 +511,6 @@ document.addEventListener('click',e=>{
 });
 
 // Números que cuentan hasta su valor
-const numMemo = {};
 function fitMetricValue(el){
  if(!el)return;
  el.style.removeProperty('font-size');
@@ -546,12 +545,23 @@ function fitMetricValues(){
 }
 window.addEventListener('resize',()=>requestAnimationFrame(fitMetricValues));
 if(document.fonts){document.fonts.ready.then(fitMetricValues);document.fonts.addEventListener('loadingdone',fitMetricValues);}
+// Todos los importes pasan por aquí: NumberFlow (vendor/number-flow.js) gira los dígitos que cambian.
+// Solo anima si la cifra ya estaba a la vista; al entrar en una sección o con teclado se escribe quieta.
+const FLOW_FORMAT = {money:{style:'currency',currency:'PEN'}, pct:{minimumFractionDigits:1,maximumFractionDigits:1}};
 function countUp(el, to, kind = 'money', cls){
   if (!el) return;
-  const key=el.id||el.dataset.k, target=kind==='pct'?to.toFixed(1)+'%':fmt(to);
-  if(cls!==undefined)el.className=cls;
-  numMemo[key]=to;el._countValue=to;el._countTarget=to;el._fitTexts=[target];
-  if(el.textContent!==target||el.childElementCount)el.textContent=target;
+  if (cls !== undefined) el.className = cls;
+  let flow = el.querySelector(':scope>number-flow');
+  if (!flow){
+    flow = document.createElement('number-flow');
+    flow.locales = 'es-PE'; flow.format = FLOW_FORMAT[kind]; flow.numberSuffix = kind === 'pct' ? '%' : '';
+    el.replaceChildren(flow);
+  }
+  flow.transformTiming = flow.spinTiming = {duration:MOTION.number, easing:MOTION.ease};
+  const visible = el.getClientRects().length > 0;
+  flow.animated = !reduceMotion() && visible && flow._seen && performance.now() - (showTab.enteredAt || 0) > MOTION.panel;
+  flow._seen = visible; // una cifra que reaparece no gira desde el valor que tenía oculta
+  if (flow.value !== to) flow.update(to); // con el mismo valor NumberFlow igual corregiría su ancho con animación
   fitMetricValue(el);
 }
 // Desvanece una fila antes de quitarla
@@ -613,7 +623,9 @@ function showTab(name, scrollTop = 0){
   if (bothMode && name !== 'both' && name !== 'settings'){ bothMode = false; document.body.classList.remove('both-on'); renderProfileUI(); dirty = new Set(Object.keys(VIEWS)); }
   const b = $(`#tabs button[data-tab="${name}"]`), prevTab = activeTab(), entering = prevTab !== name;
   const section = $('#tab-' + name), tabIndicator = $('#tabInd');
-  if (!entering && name === 'dashboard') showTab.homePlayed = true; // la app abrió en Inicio: su entrada ya se vio
+  const played = showTab.played ||= new Set(), firstVisit = entering && !played.has(name);
+  if (entering) showTab.enteredAt = performance.now();
+  played.add(name); // la sección en que abre la app ya mostró su entrada
   const previousView=entering ? $('#tab-'+prevTab) : null;
   const transition=entering?captureNavigationChange(previousView,section):null;
   const previousHomePlot=name==='dashboard'&&mobileLayout.matches?mobileHomeChart.querySelector('svg'):null;
@@ -665,18 +677,17 @@ function showTab(name, scrollTop = 0){
   }
   if (entering) {
     revealNavigationView(section,transition);
-    if (mobileLayout.matches) {
+    // Las secciones se visitan decenas de veces al día: sus gráficos entran solo la primera vez por sesión; después, los datos se leen quietos.
+    if (firstVisit && mobileLayout.matches) {
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
       if (enterMobileBudget) revealBudgetBars(mobileBudgetChart);
     }
-    // PC: Inicio se visita decenas de veces al día; las curvas, la ola de Actividad y las barras entran solo la primera vez por sesión.
-    const homeIntro = name === 'dashboard' && !mobileLayout.matches && !showTab.homePlayed;
-    if (homeIntro) { showTab.homePlayed = true; document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
-    if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix); }
-    if (name === 'goals') revealGoalProgress();
-    if ((name === 'dashboard' && chBars === existingBars && (mobileLayout.matches || homeIntro)) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
-    if (name === 'analysis') {
-      if (chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();
+    if (firstVisit) {
+      if (name === 'dashboard' && !mobileLayout.matches) { document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
+      if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix); }
+      if (name === 'goals') revealGoalProgress();
+      if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
+      if (name === 'analysis' && chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();
     }
     playGoalCelebration();
   }
@@ -961,7 +972,7 @@ function trackCalendarHover(grid, cellSelector, anchor = cell => cell){
 }
 // El mes entra desde el lado hacia el que se viaja, con un leve desenfoque; con movimiento reducido solo se funde.
 function slideCalendar(nodes, direction){
-  if (!direction) return;
+  if (!direction || document.documentElement.dataset.motionInput === 'keyboard') return; // con teclado el mes cambia al instante, ni siquiera se funde: mantener Re Pág no acumula transiciones
   for (const node of nodes) if (node?.isConnected) node.animate(reduceMotion() ? [{opacity:.4},{opacity:1}] :
     [{transform:`translateX(${direction * 18}px)`, filter:'blur(3px)', opacity:.3},{transform:'none', filter:'blur(0)', opacity:1}],
     {duration:MOTION.panel, easing:MOTION.ease});

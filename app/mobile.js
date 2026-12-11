@@ -680,13 +680,13 @@ mobileLayout.addEventListener('change', positionMobileBudgetOptions);
 positionMobileBudgetOptions();
 
 let mobileBudgetBalance;
-function renderMobileBudgetSummary(animate = false){
+function renderMobileBudgetSummary(){
   const week = mobileBudgetChart.querySelector('[aria-pressed=true]');
   const label = $('#mobileBudgetLabel');
   const text = week ? `Gastado al ${week.dataset.budgetEnd}` : mobileBudgetBalance.label;
   const amount = week ? Number(week.dataset.budgetTotal) : mobileBudgetBalance.amount;
   if (label.textContent !== text) label.textContent = text;
-  countUp($('#mobileBudgetTotal'), amount, 'money', undefined, animate);
+  countUp($('#mobileBudgetTotal'), amount);
 }
 
 function renderMobileBudget(){
@@ -727,7 +727,7 @@ let mobileBudgetChartKey = '', mobileBudgetPeriodKey = '';
 function resetMobileBudgetWeek(){
   if (!mobileBudgetChart.querySelector('[aria-pressed=true]')) return;
   markMobileChartWeek(mobileBudgetChart, -1);
-  renderMobileBudgetSummary(false);
+  renderMobileBudgetSummary();
 }
 
 // Gasto acumulado al cierre de cada semana. Las semanas que aún no empiezan (total null) solo muestran su lugar.
@@ -781,7 +781,7 @@ mobileBudgetChart.addEventListener('click', event => {
   if (!button) return;
   const index = button.getAttribute('aria-pressed') === 'true' ? -1 : Number(button.dataset.budgetWeek);
   markMobileChartWeek(mobileBudgetChart, index);
-  renderMobileBudgetSummary(event.detail > 0);
+  renderMobileBudgetSummary();
 });
 mobileBudgetChart.addEventListener('keydown', event => stepMobileChartWeek(event));
 

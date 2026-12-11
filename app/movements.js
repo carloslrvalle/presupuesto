@@ -978,6 +978,16 @@ $('#txMore').onclick = () => {
 };
 for (const ev of ['input','change']){ $('#fDate').addEventListener(ev, txDetailsLabel); $('#fDesc').addEventListener(ev, txDetailsLabel); }
 // Borra con opción de deshacer (sin pedir confirmación)
+// Solo al eliminar: la fila se funde y cierra su hueco antes de redibujar; filtrar o cambiar de mes sigue siendo instantáneo.
+function exitMovementRow(id){
+  const row = document.querySelector(`#movBody [data-row="${CSS.escape(id)}"]`);
+  if (!row?.offsetHeight) return Promise.resolve();
+  const reduced = reduceMotion(), h = row.offsetHeight + 'px';
+  row.inert = true; row.style.overflow = 'hidden';
+  // Cada tramo lleva su propia curva: primero el fundido, después el cierre del hueco.
+  return row.animate(reduced ? [{opacity:1,easing:MOTION.ease},{opacity:0}] : [{opacity:1,height:h,easing:MOTION.ease},{opacity:0,height:h,offset:MOTION.fast / (MOTION.fast + MOTION.popup),easing:MOTION.ease},{opacity:0,height:'0px',paddingTop:0,paddingBottom:0,marginTop:0,marginBottom:0}],
+    {duration:reduced ? MOTION.fast : MOTION.fast + MOTION.popup, fill:'forwards'}).finished.catch(() => {});
+}
 function delTxUndo(id){
   const profile = activeProfile;
   const t = state.transactions.find(x => x.id === id);
@@ -987,7 +997,7 @@ function delTxUndo(id){
     renderAll();
     return false;
   }
-  renderAll();
+  exitMovementRow(id).then(renderAll);
   toast('Movimiento eliminado', {icon:'trash-2', action:'Deshacer', onAction: () => {
     if (activeProfile !== profile || !saveChange(restore)) return;
     const month = displayedCycle() ? cycleMonthForDate(t.date) : t.date.slice(0,7);

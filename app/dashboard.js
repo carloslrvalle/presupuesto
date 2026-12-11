@@ -120,7 +120,6 @@ function renderDashboard(){
     savingsValue.className = 'value';
     savingsValue.removeAttribute('role');
     savingsValue.removeAttribute('aria-label');
-    numMemo.kSavings = 0;
   }
   renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv});
 
@@ -203,7 +202,6 @@ function mixScale() {
   const before = mixData.before.filter(on).reduce((a,v) => a+v, 0);
   return {max, total, change: before > 0 ? Math.round((total - before) / before * 100) : null};
 }
-function mixCount(el, to) { el.textContent = fmt(to); }
 // Cada cambio de escala o de categorías reescribe las alturas una vez; cada segmento viaja desde su caja anterior
 // solo con transform (FLIP, 300 ms): antes se animaban height y margin 620 ms con rebote.
 function mixApply(root) {
@@ -222,7 +220,7 @@ function mixApply(root) {
     bar.setAttribute('aria-label', `${mixData.buckets[i].title}: ${fmt(shown)}`);
   });
   root.querySelectorAll('[data-mix-source]').forEach(key => key.setAttribute('aria-pressed', String(!mixHidden.has(Number(key.dataset.mixSource)))));
-  mixCount(root.querySelector('.mix-total strong'), total);
+  countUp(root.querySelector('.mix-total strong'), total);
   const chip = root.querySelector('.mix-chip');
   chip.hidden = change == null;
   if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';

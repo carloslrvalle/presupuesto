@@ -136,7 +136,7 @@ async function switchProfile(id){
     currentMonth = cycleView() ? cycleSelectedMonths[id] || cycleMonthForDate() : calendarMonth;
     monthInput.value = currentMonth;
     if (bothMode){ bothMode = false; document.body.classList.remove('both-on'); }
-    Object.keys(numMemo).forEach(k => delete numMemo[k]);
+    document.querySelectorAll('number-flow').forEach(flow => flow.remove()); // las cifras de otro perfil no giran hacia las nuevas
     renderProfileUI(); if (activeTab() === 'both') showTab('dashboard'); renderAll(); updateSyncInfo();
     setBadge();
     toast(`Ahora ves: ${profOf(id).name}`, {icon:'user'});

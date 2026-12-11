@@ -4751,7 +4751,9 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html:not([data-sidebar-rail]) .side-foot{flex-direction:row;align-items:center;gap:0;padding:4px}
  html:not([data-sidebar-rail]) .side-account{flex:1;min-width:0}
- .side-account #profChip{grid-template-rows:auto;min-height:40px;padding:4px 8px 4px 4px}
+ .side-account #profChip{grid-template-rows:auto;min-height:40px;padding:4px 4px 4px 4px}
+ /* El nombre nunca se corta: con poco espacio pasa a una segunda línea equilibrada. */
+ html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{overflow:visible;white-space:normal;text-overflow:clip;text-wrap:balance;overflow-wrap:anywhere;line-height:1.25}
  .side-account .prof-mail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .side-account #syncBadge{top:24px}
  html:not([data-sidebar-rail]) .side-tools{gap:0;padding:0}

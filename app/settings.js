@@ -124,7 +124,7 @@ function setupSettings(){
  const themeDetails=disclosure('Modo de apariencia',themes);
  themeDetails.querySelector('summary').insertAdjacentHTML('beforeend','<small id="settingsThemeName"></small>');
  const fontField=document.createElement('div');fontField.id='settingsFont';fontField.className='settings-font-field';
- fontField.innerHTML='<h3>Fuente de la interfaz</h3><div class="theme-grid" id="fontGrid" role="group" aria-label="Fuente de la interfaz">'+APP_FONTS.map(f=>'<button type="button" class="btn" data-font="'+f.id+'" style="font-family:\''+f.body+'\',system-ui,sans-serif">'+f.name+'</button>').join('')+'</div><p class="small muted"><span id="settingsFontName"></span> Disponibles sin conexión.</p><div class="settings-font-sample"><strong>Resumen del período</strong><span>Alimentación · S/ 1,250.90</span></div>';
+ fontField.innerHTML='<h3>Fuente de la interfaz</h3><div class="theme-grid" id="fontGrid" role="group" aria-label="Fuente de la interfaz">'+APP_FONTS.map(f=>'<button type="button" class="btn" data-font="'+f.id+'">'+f.name+'</button>').join('')+'</div><p class="small muted"><span id="settingsFontName"></span> Disponibles sin conexión.</p><div class="settings-font-sample"><strong>Resumen del período</strong><span>Alimentación · S/ 1,250.90</span></div>';
  const financeForm=document.createElement('form');
  financeForm.className='settings-finance-colors';
  financeForm.innerHTML='<p class="small muted">Personaliza las series y las cifras destacadas de este dispositivo.</p>'+
@@ -198,6 +198,7 @@ function setupSettings(){
  });
  financeForm.querySelector('[data-reset-colors]').onclick=()=>submitFinanceColors({tone:'standard',colors:{}},'Colores originales restaurados.');
  panel('appearance').append(themeDetails,financePanel,fontField);
+ for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
  methods.querySelector('p').textContent='Agrega tus métodos de pago. Toca un nombre para editarlo.';
  methods.querySelector('h3').remove();methodsInput.hidden=true;

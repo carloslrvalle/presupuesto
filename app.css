@@ -4655,7 +4655,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  .side-head{position:relative;display:flex;align-items:center;flex:none;height:var(--side-slot);margin-bottom:8px}
  .side-brand{display:flex;align-items:center;flex:1;min-width:0;transition:opacity var(--motion-fast) var(--motion-ease)}
  .side-logo{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);color:var(--text)}
- .side-logo>svg{width:26px;height:26px}
+ .side-logo>svg{width:28px;height:28px}
  .side-name{min-width:0;overflow:hidden;white-space:nowrap;font-size:var(--type-item);font-weight:600;letter-spacing:-.01em;transition:opacity 120ms var(--motion-ease)}
  html[data-sidebar-rail] .side-name{opacity:0}
  html[data-sidebar-rail] .side-toggle{position:absolute;left:0;top:0;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}

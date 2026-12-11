@@ -59,8 +59,22 @@ function applyTheme(id){
 }
 // ---- Tipografía ----
 // Desde 1.10.156: Geist Sans en títulos; Inter en texto, cifras y etiquetas pequeñas (mejor lectura a 11–14 px).
-const INTERFACE_FONT={id:'geist',name:'Geist Sans · Inter',body:'"Inter"'};
-function currentFont(){return INTERFACE_FONT;}
+// Desde 1.10.224 se puede cambiar Inter por JetBrains Mono; la preferencia es de este dispositivo.
+const APP_FONTS=[
+ {id:'geist-inter',name:'Geist · Inter',note:'Geist en títulos; Inter en texto, importes y etiquetas.',body:'Inter',head:'Geist'},
+ {id:'geist-mono',name:'Geist · JetBrains Mono',note:'Geist en títulos; JetBrains Mono en texto, importes y etiquetas.',body:'JetBrains Mono',head:'Geist'}
+];
+const fontKey='budgetPlanner.font';
+let fontPreference='geist-inter';
+try{const stored=localData.readText(fontKey);if(APP_FONTS.some(f=>f.id===stored))fontPreference=stored;}catch(error){/* Sin preferencia local, se usa la fuente por defecto. */}
+function currentFont(){return APP_FONTS.find(f=>f.id===fontPreference)||APP_FONTS[0];}
+function setAppFont(id){
+ if(!APP_FONTS.some(f=>f.id===id)||id===fontPreference)return;
+ fontPreference=id;
+ try{localData.writeText(fontKey,id);}catch(error){/* La fuente se aplica aunque no se pueda recordar. */}
+ applyAppFont();if(typeof renderSettingsFont==='function')renderSettingsFont();
+ toast('Fuente '+currentFont().name+' aplicada');
+}
 function refreshFontLayout(){
   fitMetricValues();
   moveTabInd();
@@ -74,12 +88,12 @@ function refreshFontLayout(){
 }
 let activeFontId;
 function applyAppFont(){
- const root=document.documentElement;
- root.style.setProperty('--font-body','"Inter", system-ui, sans-serif');
- root.style.setProperty('--font-head','"Geist", "Inter", system-ui, sans-serif');
- if(activeFontId==='geist')return;
- activeFontId='geist';requestAnimationFrame(refreshFontLayout);
- if(document.fonts)Promise.all([document.fonts.load('400 14px Inter','Presupuesto Áéñ S/ 1,250.90'),document.fonts.load('600 24px Inter'),document.fonts.load('600 24px Geist')]).then(()=>requestAnimationFrame(refreshFontLayout)).catch(()=>toast('No se pudieron cargar las fuentes. Se usa temporalmente la fuente del dispositivo.'));
+ const root=document.documentElement,font=currentFont();
+ root.style.setProperty('--font-body','"'+font.body+'", system-ui, sans-serif');
+ root.style.setProperty('--font-head','"'+font.head+'", "'+font.body+'", system-ui, sans-serif');
+ if(activeFontId===font.id)return;
+ activeFontId=font.id;requestAnimationFrame(refreshFontLayout);
+ if(document.fonts)Promise.all([document.fonts.load('400 14px "'+font.body+'"','Presupuesto Áéñ S/ 1,250.90'),document.fonts.load('600 24px "'+font.body+'"'),document.fonts.load('600 24px "'+font.head+'"')]).then(()=>requestAnimationFrame(refreshFontLayout)).catch(()=>toast('No se pudieron cargar las fuentes. Se usa temporalmente la fuente del dispositivo.'));
 }
 
 // ---- Temas ----

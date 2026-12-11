@@ -164,7 +164,7 @@ async function pushProfile(){
   try { await rpc('save_profile', {profile:{name, icon, color, photo}}); }
   catch(err){ if (err.code !== 'INVALID') return; error = err; }
   if (profiles.u === stamp){ profiles.pending = false; saveProfiles(); }
-  if (error) toast('⚠️ ' + error.message);
+  if (error) toast('⚠️ No se pudo guardar tu perfil en la nube: ' + error.message.replace(/\.?$/, '.') + ' Corrige el nombre o la foto en Ajustes → Perfil y círculo y vuelve a guardar.');
 }
 /* ---------- Círculo ---------- */
 // Adopta el círculo que informa el servidor. Si la otra persona ya no está, borra su copia de este dispositivo.

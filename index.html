@@ -14,13 +14,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preload" as="image" href="logo.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/geist/geist-latin-variable.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter/inter-latin-variable.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* Entrada crítica: visible antes de descargar estilos, fuentes o gráficas. */
-:root{--boot-bg:#ffffff;--boot-text:#18181b;--boot-muted:#52525b}
-@media(prefers-color-scheme:dark){:root{--boot-bg:#09090b;--boot-text:#ededef;--boot-muted:#a1a1aa}}
+:root{--boot-bg:oklch(1 0 0);--boot-text:oklch(.21033 .00586 285.89);--boot-muted:oklch(.44186 .01462 285.79)}
+@media(prefers-color-scheme:dark){:root{--boot-bg:oklch(.14077 .00439 285.82);--boot-text:oklch(.94667 .00267 286.35);--boot-muted:oklch(.71181 .01294 286.07)}}
 html[data-booting],html[data-booting] body{margin:0;background:var(--boot-bg)}
 html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 #boot{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;align-content:center;gap:12px;box-sizing:border-box;padding:24px;background:var(--boot-bg);color:var(--boot-text);font:14px/1.5 "Inter",system-ui,sans-serif;text-align:center}
@@ -42,9 +41,10 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
   const storage=window.localStorage,systemDark=matchMedia('(prefers-color-scheme: dark)').matches;
   const preference=storage.getItem('budgetPlanner.colorScheme');
   const mode=preference==='light'?'light':preference==='dark'?'dark':systemDark?'dark':'light';
-  const bg=mode==='dark'?'#09090b':'#ffffff',text=mode==='dark'?'#ededef':'#18181b',muted=mode==='dark'?'#a1a1aa':'#52525b';
+  // Tokens en OKLCH; theme-color queda en hex para la barra del navegador.
+  const bg=mode==='dark'?'#09090b':'#ffffff',boot=mode==='dark'?{bg:'oklch(.14077 .00439 285.82)',text:'oklch(.94667 .00267 286.35)',muted:'oklch(.71181 .01294 286.07)'}:{bg:'oklch(1 0 0)',text:'oklch(.21033 .00586 285.89)',muted:'oklch(.44186 .01462 285.79)'};
   if(mode)root.dataset.mode=mode;
-  for(const [key,value] of Object.entries({bg,text,muted}))root.style.setProperty('--boot-'+key,value);
+  for(const [key,value] of Object.entries(boot))root.style.setProperty('--boot-'+key,value);
   document.querySelector('meta[name=theme-color]').content=bg;
  }catch(e){/* Almacenamiento bloqueado/corrupto: usar colores del sistema y dejar diagnóstico a state. */}
  window.addEventListener('error',e=>{
@@ -118,7 +118,6 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
         <div class="act-plot"></div>
         <output id="activityReading" class="visually-hidden"></output>
         <div class="act-tiles">
-          <div class="act-tile"><span class="act-tile-h">Registros</span><b><span class="act-n"></span></b><small></small></div>
           <div class="act-tile"><span class="act-tile-h">Racha más larga</span><b><span class="act-n"></span> <span class="act-u"></span></b><small></small></div>
           <div class="act-tile"><span class="act-tile-h">Racha actual</span><b><span class="act-n"></span> <span class="act-u"></span></b><small></small></div>
         </div>
@@ -159,11 +158,6 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
       <aside id="movementInsight" aria-label="Análisis de los movimientos" class="desktop-report-only"></aside>
       <div class="card movement-ledger">
         <div class="small muted" id="movSummary"></div>
-        <nav id="movPages" aria-label="Páginas de movimientos" hidden>
-          <button type="button" class="btn" data-mov-page="-1" aria-label="Página anterior" title="Página anterior" aria-controls="movBody">Anterior</button>
-          <span class="small muted" id="movPageRange" role="status"></span>
-          <button type="button" class="btn" data-mov-page="1" aria-label="Página siguiente" title="Página siguiente" aria-controls="movBody">Siguiente</button>
-        </nav>
         <div id="movBody" class="mov-history"></div>
         <button type="button" id="movMore" class="btn ghost" aria-controls="movBody" hidden>Cargar más movimientos</button>
       </div>
@@ -466,7 +460,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
   <div class="dlg-foot"><button type="button" class="btn" id="cfNo">Cancelar</button><button type="button" class="btn" id="cfYes">Aceptar</button></div>
 </dialog>
 
-<div class="toast" id="toast" role="status" aria-live="polite"><span class="t-ic"></span><span class="t-msg"></span><button type="button" class="t-act" hidden></button><span class="t-bar"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="t-ic"></span><span class="t-msg"></span><button type="button" class="t-act" hidden></button><button type="button" class="t-close" aria-label="Cerrar aviso" hidden></button><span class="t-bar"></span></div>
 
 <script src="./app/bootstrap.js"></script>
 <script src="./vendor/number-flow.js"></script>

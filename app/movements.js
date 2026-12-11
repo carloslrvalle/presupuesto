@@ -80,13 +80,24 @@ function renderMobileMovementRows(body,list,append=false){
   }
 }
 function toggleMovementFilters(){
- setMovementFiltersOpen(!$('#movExtraFilters').classList.contains('expanded'));
+ setMovementFiltersOpen($('#movFilterToggle').getAttribute('aria-expanded')!=='true');
 }
+// En PC el panel abre y cierra en altura y opacidad (180 ms); una segunda pulsación invierte desde lo que se ve.
 function setMovementFiltersOpen(open){
- const filters=$('#movExtraFilters');
- filters.classList.toggle('expanded',open);
+ const filters=$('#movExtraFilters'), shown=filters.classList.contains('expanded');
  $('#movFilterToggle').setAttribute('aria-expanded',String(open));
  filters.inert=!open;
+ if(mobileLayout.matches||reduceMotion()||!movementsVisible()||(!shown&&!open)){
+  filters._motion?.cancel();filters._motion=null;
+  filters.classList.toggle('expanded',open);return;
+ }
+ const style=getComputedStyle(filters);
+ const from={height:(shown?motionHeight(filters):0)+'px',opacity:shown?style.opacity:0,marginTop:shown?style.marginTop:'0px',overflow:'clip'};
+ filters._motion?.cancel();filters._motion=null;
+ filters.classList.add('expanded');
+ const to=open?{height:motionHeight(filters)+'px',opacity:1,marginTop:getComputedStyle(filters).marginTop,overflow:'clip'}:{height:'0px',opacity:0,marginTop:'0px',overflow:'clip'};
+ const animation=motionAnimate(filters,[from,to],'popup',MOTION.ease,{fill:open?'none':'forwards'});
+ if(!open)animation.finished.then(()=>{if((!filters._motion||filters._motion===animation)&&$('#movFilterToggle').getAttribute('aria-expanded')!=='true'){animation.cancel();filters.classList.remove('expanded');}}).catch(()=>{});
 }
 
 function defaultMovementScope(){return mobileLayout.matches && cycleView('dashboard') ? 'cycle' : 'month';}
@@ -104,7 +115,7 @@ function renderMovs(refreshFilters = true){
   if (refreshFilters){ fillCatFilter(); fillMethodFilter(); }
   const ft = $('#fltType').value, fc = $('#fltCat').value, fm = $('#fltMethod').value, scope = $('#fltScope').value, q = searchText($('#fltText').value.trim());
   const emptyMethod=$('#fltMethod').selectedOptions[0]?.hasAttribute('data-empty-method');
-  const changedSeries = mobileLayout.matches && syncMobileHomeKind();
+  if (mobileLayout.matches) syncMobileHomeKind();
   const extraCount = Number(!!fc) + Number(!!fm) + Number(!!ft && !mobileLayout.matches) + Number(scope !== defaultMovementScope());
   $('#movFilterToggle').textContent = extraCount ? `Filtros (${extraCount})` : 'Filtros';
   $('#movFilterClear').hidden = !$('#fltText').value && !extraCount;
@@ -136,36 +147,25 @@ function renderMovs(refreshFilters = true){
     const filtered=Boolean(q||fc||fm);
     const scoped=filtered||scope!==defaultMovementScope();
     renderMobileHomeChart(scoped?real:planTx(currentMonth),scope,filtered);
-    renderMobileMovements(scope, extraCount, changedSeries);
+    renderMobileMovements(scope, extraCount);
   }
 }
 
 function renderMovementPage(index){
   closeMovActionMenu(false);
-  const body = $('#movBody'), pager = $('#movPages');
+  const body = $('#movBody');
   body.classList.toggle('selecting',selMode);
   if(mobileLayout.matches){
-    pager.hidden = true;
     movMore.hidden = movMatches.length <= movMobileLimit;
     if(movMatches.length)renderMobileMovementRows(body,movMatches.slice(0,movMobileLimit));
     else body.innerHTML = movementHistory([],null,movFiltered);
     return;
   }
-  movMore.hidden = true;
-  const pageCount = Math.ceil(movMatches.length / MOV_PAGE_SIZE);
-  movPage = Math.max(0,Math.min(index,pageCount-1));
-  const start = movPage * MOV_PAGE_SIZE;
-  const list = movMatches.slice(start,start+MOV_PAGE_SIZE);
+  // Desde 1.10.237 PC no pagina: muestra los primeros y carga más al llegar al final, como en móvil.
+  movMore.hidden = movMatches.length <= movMobileLimit;
+  const list = movMatches.slice(0,movMobileLimit);
   if (selMode || !list.some(t=>t.id === inspectedMovement)) inspectedMovement = null;
   renderMovementInsight();
-  pager.hidden = pageCount <= 1;
-  if (!pager.hidden){
-    const previous = pager.querySelector('[data-mov-page="-1"]');
-    const next = pager.querySelector('[data-mov-page="1"]');
-    previous.disabled = movPage === 0;
-    next.disabled = movPage === pageCount-1;
-    $('#movPageRange').textContent = `${(start+1).toLocaleString('es-PE')}–${(start+list.length).toLocaleString('es-PE')} de ${movMatches.length.toLocaleString('es-PE')}`;
-  }
   const dayLbl = iso => {
     const [year,month,day] = iso.split('-').map(Number);
     const date = new Date(year,month-1,day), weekday = movementWeekday.format(date);
@@ -312,10 +312,15 @@ $('#tab-movs').addEventListener('keydown', event => {
 });
 
 function loadMoreMovements(){
-  if(movMore.hidden || !mobileLayout.matches || !movementsVisible() || movView !== 'list')return;
+  if(movMore.hidden || !movementsVisible() || movView !== 'list')return;
   const start = movMobileLimit, focusNew = document.activeElement === movMore;
   movMobileLimit += MOV_PAGE_SIZE;
   const body = $('#movBody');
+  if(!mobileLayout.matches){
+    const top = scrollY; renderMovementPage(0); scrollTo(0,top);
+    if(focusNew)body.querySelectorAll('.ledger-entry')[start]?.focus({preventScroll:true});
+    return;
+  }
   renderMobileMovementRows(body,movMatches.slice(start,movMobileLimit),true);
   movMore.hidden = movMobileLimit >= movMatches.length;
   if(focusNew)body.querySelector('.history-items').children[start]?.querySelector('.history-edit').focus();
@@ -325,12 +330,6 @@ const movementLoader = new IntersectionObserver(([entry])=>{
   if(entry.isIntersecting && document.activeElement !== movMore)loadMoreMovements();
 },{rootMargin:'0px 0px 240px'});
 movementLoader.observe(movMore);
-$('#movPages').addEventListener('click', event => {
-  const button = event.target.closest('[data-mov-page]');
-  if (!button) return;
-  renderMovementPage(movPage + Number(button.dataset.movPage));
-  if (button.disabled) $('#movPages button:not(:disabled)')?.focus({preventScroll:true});
-});
 const movementWeekday = new Intl.DateTimeFormat('es-PE', {weekday:'long'});
 ['#fltType','#fltCat'].forEach(s => $(s).addEventListener('change', () => renderMovs(false)));
 
@@ -501,9 +500,7 @@ function moveViewInd(){
 function setMovView(v){
   const previous = movView;
   movView = v === 'cal' ? 'cal' : 'list';
-  const switching = previous !== movView && movementsVisible();
-  const section = $('#tab-movs'), view = $('#view-' + movView);
-  const transition = switching && !section._motion ? captureNavigationChange($('#view-' + previous),view) : null;
+  const view = $('#view-' + movView);
   if (movView === 'cal' && selMode) setSelMode(false);
   document.querySelectorAll('#movView button').forEach(b => {
     const selected = b.dataset.view === movView;
@@ -521,7 +518,6 @@ function setMovView(v){
   moveViewInd();
   if (movView === 'cal') renderCalendar();
   else if (previous !== movView) renderMovs();
-  if(transition)revealNavigationView(view,transition);
 }
 $('#movView').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setMovView(b.dataset.view); });
 window.addEventListener('resize', moveViewInd);
@@ -1013,10 +1009,10 @@ function revealMovementRow(id){
   if (movementsVisible() && movView === 'list'){
     const index = movMatches.findIndex(transaction => transaction.id === id);
     const page = Math.floor(index / MOV_PAGE_SIZE);
-    if (mobileLayout.matches && index >= movMobileLimit){
+    if (index >= movMobileLimit){
       movMobileLimit = (page+1)*MOV_PAGE_SIZE;
       renderMovementPage(movPage);
-    }else if (!mobileLayout.matches && index >= 0 && page !== movPage) renderMovementPage(page);
+    }
   }
   return document.querySelector(`#movBody [data-row="${CSS.escape(id)}"]`);
 }
@@ -1028,21 +1024,12 @@ function highlightSaved(id){
   const calendar = document.querySelector(`#calDay [data-edit="${selectorId}"]`)?.closest('.prow');
   const target = [row, recent, calendar].find(candidate => candidate?.getClientRects().length);
   if (!target) return;
-  clearTimeout(target._savedMarkTimer);
-  if (target.classList.contains('movement-saved')) {
-    const signal = target.getAnimations({subtree:true}).find(animation => animation.animationName === 'movementSaved');
-    if (signal) {
-      signal.currentTime = 0;
-      signal.play();
-    }
-  }
-  target.classList.add('movement-saved');
-  target._savedMarkTimer = setTimeout(() => target.classList.remove('movement-saved'), MOTION.signal);
+  markSaved(target);
   if (document.documentElement.dataset.motionInput !== 'keyboard' && target.getBoundingClientRect().top > innerHeight - 80) {
     target.scrollIntoView({block:'center', behavior:reduceMotion()?'instant':'smooth'});
   }
 }
-function flashRow(id){motionAnimate(revealMovementRow(id),[{background:'var(--primary-soft)'},{background:'transparent'}],'signal');}
+function flashRow(id){markSaved(revealMovementRow(id));}
 function removeTransactions(ids){
   const profile = activeProfile, selected = new Set(ids), removed = [];
   state.transactions = state.transactions.filter((transaction, index) => {

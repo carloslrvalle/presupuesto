@@ -36,7 +36,7 @@ $('#fileImport').addEventListener('change', e => {
       const d = validateBackup(JSON.parse(r.result));
       if (!(await ask({title:'¿Importar este respaldo?', msg:`Reemplazará los datos actuales por los del archivo (${d.transactions.length} movimientos).`, ok:'Importar', danger:false, icon:'📥'}))){ e.target.value = ''; return; }
       importBackup(d);toast('Respaldo importado ✅');
-    }catch(err){ toast('⚠️ Archivo no válido o importación no completada: '+err.message); }
+    }catch(err){ toast('⚠️ No se pudo importar el archivo: '+err.message+'. Elige un respaldo .json exportado desde esta app.'); }
     e.target.value = '';
   };
   r.readAsText(f);

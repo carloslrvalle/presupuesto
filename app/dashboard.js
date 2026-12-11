@@ -234,7 +234,7 @@ function mixApply(root) {
   segs.forEach((seg, k) => {
     const a = old[k], b = seg.getBoundingClientRect();
     if (!b.height || (Math.abs(a.top - b.top) < .5 && Math.abs(a.height - b.height) < .5)) return;
-    seg.animate([{transform:`translateY(${(a.top - b.top) / zoom}px) scaleY(${a.height / b.height})`},{transform:'none'}], {duration:300, easing:'cubic-bezier(.23,1,.32,1)'});
+    seg.animate([{transform:`translateY(${(a.top - b.top) / zoom}px) scaleY(${a.height / b.height})`},{transform:'none'}], {duration:300, easing:MOTION.ease});
   });
 }
 function mixFocus(root, bar, seg = -1) {
@@ -257,10 +257,9 @@ function mixFocus(root, bar, seg = -1) {
 function mixGrow(root) {
   // Al entrar a Presupuesto lo piden el dibujo y la transición: crece una sola vez.
   if (reduceMotion() || !root.isConnected || root.getAnimations({subtree:true}).some(a => a.playState === 'running')) return;
-  root.querySelectorAll('.mix-grid>div').forEach((line, i) => line.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}], {duration:MOTION.data, delay:i * 40, easing:MOTION.ease, fill:'backwards'}));
   // Cada barra crece desde la base con transform (300 ms, 40 ms entre barras y 200 ms como máximo).
   root.querySelectorAll('.mix-stack').forEach((stack, i) =>
-    stack.animate([{transform:'scaleY(0)'},{transform:'none'}], {duration:300, delay:Math.min(i * 40, 200), easing:'cubic-bezier(.23,1,.32,1)', fill:'backwards'}));
+    stack.animate([{transform:'scaleY(0)'},{transform:'none'}], {duration:300, delay:Math.min(i * 40, 200), easing:MOTION.ease, fill:'backwards'}));
 }
 function mixPill(root, animate) {
   const pill = root.querySelector('.mix-pill'), button = root.querySelector('.mix-switch [aria-pressed=true]');
@@ -269,7 +268,7 @@ function mixPill(root, animate) {
   pill.style.width = button.offsetWidth + 'px';
   pill.style.transform = `translateX(${button.offsetLeft - 3}px)`;
 }
-function renderMixChart(meter, footer) {
+function renderMixChart(meter) {
   mixData = mixSeries(mixRange);
   const today = todayISO(), current = mixData.buckets.findLastIndex(b => b.start <= today && b.values.some(Boolean));
   mixBar = current < 0 ? mixData.buckets.length - 1 : current; mixSeg = -1;
@@ -286,7 +285,6 @@ function renderMixChart(meter, footer) {
       </div>
       <div class="mix-tip" role="status" aria-live="polite"></div>
     </div>
-    ${footer}
   </div>`;
   const root = meter.querySelector('.mix');
   mixApply(root);
@@ -304,9 +302,8 @@ function renderDashboardPlan(budget, expense, txs) {
     meter.innerHTML = emptyBox('chart-column','Aún no hay gastos en este período.','expense','Registrar gasto');
     return;
   }
-  const percent = budget > 0 ? Math.round(expense / budget * 100) : 0, over = budgetStatus(expense, budget) === 'over';
-  const footer = budget > 0 ? `<div class="mix-foot"><span role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${pctTxt(percent)} usado"><b>${pctTxt(percent)}</b> del plan usado</span><span>${over ? 'Exceso' : 'Disponible'} <b class="${over ? 'neg' : ''}">${fmt(Math.abs(budget - expense))}</b></span><span>Plan <b>${fmt(budget)}</b></span></div>` : '';
-  renderMixChart(meter, footer);
+  // Desde 1.10.236 sin pie: plan, disponible y % usado ya están en las cifras de arriba de Presupuesto.
+  renderMixChart(meter);
 }
 const mixRoot = () => $('#dashboardPlanMeter .mix');
 $('#dashboardPlanMeter').addEventListener('click', event => {
@@ -817,14 +814,13 @@ function renderActivity(animate){
   roll(card.querySelector('[data-act=total]'), stats.total);
   card.querySelector('.act-unit').textContent = stats.total === 1 ? 'registro' : 'registros';
   const tiles = card.querySelectorAll('.act-tile');
-  roll(tiles[0].querySelector('.act-n'), stats.total);
-  tiles[0].querySelector('small').textContent = `En ${weeks} semanas`;
-  roll(tiles[1].querySelector('.act-n'), stats.best);
-  tiles[1].querySelector('.act-u').textContent = days(stats.best);
-  tiles[1].querySelector('small').textContent = stats.best ? (stats.best === 1 ? actShort(stats.bestFrom) : `${actShort(stats.bestFrom)} al ${actShort(stats.bestTo)}`) : 'Sin registros';
-  roll(tiles[2].querySelector('.act-n'), stats.current);
-  tiles[2].querySelector('.act-u').textContent = days(stats.current);
-  tiles[2].querySelector('small').textContent = stats.current ? `Desde el ${actShort(stats.currentFrom)}` : 'Sin racha activa';
+  // Desde 1.10.236 sin tarjeta «Registros»: repetía el total de arriba.
+  roll(tiles[0].querySelector('.act-n'), stats.best);
+  tiles[0].querySelector('.act-u').textContent = days(stats.best);
+  tiles[0].querySelector('small').textContent = stats.best ? (stats.best === 1 ? actShort(stats.bestFrom) : `${actShort(stats.bestFrom)} al ${actShort(stats.bestTo)}`) : 'Sin registros';
+  roll(tiles[1].querySelector('.act-n'), stats.current);
+  tiles[1].querySelector('.act-u').textContent = days(stats.current);
+  tiles[1].querySelector('small').textContent = stats.current ? `Desde el ${actShort(stats.currentFrom)}` : 'Sin racha activa';
   if ((animate || initial) && activeTab() === 'dashboard') requestAnimationFrame(() => revealActivity(card));
 }
 // Ola diagonal: cada cuadro entra con resorte según su columna y fila.

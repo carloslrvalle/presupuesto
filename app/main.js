@@ -130,7 +130,7 @@ if (!_snapRec) _snapRec = snapState();
 setBadge(sync.pending?'pending':sync.lastSync?'ok':'local',sync.pending?'Pendiente de sincronizar':sync.lastSync?'Sincronizado':'Guardado en este dispositivo');updateSyncInfo();
 $('#appVer').textContent = `Versión ${window.__APP_VERSION} · ${fmtDateLong(window.__APP_DATE)}${location.protocol === 'https:' ? ' · ' + location.host : ''}`;
 { const b = document.getElementById('boot'); if (b && !window.__bootErrs.length){
-  const release=()=>{if(window.__bootErrs.length||!b.isConnected)return;delete document.documentElement.dataset.booting;b.classList.add('gone');b.setAttribute('aria-hidden','true');if(!reduceMotion()){document.body.classList.add('app-enter');setTimeout(()=>document.body.classList.remove('app-enter'),1200);}if(reduceMotion())b.remove();else{b.addEventListener('transitionend',()=>b.remove(),{once:true});setTimeout(()=>b.remove(),400);}};
+  const release=()=>{if(window.__bootErrs.length||!b.isConnected)return;delete document.documentElement.dataset.booting;b.classList.add('gone');b.setAttribute('aria-hidden','true');if(reduceMotion())b.remove();else{b.addEventListener('transitionend',()=>b.remove(),{once:true});setTimeout(()=>b.remove(),400);}};
   requestAnimationFrame(release);
 } }
 // Sincronización inicial del perfil activo

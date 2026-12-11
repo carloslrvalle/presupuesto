@@ -128,11 +128,14 @@ $('#goalForm').addEventListener('submit', e => {
   if (goalEdit && !previous) return toast('⚠️ La meta ya no está disponible.');
   const otherContribution = previous?.shared && !data.shared ? goalSplit(previous)[otherProfile()] : 0;
   const otherName = profOf(otherProfile()).name;
+  let createdId = '';
   if (!saveChange(() => {
     if (previous) Object.assign(previous, data);
-    else state.goals.push({id:uid(), created:Date.now(), ...data});
+    else { createdId = uid(); state.goals.push({id:createdId, created:Date.now(), ...data}); }
   }, goalDialog)) return;
   goalDialog.close(); renderAll(); toast(goalEdit ? 'Meta actualizada' : 'Meta creada 🎯');
+  const card = createdId && [...document.querySelectorAll('#tab-goals [data-goal-detail]')].find(el => el.dataset.goalDetail.endsWith(':' + createdId));
+  if (card){ markSaved(card); if (document.documentElement.dataset.motionInput !== 'keyboard' && card.getBoundingClientRect().top > innerHeight - 80) card.scrollIntoView({block:'center', behavior:reduceMotion()?'instant':'smooth'}); }
   if (otherContribution > 0) setTimeout(() => toast(`Los aportes de ${otherName} (${fmt(otherContribution)}) dejan de sumarse a esta meta`, {icon:'users'}), 400);
 });
 $('#goalDelete').onclick = async () => {

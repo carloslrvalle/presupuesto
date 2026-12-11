@@ -42,8 +42,8 @@ document.addEventListener('touchend', e => {
 document.addEventListener('touchcancel',cancelTouchGesture,{passive:true});
 async function pullRefresh(){
   ptrBusy = true; ptr.classList.add('spin', 'back'); ptr.style.opacity = 1; ptr.style.transform = 'translateY(44px)';
-  try { if (sync.pending && !await pushNow()) return toast('Los cambios siguen pendientes de confirmación'); if (!await startupLoad()) return toast('No se pudo confirmar la actualización con la nube'); otherAt = 0; await refreshOther(true); renderAll(); toast('Actualizado con la nube', {icon:'cloud'}); }
-  catch(e){ toast('⚠️ No se pudo actualizar'); }
+  try { if (sync.pending && !await pushNow()) return toast('Los cambios siguen pendientes de confirmación'); if (!await startupLoad()) return toast('No se pudo confirmar la actualización con la nube. Revisa tu conexión y desliza hacia abajo para reintentar.'); otherAt = 0; await refreshOther(true); renderAll(); toast('Actualizado con la nube', {icon:'cloud'}); }
+  catch(e){ toast('⚠️ No se pudo actualizar. Revisa tu conexión y desliza hacia abajo para reintentar.'); }
   finally { ptrBusy = false; ptr.classList.remove('spin'); returnRefreshIndicator(); }
 }
 // Confeti breve (respeta «reducir movimiento»)
@@ -141,8 +141,8 @@ function setupSettings(){
      const color=fields.namedItem(role).value, button=financeForm.querySelector('[data-finance-color="'+role+'"]');
      const tone=fields.namedItem('tone').value, series=financialChartColor(color,surface,tone);
      const tint=mixHex(series,surface,dark?.84:.88);
-     button.style.setProperty('--preview-color',fitThemeColor(series,[surface,cssVar('--surface-2'),cssVar('--bg'),tint],tone==='strong'?5.5:4.65));
-     button.style.setProperty('--preview-soft',tint);
+     button.style.setProperty('--preview-color',toOklch(fitThemeColor(series,[surface,cssVar('--surface-2'),cssVar('--bg'),tint],tone==='strong'?5.5:4.65)));
+     button.style.setProperty('--preview-soft',toOklch(tint));
      button.querySelector('[data-finance-hex]').textContent=color.toUpperCase();
    }
  }

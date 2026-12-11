@@ -11,7 +11,7 @@ const R = (...c) => c;
 // Historial: seis temas desde 1.10.86, con Vercel como base. Desde 1.10.138 solo se exponen Claro y Oscuro.
 function neutralPalette(dark){
  const bg=dark?'#09090b':'#ffffff',surface=dark?'#121214':'#ffffff',text=dark?'#ededef':'#18181b',muted=dark?'#a1a1aa':'#52525b',secondary=dark?'#1f1f23':'#f3f3f5',border=dark?'#27272a':'#e4e4e7';
- return {background:bg,foreground:text,card:surface,'card-foreground':text,popover:surface,'popover-foreground':text,primary:text,'primary-foreground':bg,secondary,'secondary-foreground':text,muted:secondary,'muted-foreground':muted,accent:secondary,'accent-foreground':text,destructive:dark?'#f07a8e':'#be123c','destructive-foreground':'#ffffff',border,input:border,ring:muted,'chart-1':dark?'#ff9b9b':'#db666a','chart-2':dark?'#77ddb1':'#319e77','chart-3':dark?'#91c5ff':'#528dce','chart-4':text,'chart-5':dark?'#c3abff':'#9670d1',radius:'0.5rem',sidebar:bg,'sidebar-foreground':text,'sidebar-primary':text,'sidebar-primary-foreground':bg,'sidebar-accent':secondary,'sidebar-accent-foreground':text,'sidebar-border':border,'sidebar-ring':muted,'shadow-opacity':'.08','shadow-blur':'3px','shadow-spread':'0px','shadow-offset-x':'0px','shadow-offset-y':'1px'};
+ return {background:bg,foreground:text,card:surface,'card-foreground':text,popover:surface,'popover-foreground':text,primary:text,'primary-foreground':bg,secondary,'secondary-foreground':text,muted:secondary,'muted-foreground':muted,accent:secondary,'accent-foreground':text,destructive:dark?'#ee7a9a':'#ba135a','destructive-foreground':'#ffffff',border,input:border,ring:muted,'chart-1':dark?'#ff9b9b':'#db666a','chart-2':dark?'#77ddb1':'#319e77','chart-3':dark?'#91c5ff':'#528dce','chart-4':text,'chart-5':dark?'#c3abff':'#9670d1',radius:'0.5rem',sidebar:bg,'sidebar-foreground':text,'sidebar-primary':text,'sidebar-primary-foreground':bg,'sidebar-accent':secondary,'sidebar-accent-foreground':text,'sidebar-border':border,'sidebar-ring':muted,'shadow-opacity':'.08','shadow-blur':'3px','shadow-spread':'0px','shadow-offset-x':'0px','shadow-offset-y':'1px'};
 }
 const THEMES=['light','dark'].map(mode=>({id:mode,name:mode==='dark'?'Oscuro':'Claro',mode,accent:mode==='dark'?'#ededef':'#18181b',c:R('#8b829c','#b67a65','#6398a6','#ad4056','#698a73','#b0966b','#8f819d','#82755f','#b44c60','#6d7d91','#8b8b8b','#5b8c71','#9b875d','#8a7994','#688898','#798595'),palette:{light:neutralPalette(false),dark:neutralPalette(true)}}));
 const PALETTE_KEYS = [...new Set(THEMES.flatMap(t => Object.keys(t.palette?.light || {})))];
@@ -60,8 +60,9 @@ function applyTheme(id){
 // ---- Tipografía ----
 // Desde 1.10.156: Geist Sans en títulos; Inter en texto, cifras y etiquetas pequeñas (mejor lectura a 11–14 px).
 // Desde 1.10.224 se puede cambiar Inter por JetBrains Mono; la preferencia es de este dispositivo.
+// Desde 1.10.233 la opción por defecto usa solo Inter: Geist e Inter son sans casi iguales y juntas parecían un error; Geist queda para contrastar con la mono. El id se conserva por las preferencias guardadas.
 const APP_FONTS=[
- {id:'geist-inter',name:'Geist · Inter',note:'Geist en títulos; Inter en texto, importes y etiquetas.',body:'Inter',head:'Geist'},
+ {id:'geist-inter',name:'Inter',note:'Inter en títulos, texto, importes y etiquetas.',body:'Inter',head:'Inter'},
  {id:'geist-mono',name:'Geist · JetBrains Mono',note:'Geist en títulos; JetBrains Mono en texto, importes y etiquetas.',body:'JetBrains Mono',head:'Geist'}
 ];
 const fontKey='budgetPlanner.font';
@@ -157,7 +158,7 @@ function applyBrand(){
 function cacheBootAppearance(){
   try{
     const root=document.documentElement,css=getComputedStyle(root),hex=v=>/^#[a-f\d]{6}$/i.test(v),data={mode:root.dataset.mode||'',systemDark:matchMedia('(prefers-color-scheme: dark)').matches,mobile:mobileLayout.matches};
-    for(const key of ['bg','text','muted']){const value=css.getPropertyValue('--'+key).trim();if(!hex(value))return;data[key]=value;}
+    for(const key of ['bg','text','muted']){const value=oklchHex(css.getPropertyValue('--'+key).trim());if(!hex(value))return;data[key]=value;}
     const key='budgetPlanner.appearance.'+activeProfile,value=JSON.stringify(data);if(localData.readText(key)!==value)localData.writeText(key,value);
   }catch(e){/* La caché visual es opcional; su fallo no altera el guardado financiero. */}
 }
@@ -215,7 +216,7 @@ function saveFinanceColors(preference){
 }
 
 function applyThemeVars(){
-  const r=document.documentElement.style, t=curTheme(), dark=isDarkUI();
+  const r=oklchStyle(document.documentElement.style), t=curTheme(), dark=isDarkUI();
   // Superficies propias del tema: ui en oscuro, uiLight en claro; texto y texto secundario son opcionales.
   const ui=themeUi(t,dark),uiMap=[['--bg','bg'],['--surface','surface'],['--surface-2','s2'],['--border','border'],['--text','text'],['--muted','muted']];
   for(const [key,field] of uiMap){if(ui?.[field])r.setProperty(key,ui[field]);else r.removeProperty(key);}
@@ -227,10 +228,9 @@ function applyThemeVars(){
   for (const key of ['--ring','--radius','--shadow-sm','--destructive-ink']) r.removeProperty(key);
   if (palette){
     r.setProperty('--ring', palette.ring);
-    r.setProperty('--destructive-ink',themeForeground(palette['destructive-foreground'],palette.destructive));
     r.setProperty('--radius', palette.radius);
     r.setProperty('--muted',fitThemeColor(palette['muted-foreground'],[palette.background,palette.card,palette.muted,palette.popover],4.65));
-    if (palette['shadow-blur']) r.setProperty('--shadow-sm', palette['shadow-offset-x']+' '+palette['shadow-offset-y']+' '+palette['shadow-blur']+' '+palette['shadow-spread']+' rgb(0 0 0 / '+palette['shadow-opacity']+')');
+    if (palette['shadow-blur']) r.setProperty('--shadow-sm', palette['shadow-offset-x']+' '+palette['shadow-offset-y']+' '+palette['shadow-blur']+' '+palette['shadow-spread']+' oklch(0 0 0 / '+palette['shadow-opacity']+')');
   }
   const surface=ui.surface, textSurfaces=[surface,ui.s2,ui.bg];
   for(const [role,,key] of FINANCE_COLOR_ROLES){
@@ -244,12 +244,17 @@ function applyThemeVars(){
     r.setProperty('--'+role,ink);
     r.setProperty('--'+role+'-figure',fitThemeColor(series,[...textSurfaces,tint],financeColors.tone==='strong'?5.5:4.65));
     r.setProperty('--'+role+'-figure-soft',tint);
-    if(role==='expense')r.setProperty('--on-expense',themeForeground('#ffffff',ink));
+    r.setProperty('--on-'+role,themeForeground('#ffffff',ink));
   }
+  // Destructivo y errores: tono propio, a más de 15° del gasto, con la misma regla de contraste.
+  const dangerBase=fitThemeColor(palette.destructive,surface), dangerSoft=mixHex(dangerBase,surface,dark?.84:.88), danger=fitThemeColor(dangerBase,[...textSurfaces,dangerSoft],4.65);
+  r.setProperty('--destructive',danger);
+  r.setProperty('--destructive-soft',dangerSoft);
+  r.setProperty('--destructive-ink',themeForeground('#ffffff',danger));
 }
 
 function applyAccent(){
- const r=document.documentElement.style,p=themePalette(curTheme());
+ const r=oklchStyle(document.documentElement.style),p=themePalette(curTheme());
  for(const [key,value] of Object.entries({'--primary':p.primary,'--primary-fill':p.primary,'--primary-soft':p.accent,'--on-primary':p['primary-foreground'],'--accent':p.primary,'--accent-bg':p.accent,'--accent-ink':p.primary}))r.setProperty(key,value);
 }
 // El nombre se edita en Ajustes: en la cabecera era fácil cambiarlo por accidente.

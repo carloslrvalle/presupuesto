@@ -130,14 +130,14 @@ $('#tab-budget').addEventListener('input', e => {
 });
 $('#btnCopyPrev').onclick = async () => {
   const m = currentMonth, prev = shiftMonth(m,-1), cycle = cycleView(), profile = activeProfile;
-  const day = cycle ? cycleDay() : null, copy = {};
+  const day = cycle ? cycleDay() : null, copy = {}, changedIds = [];
   let changed = 0;
   // Un ingreso que no llega en uno de los dos meses (p. ej. gratificación) conserva su monto esperado.
   for(const c of state.categories){
     if(!cycle && (!payActive(c,prev) || !payActive(c,m) || isArch(c,prev)))continue;
     const key = cycle?cycleBudgetKey(c.id):c.id, value = planBudget(prev,c.id);
     copy[key] = value;
-    if(planBudget(m,c.id)!==value)changed++;
+    if(planBudget(m,c.id)!==value){changed++;changedIds.push(c.id);}
   }
   if(changed && !await ask({
     title:cycle?'¿Copiar el ciclo anterior?':'¿Copiar el mes anterior?',
@@ -148,6 +148,10 @@ $('#btnCopyPrev').onclick = async () => {
   const before = {...state.budgets[m]};
   if(!saveChange(()=>{state.budgets[m] = {...before,...copy};})){renderAll();return;}
   renderAll();
+  // Las categorías cuyo importe cambió reciben el realce de guardado.
+  const marked=changedIds.flatMap(id=>[...document.querySelectorAll(`#tab-budget :is([data-go-cat="${CSS.escape(id)}"],[data-mobile-budget-edit="${CSS.escape(id)}"])`)]).filter(el=>el.getClientRects().length).map(el=>el.closest('tr,.mobile-budget-tile')||el);
+  marked.forEach(markSaved);
+  if(marked[0]&&document.documentElement.dataset.motionInput!=='keyboard'&&marked[0].getBoundingClientRect().top>innerHeight-80)marked[0].scrollIntoView({block:'center',behavior:reduceMotion()?'instant':'smooth'});
   toast(cycle?'Presupuesto copiado del ciclo anterior':'Presupuesto copiado de '+monthLong(prev), {action:'Deshacer',onAction:()=>{
     if(activeProfile!==profile || localRecovery || localTabChanged)return;
     if(!state.budgets[m])return;
@@ -397,7 +401,7 @@ $('#tab-cats').addEventListener('click', async e => {
     }))return;
     renderAll();
     const inputs = document.querySelectorAll(`#${type==='income'?'catsIncome':'catsExpense'} input[data-act=name]`);
-    const last = inputs[inputs.length-1]; if (last){ last.focus(); last.select(); }
+    const last = inputs[inputs.length-1]; if (last){ last.focus(); last.select(); markSaved(last.closest('.cat-row')); }
     return;
   }
   const btn = e.target.closest('[data-act]'); if (!btn) return;
@@ -452,12 +456,12 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; cons
 const iconDialog = $('#iconDialog'); let iconCb = null, frameCfg = null, previewIcon = '';
 function frameBg(){ const col = frameCfg && frameCfg.color; return !frameCfg ? 'var(--surface-2)' : frameCfg.soft ? soft(col) : (col || '#4f46e5'); }
 function iconFor(icon){ // dibuja el ícono como se verá en su marco
-  if (!frameCfg) return iconHTML(icon);
-  return frameCfg.soft ? iconHTML(icon, frameCfg.color) : iconHTML(icon, null, frameCfg.color || '#4f46e5');
+  return iconHTML(icon);
 }
 function paintPreview(){
   const p = $('#iconPreview'); p.innerHTML = iconFor(previewIcon || '❔');
   p.style.background = frameBg();
+  p.style.color = frameCfg && !frameCfg.soft ? inkOn(frameCfg.color || '#4f46e5') : '';
   p.style.boxShadow = frameCfg && !frameCfg.soft ? 'inset 0 0 0 1px rgba(127,127,127,.25)' : '';
   p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
 }

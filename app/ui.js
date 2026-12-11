@@ -110,6 +110,24 @@ function renderCycleSaveCard(){
 const hexLum = hex => { const h = String(hex || '').replace('#',''); if (h.length !== 6) return .4;
   const [r,g,b] = [0,2,4].map(i => parseInt(h.substr(i,2),16) / 255).map(v => v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4));
   return .2126 * r + .7152 * g + .0722 * b; };
+// Tokens de color en OKLCH (1.10.230). JS calcula en hex (contraste, mezclas, Chart.js, datos guardados);
+// escribe OKLCH en las variables CSS y las lee de vuelta en hex. Ida y vuelta exacta en los 16,7 M colores sRGB.
+const oklchNum = (v, d) => String(+v.toFixed(d)).replace(/^(-?)0\./, '$1.');
+const toOklch = v => { if (!/^#[\da-f]{6}$/i.test(v)) return v;
+  const lin = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4, n = parseInt(v.slice(1), 16);
+  const [r, g, b] = [n >> 16, n >> 8 & 255, n & 255].map(c => lin(c / 255));
+  const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+  const L = .2104542553 * l + .793617785 * m - .0040720468 * s, A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
+  let C = Math.hypot(A, B), H = (Math.atan2(B, A) * 180 / Math.PI + 360) % 360; if (C < .0002){ C = 0; H = 0; }
+  return `oklch(${oklchNum(L, 5)} ${oklchNum(C, 5)} ${oklchNum(H, 2)})`; };
+const oklchHex = v => { const p = String(v).match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)/); if (!p) return v;
+  const L = +p[1], C = +p[2], H = +p[3] * Math.PI / 180, A = C * Math.cos(H), B = C * Math.sin(H);
+  const l = (L + .3963377774 * A + .2158037573 * B) ** 3, m = (L - .1055613458 * A - .0638541728 * B) ** 3, s = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+  const gam = c => c <= .0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - .055;
+  return '#' + [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+    .map(c => Math.round(Math.min(1, Math.max(0, gam(c))) * 255).toString(16).padStart(2, '0')).join(''); };
+// Estilo que guarda los colores hex como OKLCH; el resto de valores pasa igual.
+const oklchStyle = style => ({ setProperty: (k, v) => style.setProperty(k, toOklch(v)), removeProperty: k => style.removeProperty(k) });
 const mixHex = (hex, to, t) => { const a = hex.replace('#',''), b = to.replace('#','');
   return '#' + [0,2,4].map(i => Math.round(parseInt(a.substr(i,2),16) * (1 - t) + parseInt(b.substr(i,2),16) * t).toString(16).padStart(2,'0')).join(''); };
 
@@ -130,13 +148,14 @@ const strokeOn = () => 'currentColor';
 const isV = ic => typeof ic === 'string' && ic.startsWith('svg:');
 VICONS.ellipsis = '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>';
 const svgIcon = (name, stroke) => VICONS[name = VICONS[name] ? name : 'circle-help'] ? `<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VICONS[name]}</svg>` : '❔';
-// Ícono de categoría/meta: emoji o vectorial. solidBg = color de fondo sólido (logo) para elegir trazo blanco u oscuro
-function iconHTML(icon, color, solidBg){
+// Ícono de categoría/meta: emoji o vectorial, siempre en currentColor (el contenedor decide el color)
+function iconHTML(icon){
   if (!icon) icon = 'svg:circle-help';
   if (!isV(icon)) return esc(icon);
-  const stroke = solidBg ? (hexLum(solidBg) > .45 ? '#1b2232' : '#ffffff') : strokeOn(color);
-  return svgIcon(icon.slice(4), stroke);
+  return svgIcon(icon.slice(4), 'currentColor');
 }
+// Tinta legible sobre un fondo sólido (marco de logo)
+const inkOn = bg => hexLum(bg) > .45 ? '#1b2232' : '#ffffff';
 const iconText = c => isV(c.icon) ? c.name : c.icon + ' ' + c.name; // para <option> y leyendas de gráficos
 // Íconos de la interfaz (pestañas, tarjetas): emoji o vectorial según Ajustes
 const UI_MAP = {'👥':'users','🔤':'type','📊':'chart-pie','🧾':'receipt','🎯':'target','🔁':'repeat','🐷':'piggy-bank','📈':'chart-line','🏷️':'tags','⚙️':'settings','⬇️':'arrow-down','⬆️':'arrow-up','⚖️':'scale','🔮':'telescope','💸':'trending-down','💰':'wallet','💾':'save','☁️':'cloud','💳':'credit-card','🧹':'triangle-alert','🎨':'palette','📥':'download','❓':'circle-help','🗑️':'trash-2'};
@@ -250,11 +269,10 @@ function applyUiIcons(){ document.querySelectorAll('.ui-ic').forEach(el => el.in
 let _cv = null, _cvKey = '';
 const cssVar = n => { const de = document.documentElement, k = [...de.attributes].map(x => x.name + '=' + x.value).join('|') + '|' + document.body.className;
   if (!_cv || k !== _cvKey){ _cv = new Map(); _cvKey = k; _cv.cs = getComputedStyle(de); qMicro(() => { _cv = null; }); }
-  let v = _cv.get(n); if (v === undefined){ v = _cv.cs.getPropertyValue(n).trim(); _cv.set(n, v); } return v; };
+  let v = _cv.get(n); if (v === undefined){ v = oklchHex(_cv.cs.getPropertyValue(n).trim()); _cv.set(n, v); } return v; };
 // El teclado responde de inmediato; el puntero conserva las transiciones del componente.
 const reducedMotionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 function finishNavigationMotion(){
- navigationExit?.finish();
  for(const animation of document.getAnimations()){
   if(animation instanceof CSSAnimation||animation instanceof CSSTransition||animation.playState==='finished')continue;
   if(Number.isFinite(animation.effect?.getComputedTiming().endTime))animation.finish();
@@ -366,62 +384,6 @@ HTMLDialogElement.prototype.showModal=function(){
 function revealContent(el,kind='fast'){
  return motionAnimate(el,[{opacity:.9,translate:'0 3px'},{opacity:1,translate:'none'}],kind);
 }
-let navigationExit=null;
-function captureNavigationChange(from,to){
- if(reduceMotion()){navigationExit?.finish();return null;}
- const opacity=from?Number(getComputedStyle(from).opacity):0;
- const pending=navigationExit;
- const targetStyle=pending?.view===to?getComputedStyle(to):null;
- const returning=targetStyle?.visibility==='visible'?Number(targetStyle.opacity):null;
- const delay=pending?Math.max(0,pending.handoff-Number(pending.animation.currentTime)):0;
- // Si el destino anterior aún no aparece, deja acabar la salida que sí está a la vista.
- if(delay&&returning===null&&opacity<=.01)return {delay};
- pending?.finish();
- return {from,rect:from?.getBoundingClientRect(),opacity,returning};
-}
-function leaveNavigationView(view,rect,opacity){
- if(!view||!rect||rect.bottom<=0||rect.top>=innerHeight||opacity<=.01)return 0;
- const zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
- view.style.setProperty('--view-exit-top',rect.top/zoom+'px');
- view.style.setProperty('--view-exit-left',rect.left/zoom+'px');
- view.style.setProperty('--view-exit-width',rect.width/zoom+'px');
- view.classList.add('view-leaving');
- view.inert=true;
- // Fundido secuencial: las secciones tienen distinta composición y superponerlas se lee como un salto.
- const handoff=MOTION.fast/2;
- const animation=view.animate([
-  {opacity,visibility:'visible',easing:MOTION.ease},
-  {opacity:0,visibility:'hidden'}
- ],{duration:MOTION.fast,fill:'forwards'});
- const finish=()=>{
-  animation.onfinish=null;
-  animation.cancel();
-  view.classList.remove('view-leaving');
-  view.inert=false;
-  for(const side of ['top','left','width'])view.style.removeProperty('--view-exit-'+side);
-  if(navigationExit?.animation===animation)navigationExit=null;
- };
- navigationExit={view,animation,handoff,finish};
- animation.onfinish=finish;
- return handoff;
-}
-function revealNavigationView(view,change){
- if(!change||reduceMotion())return;
- const returning=change.returning>0;
- const delay=returning?0:change.delay??leaveNavigationView(change.from,change.rect,change.opacity);
- if(delay){
-  // La sección nueva aparece cuando la anterior ya casi no se ve.
-  const duration=delay+MOTION.panel;
-  motionAnimate(view,[
-   {opacity:0},
-   {opacity:0,offset:delay/duration,easing:MOTION.ease},
-   {opacity:1}
-  ],'panel','linear',{duration,fill:'backwards'});
- }else{
-  const duration=returning?MOTION.fast:MOTION.panel;
-  motionAnimate(view,[{opacity:returning?change.returning:0},{opacity:1}],'panel',MOTION.ease,{duration});
- }
-}
 // Chart.js guarda la densidad de pantalla al configurar el gráfico: con zoom o en otro monitor dibujaría con la anterior y las líneas se verían escalonadas.
 function redrawAtPixelRatio(){
  if(typeof Chart==='undefined')return;
@@ -448,6 +410,17 @@ function revealGoalProgress(){
  for(const fill of document.querySelectorAll('#goalsGrid .goal-progress>span')){
   if(!fill.closest('.goal-done-group:not([open])'))motionAnimate(fill,[{clipPath:'inset(0 100% 0 0)'},{clipPath:'inset(0)'}],'data');
  }
+}
+// Realce neutro de lo recién guardado (800 ms); repetirlo reinicia la señal sin mover nada.
+function markSaved(target){
+ if(!target)return;
+ clearTimeout(target._savedMarkTimer);
+ if(target.classList.contains('movement-saved')){
+  const signal=target.getAnimations({subtree:true}).find(animation=>animation.animationName==='movementSaved');
+  if(signal){signal.currentTime=0;signal.play();}
+ }
+ target.classList.add('movement-saved');
+ target._savedMarkTimer=setTimeout(()=>target.classList.remove('movement-saved'),MOTION.signal);
 }
 function motionHeight(el){
  return el.getBoundingClientRect().height/(Number(getComputedStyle(document.documentElement).zoom)||1);
@@ -581,16 +554,21 @@ function toast(msg, opt = {}){
   const t = $('#toast'), failed=localSaveFailed&&!/^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(String(msg)), raw = failed?'No se pudo guardar en este dispositivo. Mantén la app abierta y vuelve a intentar.':String(msg)+(/^Movimiento (registrado|actualizado)/.test(String(msg))?(syncOn()?(sync.pending?' · Guardado aquí; pendiente de la nube.':' · Confirmado en la nube.'):' · Guardado en este dispositivo.'):'') , err = /^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(raw);
   const text = raw.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim();
   if(failed)opt={};
-  const dur = opt.action ? 5000 : Math.min(5000, 2200 + text.length * 25);
+  // Errores y avisos con acción quedan hasta cerrarlos (WCAG 2.2.1); el resto se va solo.
+  const sticky = err || !!opt.action, dur = Math.min(5000, 2200 + text.length * 25);
   t.querySelector('.t-msg').textContent = text;
   t.querySelector('.t-ic').innerHTML = ic(err ? 'circle-alert' : opt.icon || 'circle-check');
   const act = t.querySelector('.t-act'); act.hidden = !opt.action; act.inert = !opt.action; act.textContent = opt.action || '';
-  const dismiss = () => { t.classList.remove('show', 'has-action'); act.inert = true; };
+  const close = t.querySelector('.t-close'); if (!close.firstChild) close.innerHTML = ic('x');
+  close.hidden = !sticky; close.inert = !sticky;
+  const dismiss = () => { t.classList.remove('show', 'has-action', 'sticky'); act.inert = true; close.inert = true; };
+  close.onclick = () => { clearTimeout(t._h); dismiss(); };
+  t._dismiss = sticky ? dismiss : null;
   act.onclick = opt.action ? () => { clearTimeout(t._h); dismiss(); opt.onAction?.(); } : null;
-  t.classList.toggle('err', err); t.classList.toggle('neutral', !err && !!opt.icon); t.classList.toggle('has-action', !!opt.action); t.style.setProperty('--t-dur', dur + 'ms');
+  t.classList.toggle('err', err); t.classList.toggle('neutral', !err && !!opt.icon); t.classList.toggle('has-action', !!opt.action); t.classList.toggle('sticky', sticky); t.style.setProperty('--t-dur', dur + 'ms');
   // Reinicia el progreso si llegan varios seguidos, conservando la posición del aviso.
   const progress=t.querySelector('.t-bar');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';t.classList.add('show');
-  clearTimeout(t._h); t._h = setTimeout(dismiss, dur);
+  clearTimeout(t._h); if (!sticky) t._h = setTimeout(dismiss, dur);
 }
 
 /* ---------- Confirmación con el estilo de la app ---------- */
@@ -601,8 +579,8 @@ function ask({title, msg = '', ok = 'Eliminar', cancel = 'Cancelar', danger = tr
   $('#cfTitle').textContent = title; $('#cfMsg').textContent = msg;
   const ci = icon || (danger ? '🗑️' : '❓');
   $('#cfIco').innerHTML = UI_MAP[ci] ? ic(UI_MAP[ci]) : iconHTML(ci, iconColor);
-  $('#cfIco').style.background = iconColor && !UI_MAP[ci] ? soft(iconColor) : danger ? 'var(--expense-soft)' : 'var(--primary-soft)';
-  $('#cfIco').style.color = danger ? 'var(--expense)' : 'var(--primary)';
+  $('#cfIco').style.background = iconColor && !UI_MAP[ci] ? soft(iconColor) : danger ? 'var(--destructive-soft)' : 'var(--primary-soft)';
+  $('#cfIco').style.color = danger ? 'var(--destructive)' : 'var(--primary)';
   const y = $('#cfYes'); y.textContent = ok; y.className = 'btn ' + (danger ? 'danger-solid' : 'primary');
   $('#cfNo').textContent = cancel;
   cfDialog.showModal(); (danger ? $('#cfNo') : y).focus();
@@ -616,6 +594,7 @@ cfDialog.addEventListener('close', () => { if (!cfDialog.open) cfDone(null); });
 
 /* ---------- Tabs y mes ---------- */
 function showTab(name, scrollTop = 0){
+  if (name !== activeTab()) $('#toast')._dismiss?.(); // un aviso fijo se cierra cuando la persona cambia de sección
   const embeddedMovements = name === 'movs' && mobileLayout.matches;
   if (embeddedMovements) name = 'dashboard';
   closeHelp();
@@ -628,8 +607,6 @@ function showTab(name, scrollTop = 0){
   const played = showTab.played ||= new Set(), firstVisit = entering && !played.has(name);
   if (entering) showTab.enteredAt = performance.now();
   played.add(name); // la sección en que abre la app ya mostró su entrada
-  const previousView=entering ? $('#tab-'+prevTab) : null;
-  const transition=entering?captureNavigationChange(previousView,section):null;
   const previousHomePlot=name==='dashboard'&&mobileLayout.matches?mobileHomeChart.querySelector('svg'):null;
   const existingBars = name === 'dashboard' ? chBars : name === 'both' ? chBoth : null;
   const existingAnalysis = name === 'analysis' ? chYear : null;
@@ -678,7 +655,6 @@ function showTab(name, scrollTop = 0){
     requestAnimationFrame(()=>requestAnimationFrame(()=>header.style.transition=''));
   }
   if (entering) {
-    revealNavigationView(section,transition);
     // Las secciones se visitan decenas de veces al día: sus gráficos entran solo la primera vez por sesión; después, los datos se leen quietos.
     if (firstVisit && mobileLayout.matches) {
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
@@ -979,3 +955,5 @@ function slideCalendar(nodes, direction){
     [{transform:`translateX(${direction * 18}px)`, filter:'blur(3px)', opacity:.3},{transform:'none', filter:'blur(0)', opacity:1}],
     {duration:MOTION.panel, easing:MOTION.ease});
 }
+// Esc cierra un aviso fijo cuando no hay diálogo ni menú abierto que lo use.
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&!document.querySelector('dialog[open],details[open].cat-actions'))$('#toast')._dismiss?.();});

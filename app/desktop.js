@@ -93,7 +93,7 @@ function showNavTip(row,now=false){
 }
 function hideNavTip(){clearTimeout(navTipTimer);navTip.classList.remove('show');}
 const navTipRow=target=>target.closest('#tabs>button,.side-settings');
-desktopSidebar.addEventListener('pointerover',event=>{const row=navTipRow(event.target);if(row)showNavTip(row);else hideNavTip();});
+desktopSidebar.addEventListener('pointerover',event=>{if(event.pointerType==='touch')return;const row=navTipRow(event.target);if(row)showNavTip(row);else hideNavTip();});
 desktopSidebar.addEventListener('pointerleave',hideNavTip);
 desktopSidebar.addEventListener('focusin',event=>{const row=navTipRow(event.target);if(row&&row.matches(':focus-visible'))showNavTip(row,true);});
 desktopSidebar.addEventListener('focusout',hideNavTip);
@@ -133,7 +133,7 @@ function updateDesktopNavigation(){
  const tab=activeTab();
  desktopSectionTitle.textContent=desktopSectionNames[tab]||$(`#tabs [data-tab="${tab}"]`)?.getAttribute('aria-label')||'';
  queueRecentFit();
- mobileGreeting.lastElementChild.textContent=profOf(activeProfile).name;
+ mobileGreeting.lastElementChild.textContent=mobileGreeting.lastElementChild.title=profOf(activeProfile).name;
  // Fila de cuenta: el correo con sesión; sin ella, este dispositivo.
  const chip=$('#profChip');let mail=chip.querySelector('.prof-mail');
  if(!mail){mail=document.createElement('span');mail.className='prof-mail';$('#profNm').after(mail);}

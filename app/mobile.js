@@ -70,10 +70,6 @@ mobileNav.addEventListener('keydown', event => {
   event.preventDefault();
   items[(index + (event.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length].focus();
 });
-// Entrada: la barra sube a través de un desenfoque.
-if (mobileLayout.matches && !reduceMotion()) {
-  mobileNav.animate([{opacity:0,transform:'translateY(14px)',filter:'blur(6px)'},{opacity:1,transform:'none',filter:'none'}], {duration:MOTION.panel,easing:MOTION.ease});
-}
 
 // Prototipo de alta: los mismos campos y validaciones, con opciones secundarias plegadas.
 const txHeader=txDialog.querySelector('.dlg-head'),txBody=txDialog.querySelector('.dlg-body');
@@ -1011,35 +1007,7 @@ function syncMobileHomeKind(){
   fitMetricValues();
   return true;
 }
-let pendingMovementReveal = null;
-function revealMobileMovementList(list){
-  if (!mobileLayout.matches || activeTab() !== 'dashboard' || $('#view-list').hidden || reduceMotion()) return;
-  const opacity = list._motion ? Number(getComputedStyle(list).opacity) : .48;
-  motionAnimate(list, [{opacity}, {opacity:1}], 'panel');
-}
-function renderMobileMovements(scope, filterCount, changedSeries){
-  if (changedSeries){
-    pendingMovementReveal?.disconnect();
-    pendingMovementReveal = null;
-    if (activeTab() === 'dashboard' && !$('#view-list').hidden && !reduceMotion()){
-      const list = $('#movBody');
-      const dockTop = mobileNav.getBoundingClientRect().top;
-      const bounds = list.getBoundingClientRect();
-      if (bounds.top < dockTop && bounds.bottom > 0){
-        revealMobileMovementList(list);
-      }else{
-        // Si la gráfica llena la pantalla, reserva el fundido para cuando se vean las filas.
-        const observer = new IntersectionObserver(([entry]) => {
-          if (!entry.isIntersecting || pendingMovementReveal !== observer) return;
-          observer.disconnect();
-          pendingMovementReveal = null;
-          revealMobileMovementList(list);
-        }, {rootMargin:`0px 0px -${Math.max(0,innerHeight-dockTop)}px`});
-        pendingMovementReveal = observer;
-        observer.observe(list);
-      }
-    }
-  }
+function renderMobileMovements(scope, filterCount){
   requestAnimationFrame(moveViewInd); // coloca la píldora de Lista/Calendario al mostrarse Resumen
   mobileHistoryScope.textContent = scope === 'all' ? 'Todo el historial' : scope === 'cycle' ? 'Ciclo de sueldo' : scope === 'year' ? currentMonth.slice(0,4) : monthLong(currentMonth);
   mobileMovementTools.querySelector('[data-movement-tool=search]').classList.toggle('has-value',Boolean($('#fltText').value.trim()));

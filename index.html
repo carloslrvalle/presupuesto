@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Presupuesto</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
 <meta name="theme-color" content="#ffffff">
@@ -180,7 +181,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
   <section class="tab" id="tab-budget">
     <div class="toolbar budget-actions"><div class="plan-period" data-plan-controls></div>
       
-      <span class="spacer"></span><button type="button" class="info-tip" aria-label="Ayuda" data-tip="Los cambios se guardan al editar. «Copiar del mes anterior» trae los montos del mes pasado y «Usar como base» los aplica a los meses que aún no tienen presupuesto propio."><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button>
+      <span class="spacer"></span>
       <div class="btn-row">
       <button class="btn" id="btnCopyPrev"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copiar<span class="hide-m"> del</span> mes anterior</span></button>
       <button class="btn" id="btnSetDefault"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> Usar como base</button>
@@ -224,7 +225,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
       </div>
       <section class="report-chart" id="yearChartCard" aria-labelledby="analysisChartTitle">
         <div class="year-chart-head">
-          <div class="year-chart-heading"><h2 class="section-title" id="analysisChartTitle">Ingresos mes a mes</h2><button type="button" class="info-tip" id="yearChartHelp" aria-label="Ayuda del gráfico" aria-describedby="yearChartDescription"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></button><span id="yearChartDescription" hidden></span></div>
+          <div class="year-chart-heading"><h2 class="section-title" id="analysisChartTitle">Ingresos mes a mes</h2></div>
           <div class="seg chart-modes" id="yearChartModes" role="group" aria-label="Serie del indicador"><button type="button" class="active" data-year-mode="month" aria-pressed="true">Del mes</button><button type="button" data-year-mode="total" aria-pressed="false">Acumulado</button></div>
         </div>
         <div class="year-chart-body">

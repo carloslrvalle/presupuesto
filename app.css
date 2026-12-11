@@ -2237,24 +2237,6 @@ body.sel-on .toast{bottom:150px}
 @media(max-width:700px){
  .toolbar{align-content:center}
 }
-/* Dígitos que giran (recuperado de 0059a5b): cada columna desliza del 0 al 9 hasta su valor. */
-.nf-money-window{display:inline-block;vertical-align:top;height:1lh;clip-path:inset(-1lh -100vw -1lh 0)}
-.nf-money-track{position:relative;display:block;white-space:pre;transform-origin:left center}
-.nf-money-track .nf-money-ghost{position:absolute;top:0;pointer-events:none}
-.nf-money-ghost.nf-d::before{transform:var(--nf-ghost-offset)}
-.nf-money-ghost:not(.nf-d)::before{content:attr(data-glyph);content:attr(data-glyph) / ""}
-.nf-c{display:inline-block;vertical-align:top;height:1lh;white-space:pre}
-.nf-d{position:relative;overflow:hidden;font-variant-numeric:tabular-nums;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(transparent,#000 8%,#000 92%,transparent)}
-.nf-g{color:transparent}
-.nf-d::before{content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";content:"0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9" / "";position:absolute;inset:0 0 auto;text-align:center;white-space:pre;transform:translateY(calc(var(--n,0) * -1lh));transition:transform var(--nf-dur,0ms) var(--motion-data-ease)}
-.nf-in{animation:nfIn var(--nf-dur,var(--motion-number)) var(--motion-data-ease) both}
-@keyframes nfIn{from{opacity:0;transform:translateY(.35lh) scale(.9)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.nf-d::before{transition:none}.nf-in{animation:none}}
-html[data-motion-input=keyboard] .nf-d::before{transition:none}
-html[data-motion-input=keyboard] .nf-in{animation:none}
-@keyframes valueTick{from{opacity:.35;transform:translateY(3px)}to{opacity:1;transform:none}}
-td.value-tick{animation-name:valueTickCell}
-@keyframes valueTickCell{from{opacity:.35}to{opacity:1}}
 @media(max-width:700px){
  .tx-more-hint::before{content:"· "}
  .tx-more::after{content:"";flex:none;margin-left:auto;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px)}
@@ -3186,7 +3168,6 @@ button[aria-disabled=true]{cursor:not-allowed}
  .kpi.link:hover{border-color:color-mix(in srgb,var(--primary) 28%,var(--border));box-shadow:0 1px 2px rgba(20,25,40,.05),0 8px 22px -10px color-mix(in srgb,var(--primary) 35%,transparent)}
 }
 @media(pointer:fine){.history-row:active,.prow.link:active,.settings-home-row:active{background:color-mix(in srgb,var(--primary) 7%,var(--surface))}}
-.value-tick{animation:valueTick var(--motion-move) var(--motion-ease)}
 .tx-more{display:none}
 @media(max-width:700px){
  #txDialog .field{gap:6px}
@@ -4224,8 +4205,6 @@ html[data-mode=dark]{--mix-0:#f5b13d;--mix-1:#3fcf9a;--mix-2:#a68bfa}
  html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){position:relative;top:auto;background:var(--bg);border:1px solid var(--border);border-bottom:0;box-shadow:none}
  /* Cabecera y contenido forman una cápsula como la barra lateral. */
  html[data-desktop-nav=side] main.wrap{margin-bottom:var(--sidebar-inset);padding-bottom:32px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
- /* Inicio: la cabecera sigue en las cifras y cada bloque es su propia cápsula, separada por el mismo lienzo. */
- html[data-desktop-nav=side] main.wrap:has(>#tab-dashboard.active){padding:0;background:none;border:0;box-shadow:none}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement){margin:0;padding:4px var(--page-gutter) 24px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-dashboard>#firstMovement[hidden]{display:none}
@@ -4288,13 +4267,10 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-budget>.budget-mix .section-title{margin:0 0 12px}
 }
 
-/* Inicio: cabecera sin cápsula (solo período y mes, a la derecha), cifras fuera del fondo grande y al ancho de las cápsulas de abajo. */
+/* Inicio: título, período y mes en la cabecera común; las cifras y los gráficos son tarjetas dentro del mismo fondo que las demás secciones. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){transition:background-color var(--motion-panel) var(--motion-ease),border-color var(--motion-panel) var(--motion-ease)}
- @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){transition:none}}
- /* Solo se aclaran fondo y borde (sin quitar el borde): el contenido no se mueve 1 px al cambiar de sección. */
- html[data-desktop-nav=side]:has(#tab-dashboard.active) :is(.topbar,.topbar.scrolled){background-color:transparent;border-color:transparent;box-shadow:none}
- html[data-desktop-nav=side]:has(#tab-dashboard.active) .topbar>.wrap:first-child{padding:0 0 var(--sidebar-inset)}
+ /* Las tarjetas quedan bajo la cabecera con el mismo aire que las separa entre sí (4 px de main + 8 px). */
+ html[data-desktop-nav=side] #tab-dashboard{padding-top:calc(var(--sidebar-inset) - 4px)}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement).dashboard-kpis{padding:0;background:none;border:0;border-radius:0;box-shadow:none}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement)#firstMovement{margin-bottom:var(--sidebar-inset);border-top:1px solid var(--border);border-radius:var(--radius-card)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi{box-shadow:var(--card-lift)}
@@ -4466,7 +4442,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Cuenta: avatar en la casilla, estado como punto sobre el avatar también en la barra estrecha y ajustes del mismo tamaño. */
  /* Cabecera de 60 px: su línea central coincide con la del botón de plegar y el contenido empieza a la altura del menú. */
  html[data-desktop-nav=side] .topbar>.wrap:first-child{min-height:calc(var(--head-h) - 1px);padding-block:0}
- html[data-desktop-nav=side]:has(#tab-dashboard.active) .topbar>.wrap:first-child{min-height:calc(var(--head-h) - 1px + var(--sidebar-inset));padding:0 0 var(--sidebar-inset)}
  /* Inicio: cada cápsula abre con una fila de título de 26 px a --capsule-pad del borde. Su centro (30 px) coincide con el de la casilla de la barra
     (12 + 18): con la barra ancha, las etiquetas de las cifras quedan en la línea de «Presupuesto» y el botón de plegar; plegada, en la del «+».
     Pastillas de título de 22 px y controles de 26 px centrados en esa fila. */
@@ -4491,7 +4466,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side]{--canvas:var(--surface-2)}
  html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--bg) 50%,#000)}
- html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap{padding:var(--sidebar-inset);background:var(--bg);border:1px solid var(--border);border-radius:calc(var(--radius-card) + var(--sidebar-inset) + 1px);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap .card{box-shadow:none}
 }
 /* Borrador: menú izquierdo más aireado. Barra de 240 px, filas de 40 px con texto de 14 px, ritmo de 4/8/16 px,
@@ -4658,16 +4632,6 @@ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure .m
    y queda a la misma distancia óptica de las dos (unos 10 px hasta la mayúscula y desde la línea base). */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosure>summary>.value.value{margin-top:0;padding-inline-start:0}
 html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
-/* Odómetro de las cifras de PC (ui.js): tambor con desvanecido arriba y abajo, cifras tabulares. */
-/* También Análisis y Actividad en PC: una sola animación de cifras. La altura 1.32em es ODO_ROW en ui.js. */
-.odo.odo{position:relative;display:inline-flex;vertical-align:bottom;align-items:center;height:1.32em;overflow:hidden;line-height:1;font-variant-numeric:tabular-nums;-webkit-mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
-.dashboard-kpis .value.odo,#anKpis .value.odo{display:flex}
-.odo>.odo-col{position:relative;display:block;height:1em;flex:none}
-.odo .odo-dg{position:absolute;left:50%;top:0;height:1em;line-height:1}
-.odo>:is(.odo-sep,.odo-pre){display:block;flex:none;line-height:1;white-space:pre;text-align:center;overflow:hidden}
-.odo>.odo-probe{position:absolute;left:0;top:0;visibility:hidden;line-height:1}
-/* Sin prefijo, un espacio de ancho cero da a la cifra su línea base: «registros» y «días» se alinean con ella. */
-.odo>.odo-pre:first-child:empty::before{content:"\200b"}
 /* Pulido (better-ui, 1.10.218): los iconos del menú y de «Nuevo movimiento» (18 px) junto a texto de peso 500 se dibujan a 2 px (antes 1,5);
    los anillos de selección conservan un borde en modo de alto contraste, que quita box-shadow (:where, para que el foco siga mandando). */
 :where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,.prow.over,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}
@@ -4686,10 +4650,19 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  #desktopSidebar :is(#tabs>button,#fab,.side-toggle,.side-settings){-webkit-tap-highlight-color:transparent}
  #desktopSidebar :is(#tabs .tb-t,#profNm,.prof-mail),#desktopSidebar #fab::after{white-space:nowrap;transition:opacity 120ms var(--motion-ease)}
  html[data-sidebar-rail] #desktopSidebar :is(#tabs .tb-t,#profNm,.prof-mail),html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0}
- /* Cabecera de la barra: solo el botón de plegar, en la casilla de los iconos. */
- .side-head{display:flex;flex:none;height:var(--side-slot);margin-bottom:8px}
+ /* Cabecera de la barra: logo en la casilla de los iconos, nombre en la columna del texto y plegar al final.
+    Plegada queda solo el logo; al pasar el puntero o al enfocar con teclado, el logo cede su casilla al botón de expandir. */
+ .side-head{position:relative;display:flex;align-items:center;flex:none;height:var(--side-slot);margin-bottom:8px}
+ .side-brand{display:flex;align-items:center;flex:1;min-width:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+ .side-logo{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);color:var(--text)}
+ .side-logo>svg{width:26px;height:26px}
+ .side-name{min-width:0;overflow:hidden;white-space:nowrap;font-size:var(--type-item);font-weight:600;letter-spacing:-.01em;transition:opacity 120ms var(--motion-ease)}
+ html[data-sidebar-rail] .side-name{opacity:0}
+ html[data-sidebar-rail] .side-toggle{position:absolute;left:0;top:0;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
+ html[data-sidebar-rail] .side-head:is(:hover,:focus-within) .side-toggle{opacity:1}
+ html[data-sidebar-rail] .side-head:is(:hover,:focus-within):has(>.side-toggle:not([hidden])) .side-brand{opacity:0}
+ @media(prefers-reduced-motion:reduce){.side-brand,.side-name,html[data-sidebar-rail] .side-toggle{transition:none}}
  .side-toggle{display:grid;place-items:center;width:var(--side-slot);height:var(--side-slot);padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
- .side-head:has(>.side-toggle[hidden]){display:none}
  .side-toggle>.vi{width:18px;height:18px}
  .side-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center;transition:transform var(--motion-panel) var(--motion-ease)}
  html[data-sidebar-rail] .side-toggle .toggle-chevron{transform:rotate(180deg)}
@@ -4755,3 +4728,21 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 }
 @media(prefers-reduced-motion:reduce){#desktopSidebar *,#desktopSidebar *::before{transition:none!important}}
 @media(forced-colors:active){html[data-desktop-nav=side] #tabs>button.active{outline:2px solid CanvasText;outline-offset:-2px}}
+
+/* ==================== 1.10.222: Inicio con cifras y movimientos al frente, gráficos más bajos ==================== */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Cifras: valor un escalón más grande y curva más alta. */
+ #tab-dashboard .dashboard-kpis>.kpi>summary .value{font-size:2rem;letter-spacing:-.035em}
+ #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{min-height:104px}
+ /* Actividad compacta: cuadros de 11 a 14 px (ACT en dashboard.js), menos aire y mosaicos más bajos. */
+ .act-total{margin-bottom:8px}
+ .act-tiles{margin-top:12px;gap:8px}
+ /* Mosaicos más bajos: mismas tres líneas, sin recortar fechas. */
+ .act-tile{gap:0;padding:8px 12px}
+ .act-tile b{font-size:1rem}
+ /* Movimientos recientes: título e importe a 14 px, como el menú. */
+ #topExp>.dashboard-activity-row :is(b,.dashboard-activity-amount){font-size:.875rem}
+ /* «Ingresos y gastos» sigue la altura de Actividad, sin un mínimo que la estire. */
+ #tab-dashboard .dashboard-evolution #barsWrap{min-height:140px}
+}
+

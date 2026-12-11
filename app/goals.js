@@ -73,7 +73,6 @@ function renderGoals(){
     const share = goalShared(g) ? `<div class="goal-split"><div class="small muted">Aportes por persona</div><div class="gsp-leg">${profiles.list.map(pr => `<span>${avatarBox(pr, 'xs')}${esc(pr.name)} <b>${fmt(sp[pr.id])}</b>${spT > 0 ? ` <em>${Math.round(sp[pr.id] / spT * 100)}%</em>` : ''}</span>`).join('')}</div></div>` : '';
     const shareTag = goalShared(g) ? `<span class="share-tag">${ic('users')}${g._foreign ? 'De ' + esc(owner.name) : 'Con ' + esc(other.name)}</span>` : '';
     const withdrawn=goalOut(g),withdrawal=withdrawn?`<div class="goal-out">${ic('hand-coins')} ${g._foreign?esc(owner.name)+' retiró':'Retiraste'} ${fmt(withdrawn)} en total</div>`:'';
-    const help = index === 0 && !completed ? `<button type="button" class="info-tip" aria-label="Ayuda sobre aportes" data-tip="Aporta con «Aportar», o elige la meta al registrar un ingreso o un gasto en tu categoría de ahorro.">${ic('info')}</button>` : '';
     const monthsLeft = g.deadline && !completed && g.deadline >= todayISO() ? monthsBetween(tm, g.deadline.slice(0, 7)) + 1 : 0;
     const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${monthsLeft > 0 ? ` · ${monthsLeft} ${monthsLeft === 1 ? 'mes' : 'meses'}` : ''}` : 'Sin fecha límite';
     const segments = goalShared(g) && spT > 0
@@ -93,7 +92,7 @@ function renderGoals(){
         ${stats}${share}${withdrawal}
         <div class="goal-btns">${completed ? '' : `<button class="btn" data-goal-add="${esc(g.id)}">${ic('plus')} Aportar</button>`}
           ${saved > 0 && !g._foreign ? `<button class="btn ghost" data-goal-out="${esc(g.id)}">${ic('hand-coins')} Retirar</button>` : ''}
-          ${g._foreign ? '' : `<button class="iconbtn" data-goal-edit="${esc(g.id)}" aria-label="Editar meta" title="Editar meta">${ic('pencil')}</button>`}${help}</div>
+          ${g._foreign ? '' : `<button class="iconbtn" data-goal-edit="${esc(g.id)}" aria-label="Editar meta" title="Editar meta">${ic('pencil')}</button>`}</div>
       </div>
     </details>`;
   });

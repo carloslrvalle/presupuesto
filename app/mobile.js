@@ -996,12 +996,6 @@ function mobileTrendSvg(width, height, lines, label){
   </svg>`;
 }
 
-function spinMobileHomeValues(){
-  if(activeTab()!=='dashboard')return;
-  const kind=mobileHomeMetrics.dataset.homeKind;
-  if(kind!=='income')spinValue($('#kExpense'));
-  if(kind!=='expense')spinValue($('#kIncome'));
-}
 function syncMobileHomeKind(){
   const kind = $('#fltType').value || 'both';
   const previous = mobileHomeMetrics.dataset.homeKind;
@@ -1015,7 +1009,6 @@ function syncMobileHomeKind(){
   }
   // Sin esperar un fotograma: así ninguna cifra conserva el tamaño del modo anterior.
   fitMetricValues();
-  spinMobileHomeValues();
   return true;
 }
 let pendingMovementReveal = null;

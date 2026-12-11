@@ -410,8 +410,6 @@ function renderAnalysisSelection(){
   const hasData = analysisData.first >= 0;
   const metric=analysisChartMode==='total'?ANALYSIS_ACCUMULATED[analysisMetric]:ANALYSIS_METRICS[analysisMetric];
   $('#analysisChartTitle').textContent=metric.title;
-  $('#yearChartHelp').dataset.tip=metric.help;
-  $('#yearChartDescription').textContent=metric.help;
   $('#yearChartModes').querySelectorAll('[data-year-mode]').forEach(b=>{
     const selected=b.dataset.yearMode===analysisChartMode;
     b.classList.toggle('active',selected);

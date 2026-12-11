@@ -203,16 +203,7 @@ function mixScale() {
   const before = mixData.before.filter(on).reduce((a,v) => a+v, 0);
   return {max, total, change: before > 0 ? Math.round((total - before) / before * 100) : null};
 }
-function mixCount(el, to) {
-  const from = el._mixValue ?? 0;
-  el._mixValue = to;
-  cancelAnimationFrame(el._mixFrame);
-  if (reduceMotion() || from === to) { el.textContent = fmt(to); return; }
-  const start = performance.now();
-  const step = now => { const k = Math.min(1, (now - start) / MOTION.number), e = 1 - (1 - k) ** 3;
-    el.textContent = fmt(from + (to - from) * e); if (k < 1) el._mixFrame = requestAnimationFrame(step); };
-  el._mixFrame = requestAnimationFrame(step);
-}
+function mixCount(el, to) { el.textContent = fmt(to); }
 // Cada cambio de escala o de categorías reescribe las alturas una vez; cada segmento viaja desde su caja anterior
 // solo con transform (FLIP, 300 ms): antes se animaban height y margin 620 ms con rebote.
 function mixApply(root) {
@@ -757,7 +748,7 @@ $('#barsWrap').addEventListener('focusout', () => {
 /* ---------- Actividad: registros por día (adaptado del Activity grid de Motion Brew, sin React) ---------- */
 // Una columna por semana (lunes a domingo) y un cuadro por día en cinco niveles de tinta. Caben tantas semanas como permite el ancho;
 // al cambiar el ancho se recuentan los totales. Las rachas cuentan días seguidos con al menos un registro.
-const ACT = {min:14, max:20, gap:3, label:28, weeks:53}; // 14 px como mínimo; la rejilla llena el ancho exacto del gráfico.
+const ACT = {min:11, max:14, gap:3, label:28, weeks:53}; // 11 a 14 px (1.10.222: gráfico más bajo en Inicio); la rejilla llena el ancho exacto del gráfico.
 const actOffset = (iso, n) => BudgetFinance.dateOffset(iso, n);
 const actShort = iso => fmtDateLong(iso).replace(/\s+\d{4}$/, '');
 function activityCounts(){
@@ -796,7 +787,7 @@ function renderActivity(animate){
   const endDow = (new Date(end + 'T00:00:00').getDay() + 6) % 7, first = actOffset(end, -endDow - (weeks - 1) * 7);
   const key = JSON.stringify([weeks, cell, end, activeProfile, state.transactions.length, state.transactions.at(-1)?.date]);
   if (card._key === key && !animate) return;
-  const fresh = card._key !== key, initial = !card._key;
+  const initial = !card._key;
   card._key = key;
   const stats = activityStats(counts, first, end), span = weeks * 7 - (6 - endDow);
   const prev = activityStats(counts, actOffset(first, -span), actOffset(first, -1)).total;
@@ -822,7 +813,7 @@ function renderActivity(animate){
   if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'; chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${Math.abs(change)}%`; chip.title = `Frente a las ${weeks} semanas anteriores`; }
   plot.innerHTML = `<div class="act-months" aria-hidden="true">${months.join('')}</div><div class="act-days" aria-hidden="true"><span style="grid-row:1">Lun</span><span style="grid-row:3">Mié</span><span style="grid-row:5">Vie</span></div>
     <div class="act-grid" tabindex="0" role="group" aria-label="Registros por día, ${weeks} semanas hasta el ${fmtDateLong(end)}. Usa las flechas para recorrer los días." aria-describedby="activityReading">${cells.join('')}</div><div class="act-tip" aria-hidden="true"></div>`;
-  const days = n => n === 1 ? 'día' : 'días', roll = (el, n) => rollNumber(el, String(n), fresh && (el._rollText !== undefined || el._odoText != null));
+  const days = n => n === 1 ? 'día' : 'días', roll = (el, n) => { el.textContent = String(n); };
   roll(card.querySelector('[data-act=total]'), stats.total);
   card.querySelector('.act-unit').textContent = stats.total === 1 ? 'registro' : 'registros';
   const tiles = card.querySelectorAll('.act-tile');
@@ -836,12 +827,10 @@ function renderActivity(animate){
   tiles[2].querySelector('small').textContent = stats.current ? `Desde el ${actShort(stats.currentFrom)}` : 'Sin racha activa';
   if ((animate || initial) && activeTab() === 'dashboard') requestAnimationFrame(() => revealActivity(card));
 }
-// Ola diagonal: cada cuadro entra con resorte según su columna y fila; las cifras aparecen con un fundido (en teléfono, giran).
+// Ola diagonal: cada cuadro entra con resorte según su columna y fila.
 function revealActivity(card){
   if (reduceMotion() || !card.isConnected || card.classList.contains('act-in')) return;
   void card.offsetWidth; card.classList.add('act-in');
-  const values = card.querySelectorAll('[data-act=total],.act-n');
-  if (mobileLayout.matches) values.forEach(spinValue); else fadeValues(values);
   clearTimeout(card._in); card._in = setTimeout(() => card.classList.remove('act-in'), 1500);
 }
 function activityFocus(cell, announce){

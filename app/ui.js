@@ -33,9 +33,8 @@ function renderPeriodControls(){
  const cy=cycleEnabled();
  document.querySelectorAll('[data-plan-controls]').forEach(el=>{
   el.dataset.periodMode=cy?'cycle':'calendar';
-  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button>${cy?`<span class="period-range" title="${cycleLabel(currentMonth)}">${shortPeriodLabel(currentMonth)}</span>`:''}${el===homePeriodControls?'<button type="button" class="info-tip" aria-label="Ayuda del período" data-tip="El ciclo reúne compras de dos meses en un solo presupuesto. Cada movimiento conserva su fecha y Análisis usa meses calendario.">'+ic('info')+'</button>':''}`;
+  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button>${cy?`<span class="period-range" title="${cycleLabel(currentMonth)}">${shortPeriodLabel(currentMonth)}</span>`:''}`;
  });
- const help=$('#tab-budget .toolbar>.info-tip');if(help)help.dataset.tip='Elige mes o ciclo en el calendario. «Copiar mes anterior» trae el plan del período pasado y «Usar como base» lo aplica a los períodos siguientes que no tengan plan propio. Tus movimientos conservan su fecha.';
  planningHeader();
 }
 let periodDraft=null;
@@ -331,29 +330,6 @@ function syncMotionTokens(){
  MOTION.ease=styles.getPropertyValue('--motion-ease').trim();
 }
 syncMotionTokens();
-// Resortes de las cifras de Inicio: rigidez k y amortiguación c, 4 subpasos por cuadro, cuadro máximo de 1/30 s.
-// 300/35 está críticamente amortiguado (~230 ms); 500/40, rápido y firme.
-const SPRING={number:[300,35],reflow:[500,40]};
-const springs=new Set();let springLast=0,springRaf=0;
-function spring(x,[k,c],render,done){return {x,v:0,t:x,k,c,render,done};}
-function springTo(s,t){
- s.t=t;springs.add(s);
- if(!springRaf){springLast=performance.now();springRaf=requestAnimationFrame(springLoop);}
-}
-function springLoop(now){
- springRaf=0;
- // El sello del cuadro puede ser anterior al arranque: nunca un paso negativo.
- const dt=Math.max(0,Math.min((now-springLast)/1000,1/30))/4;springLast=Math.max(springLast,now);
- if(springs.size)springRaf=requestAnimationFrame(springLoop); // antes de dibujar: un error en un dibujo no detiene los demás resortes
- for(const s of springs){
-  for(let i=0;i<4;i++){s.v+=(-s.k*(s.x-s.t)-s.c*s.v)*dt;s.x+=s.v*dt;}
-  const rest=Math.abs(s.x-s.t)<(s.eps||.002)&&Math.abs(s.v)<(s.eps||.002)*10; // eps: tolerancia en la unidad del resorte (px, grados…)
-  if(rest){s.x=s.t;s.v=0;springs.delete(s);}
-  s.render(s.x);
-  if(rest)s.done?.();
- }
-}
-function springStop(s){springs.delete(s);}
 matchMedia('(max-width:700px)').addEventListener('change',syncMotionTokens);
 // Recorrer un trazado requiere tiempo para seguir su trayectoria, sin frenar los controles.
 const motionTraceEase=x=>.5-.5*Math.cos(Math.PI*x);
@@ -546,15 +522,8 @@ function fitMetricValue(el){
  const size=parseFloat(style.fontSize);
  // El rango se mide en pantalla; convertirlo al mismo espacio CSS que el ancho disponible.
  const zoom=el.getBoundingClientRect().width/boxWidth||1;
- const columns=el.querySelector('.nf-money-window');
- let renderedWidth;
- if (columns){
-  renderedWidth=columns.getBoundingClientRect().right-el.firstElementChild.getBoundingClientRect().left;
- }else{
-  const range=document.createRange();range.selectNodeContents(el);
-  renderedWidth=range.getBoundingClientRect().width;
- }
- const width=renderedWidth/zoom;
+ const range=document.createRange();range.selectNodeContents(el);
+ const width=range.getBoundingClientRect().width/zoom;
  if(width>available)el.style.fontSize=Math.max(12,size*(available-2)/width)+'px';
 }
 function updateTextScale(){
@@ -577,252 +546,10 @@ function fitMetricValues(){
 }
 window.addEventListener('resize',()=>requestAnimationFrame(fitMetricValues));
 if(document.fonts){document.fonts.ready.then(fitMetricValues);document.fonts.addEventListener('loadingdone',fitMetricValues);}
-// Las cifras animadas comparten las columnas de dígitos.
-function rollKeys(text){
-  const first = text.search(/\d/), last = text.length - 1 - [...text].reverse().join('').search(/\d/);
-  if (first < 0) return [...text].map((ch, i) => ['p' + i, ch]);
-  const core = text.slice(first, last + 1), dot = core.indexOf('.'), int = dot < 0 ? core : core.slice(0, dot), out = [];
-  [...text.slice(0, first)].forEach((ch, i) => out.push(['p' + i, ch]));
-  [...int].forEach((ch, i) => out.push(['i' + (int.length - 1 - i), ch]));
-  if (dot >= 0){ out.push(['dot', '.']); [...core.slice(dot + 1)].forEach((ch, i) => out.push(['f' + i, ch])); }
-  [...text.slice(last + 1)].forEach((ch, i) => out.push(['s' + i, ch]));
-  return out;
-}
-function moneyDigitPositions(track, old){
-  const columns = new Map([...old].filter(([key]) => !key.startsWith('p')));
-  for (const ghost of track.querySelectorAll('.nf-money-ghost')) columns.set(ghost.dataset.key, ghost);
-  const style = getComputedStyle(track);
-  const scale = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform).a;
-  const fontSize = parseFloat(style.fontSize) * scale;
-  const positions = new Map([...columns].map(([key, span]) => {
-    const rect = span.getBoundingClientRect();
-    const moving = ['running','paused'].includes(span._spin?.playState);
-    let offset = null;
-    if (span._digit){
-      const style = getComputedStyle(span,'::before');
-      const rowHeight = parseFloat(style.lineHeight);
-      const y = new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform).m42;
-      // Conserva el dígito visible si el importe nuevo necesita otro tamaño de texto.
-      offset = rowHeight > 0 ? `translateY(${y/rowHeight}lh)` : style.transform;
-    }
-    return [key,{left:rect.left,width:rect.width, text:span.dataset.glyph ?? span.textContent,
-      offset, opacity:Number(getComputedStyle(span).opacity), moving}];
-  }));
-  return {positions,fontSize};
-}
-function animateMoneyDigitSpacing(el, track, map, before){
-  const reference = map.get('dot');
-  if (!before.positions.has('dot') || !reference) return;
-  const zoom = el.getBoundingClientRect().width / el.offsetWidth || 1;
-  const left = track.getBoundingClientRect().left;
-  const scale = before.fontSize/parseFloat(getComputedStyle(track).fontSize);
-  const shift = (before.positions.get('dot').left-left-scale*(reference.getBoundingClientRect().left-left))/zoom;
-  if (Math.abs(shift) < .1 && Math.abs(scale-1) < .001) return;
-  // Las columnas que salen conservan su posición hasta que pasan detrás del símbolo.
-  for (const [key, column] of before.positions){
-    if (map.has(key)) continue;
-    const ghost = document.createElement('span');
-    ghost.className = `nf-c nf-money-ghost${column.offset ? ' nf-d' : ''}`;
-    ghost._digit = Boolean(column.offset);
-    ghost.dataset.key = key;
-    ghost.dataset.glyph = column.text;
-    ghost.setAttribute('aria-hidden','true');
-    ghost.style.left = `${((column.left-left)/zoom-shift)/scale}px`;
-    ghost.style.width = `${column.width/(zoom*scale)}px`;
-    ghost.style.opacity = column.opacity;
-    if (column.offset) ghost.style.setProperty('--nf-ghost-offset',column.offset);
-    track.append(ghost);
-  }
-  const animation = motionAnimate(track,[{transform:`translateX(${shift}px) scale(${scale})`},{transform:'none'}],'number',MOTION.dataEase);
-  animation.onfinish = () => {
-    if (track._motion !== animation) return;
-    track.querySelectorAll('.nf-money-ghost').forEach(ghost => ghost.remove());
-    track._motion = null;
-  };
-}
-function rollDigits(el, text, dur){
-  const money = el.matches('#mobileBudgetTotal,#kExpense,#kIncome');
-  let track = money ? el.querySelector('.nf-money-track') : null;
-  const old = (track || el.firstElementChild?.classList.contains('nf-c')) && el.textContent === el._rollText ? el._rollMap : null;
-  const pseudo = money && 'pseudoElement' in KeyframeEffect.prototype;
-  const before = track && old && dur && el.getClientRects().length ? moneyDigitPositions(track, old) : null;
-  if (track){
-    track._motion?.cancel();
-    track._motion = null;
-  }else if (money){
-    el.innerHTML = '<span></span><span class="nf-money-window"><span class="nf-money-track"></span></span>';
-    track = el.querySelector('.nf-money-track');
-  }
-  const keys = rollKeys(text), map = new Map();
-  el.style.setProperty('--nf-dur', (pseudo ? 0 : dur || 0) + 'ms');
-  for (const [key, ch] of keys){
-    const digit = /\d/.test(ch); let span = old?.get(key);
-    if (!span || span._digit !== digit || (!digit && span.textContent !== ch)){
-      const fresh = !span; span = document.createElement('span'); span.className = digit ? 'nf-c nf-d' : 'nf-c'; span._digit = digit;
-      if (digit) span.style.setProperty('--n', '0');
-      if (fresh && old && dur && !money) span.classList.add('nf-in');
-    }
-    if (digit){
-      span._spin?.cancel();
-      if (span.firstElementChild) span.firstElementChild.textContent = ch;
-      else {
-        const glyph = document.createElement('span');
-        glyph.className = 'nf-g';
-        glyph.textContent = ch;
-        span.append(glyph);
-      }
-    }else span.textContent = ch;
-    span._target = digit ? ch : null;
-    map.set(key, span);
-  }
-  if (track){
-    const prefix = [], numbers = [];
-    for (const [key, span] of map) (key.startsWith('p') ? prefix : numbers).push(span);
-    el.firstElementChild.replaceChildren(...prefix);
-    const keep = new Set(numbers);
-    for (const span of [...track.children]) if (!keep.has(span)) span.remove();
-    let next = track.firstElementChild;
-    for (const span of numbers){
-      if (span !== next) track.insertBefore(span,next);
-      next = span.nextElementSibling;
-    }
-  }else{
-    el.replaceChildren(...map.values());
-  }
-  fitMetricValue(el); // Mide el formato final antes de desplazar las columnas.
-  if (dur && !pseudo) void el.offsetWidth; // pinta las columnas nuevas antes de girarlas
-  for (const [key, span] of map){
-    const previous = before?.positions.get(key);
-    if (span._digit){
-      span.style.setProperty('--n',span._target);
-      if (pseudo && before && (previous?.moving || previous?.text !== span._target))
-        animateDigit(span, previous?.offset || 'translateY(0)', dur);
-    }
-    if (track && !key.startsWith('p')){
-      span._motion?.cancel();
-      span._motion = null;
-      if (before && previous?.opacity !== 1)
-        motionAnimate(span,[{opacity:previous?.opacity ?? 0},{opacity:1}],'number',MOTION.dataEase);
-    }
-  }
-  if (before) animateMoneyDigitSpacing(el,track,map,before);
-  el._rollMap = map; el._rollText = el.textContent;
-}
-const rollsDigits = el => el.matches('#anKpis .value,#tab-dashboard .dashboard-kpis .value') || (mobileLayout.matches && el.id==='mobileBudgetTotal');
-function animateDigit(digit, from, duration = MOTION.number, to = 'translateY(calc(var(--n) * -1lh))', easing = MOTION.dataEase){
-  digit._spin = holdUntilPainted(digit.animate([{transform:from},{transform:to}],
-    {pseudoElement:'::before',duration,easing}));
-}
-// Cifras de Inicio (PC) con el Sliding Number de Animate UI: cada columna se desliza en línea recta a su dígito
-// con un resorte críticamente amortiguado (300/35, ~230 ms, sin pasarse; el `spring.number` 90/50 de Animate UI tardaba ~2,5 s), sin tambor, desenfoque ni escalonado.
-// Las columnas que aparecen o se van cambian de ancho con `spring.reflow` (500/40).
-const odoMetric = el => !mobileLayout.matches && el.matches('#tab-dashboard .dashboard-kpis .value,#anKpis .value,#tab-dashboard :is(.act-total .value,.act-tile .act-n)'); // en teléfono siguen las columnas de rollDigits
-const ODO_ROW = 1.32; // em entre dígitos de una columna = alto de la ventana (.odo en app.css): el anterior y el siguiente quedan fuera, sin asomar bajo la cifra
-// Una sola animación de cifras por plataforma: odómetro en PC, columnas de rollDigits en teléfono.
-function rollNumber(el, text, animate){
-  el.setAttribute('role','img'); el.setAttribute('aria-label',text); // las columnas animadas se leen como un solo número
-  if (odoMetric(el)) { if (el._odo && el.firstElementChild?.classList.contains('odo-pre')) el.classList.add('odo'); if (el._odoText !== text) { el._odoText = text; odometer(el, text, animate); } }
-  else if (el._odo) { el.classList.remove('odo'); el._odo = el._odoText = null; rollDigits(el, text, 0); }
-  else if (el.textContent !== text || !el.firstElementChild) rollDigits(el, text, animate && !reduceMotion() ? MOTION.number : 0);
-}
-function odometer(el, text, animate){
-  if (!el.classList.contains('odo')) {
-    el._odo = {cols:new Map(), seps:new Map()};
-    el.classList.add('odo'); el.replaceChildren();
-  }
-  const o = el._odo;
-  if (!o.pre) {
-    o.pre = Object.assign(document.createElement('span'),{className:'odo-pre'});
-    o.suf = Object.assign(document.createElement('span'),{className:'odo-pre'});
-    o.probe = Object.assign(document.createElement('span'),{className:'odo-probe',textContent:'0'});
-  }
-  // «S/ 8,200.00» → prefijo «S/ », cifras 820000 con separadores y sufijo; el signo va en el prefijo.
-  // Formato de soles: «,» agrupa y «.» separa decimales; las columnas decimales y la de unidades siempre se ven.
-  const [, pre, body = '', suf] = text.match(/^(\D*)([\d.,]*\d)?(\D*)$/) || [, text, '', ''];
-  const digits = body.replace(/\D/g,''), minCols = (body.match(/\.(\d+)$/)?.[1].length || 0) + 1;
-  o.pre.textContent = pre; o.suf.textContent = suf;
-  if (!o.probe.isConnected) el.append(o.probe);
-  const em = ch => { o.probe.textContent = ch; const w = o.probe.offsetWidth / (parseFloat(getComputedStyle(el).fontSize) || 16); o.probe.textContent = '0'; return w; };
-  if (!o.dw) o.dw = em('0') || .6;
-  const sepAt = new Map(); let c = digits.length;
-  for (const ch of body) { if (/\d/.test(ch)) c--; else sepAt.set(c, ch); } // separador según la columna a su izquierda
-  const need = Math.max(digits.length, minCols, ...[...o.cols.keys()].map(k => k + 1));
-  for (let k = 0; k < need; k++) if (!o.cols.has(k)) {
-    const col = {c:k, p:10 ** k, el:Object.assign(document.createElement('span'),{className:'odo-col'}), nodes:[]};
-    for (let n = 0; n < 3; n++) col.nodes.push(col.el.appendChild(Object.assign(document.createElement('span'),{className:'odo-dg'})));
-    const draw = () => odoRender(o, col);
-    col.s = spring(0, SPRING.number, draw); col.w = spring(k < minCols ? 1 : 0, SPRING.reflow, draw);
-    o.cols.set(k, col);
-  }
-  for (const [k, ch] of sepAt) {
-    let sep = o.seps.get(k);
-    if (!sep) o.seps.set(k, sep = Object.assign(document.createElement('span'),{className:'odo-sep'}));
-    if (sep.textContent !== ch) { sep.textContent = ch; sep._w = em(ch); }
-  }
-  const order = [o.pre];
-  for (let k = need - 1; k >= 0; k--) { order.push(o.cols.get(k).el); if (o.seps.has(k)) order.push(o.seps.get(k)); }
-  order.push(o.suf, o.probe);
-  if (order.some((node, i) => el.children[i] !== node)) el.replaceChildren(...order);
-  o.minCols = minCols;
-  const value = Number(digits) || 0, instant = !animate || reduceMotion();
-  for (const col of o.cols.values()) {
-    const t = Math.floor(value / col.p), w = col.c < minCols || t > 0 ? 1 : 0;
-    if (instant) { for (const [sp, v] of [[col.s, t], [col.w, w]]) { springStop(sp); sp.x = sp.t = v; sp.v = 0; } odoRender(o, col); continue; }
-    // Un salto grande da como mucho dos vueltas: se corre por vueltas enteras y el dígito visible no cambia.
-    const d = t - col.s.x;
-    if (Math.abs(d) > 25) col.s.x += Math.trunc((d - Math.sign(d) * 15) / 10) * 10;
-    springTo(col.s, t); springTo(col.w, w);
-  }
-}
-function odoRender(o, col){
-  // Tres dígitos por columna (anterior, actual y siguiente), uno por línea: la columna se desliza a ritmo constante.
-  const x = col.s.x, base = Math.floor(x);
-  col.nodes.forEach((n, k) => {
-    const i = base + k, txt = i < 0 || (col.c >= o.minCols && i === 0) ? '' : String(((i % 10) + 10) % 10);
-    if (n.textContent !== txt) n.textContent = txt;
-    n.style.transform = `translate(-50%,${((i - x) * ODO_ROW).toFixed(4)}em)`;
-  });
-  const w = Math.max(0, col.w.x), op = Math.min(1, w);
-  col.el.style.width = (w * o.dw).toFixed(4) + 'em'; col.el.style.opacity = op;
-  const sep = o.seps.get(col.c);
-  if (sep) { sep.style.width = (w * sep._w).toFixed(4) + 'em'; sep.style.opacity = op; }
-}
-// PC: al volver a una sección las cifras no giran (su valor no cambió); solo aparecen con un fundido breve.
-function fadeValues(els){
-  if (reduceMotion()) return;
-  for (const el of els) el.animate([{opacity:0},{opacity:1}],{duration:150,easing:'cubic-bezier(.23,1,.32,1)'});
-}
-// Reutiliza las columnas montadas. Un cambio de valor en curso tiene prioridad.
-function spinValue(el){
-  if (!el || reduceMotion() || !('pseudoElement' in KeyframeEffect.prototype)) return;
-  const digits = [...el.querySelectorAll('.nf-d:not(.nf-money-ghost)')];
-  if (digits.some(digit=>['running','paused'].includes(digit._spin?.playState))) return;
-  for (const digit of digits){
-    digit._spin?.cancel();
-    // Cada columna da una vuelta completa (10 filas) desde su dígito hasta el mismo dígito en la segunda tira:
-    // todas avanzan a la vez y a la misma velocidad, así las cifras giran alineadas, también los ceros.
-    const row = Number(digit._target) || 0;
-    animateDigit(digit,`translateY(-${row}lh)`,MOTION.trace,`translateY(-${row + 10}lh)`,MOTION.ease); // 10 filas en 520 ms con entrada y salida suaves parpadeaban: más tiempo y frenado largo
-  }
-}
-function countUp(el, to, kind = 'money', cls, animateDigits = true){
+function countUp(el, to, kind = 'money', cls){
   if (!el) return;
-  if (rollsDigits(el)){
-    const key = el.id || el.dataset.k, target = kind === 'pct' ? to.toFixed(1) + '%' : fmt(to), changed = key in numMemo && numMemo[key] !== to;
-    if (cls !== undefined) el.className = cls;
-    numMemo[key] = to; el._countValue = to; el._countTarget = to; el._fitTexts = [target];
-    // countUp reasigna className al cambiar de tema o de estado: el odómetro ya montado conserva su clase.
-    rollNumber(el, target, changed && animateDigits);
-    fitMetricValue(el);
-    return;
-  }
   const key=el.id||el.dataset.k, target=kind==='pct'?to.toFixed(1)+'%':fmt(to);
   if(cls!==undefined)el.className=cls;
-  if(el.getAttribute('role')==='img'){
-    el.removeAttribute('role');
-    el.removeAttribute('aria-label');
-  }
-  cancelAnimationFrame(el._raf);el._raf=0;
   numMemo[key]=to;el._countValue=to;el._countTarget=to;el._fitTexts=[target];
   if(el.textContent!==target||el.childElementCount)el.textContent=target;
   fitMetricValue(el);
@@ -939,23 +666,17 @@ function showTab(name, scrollTop = 0){
   if (entering) {
     revealNavigationView(section,transition);
     if (mobileLayout.matches) {
-      if (name === 'dashboard') spinMobileHomeValues();
-      if (enterMobileBudget) spinValue($('#mobileBudgetTotal'));
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
       if (enterMobileBudget) revealBudgetBars(mobileBudgetChart);
     }
     // PC: Inicio se visita decenas de veces al día; las curvas, la ola de Actividad y las barras entran solo la primera vez por sesión.
     const homeIntro = name === 'dashboard' && !mobileLayout.matches && !showTab.homePlayed;
-    if (name === 'dashboard' && !mobileLayout.matches) {
-      fadeValues($('#tab-dashboard .dashboard-kpis').querySelectorAll('.value'));
-      if (homeIntro) { showTab.homePlayed = true; document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
-    }
+    if (homeIntro) { showTab.homePlayed = true; document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
     if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix); }
     if (name === 'goals') revealGoalProgress();
     if ((name === 'dashboard' && chBars === existingBars && (mobileLayout.matches || homeIntro)) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
     if (name === 'analysis') {
       if (chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();
-      if (mobileLayout.matches) $('#anKpis').querySelectorAll('.value').forEach(spinValue); else fadeValues($('#anKpis').querySelectorAll('.value'));
     }
     playGoalCelebration();
   }
@@ -996,14 +717,8 @@ tabBar.addEventListener('click', e => {
   tabScroll[from] = window.scrollY;
   showTab(to, tabScroll[to] || 0);
 });
-// Cifras recalculadas en su sitio: el texto final se escribe de inmediato y solo cambia su aparición.
-function tickChanges(root, selector, render){
-  const key = (el, i) => (el.closest('table')?.id || '') + ':' + i;
-  const before = new Map(); if (root) root.querySelectorAll(selector).forEach((el, i) => before.set(key(el, i), el.textContent));
-  render();
-  if (!root || reduceMotion()) return;
-  root.querySelectorAll(selector).forEach((el, i) => { const b = before.get(key(el, i)); if (b !== undefined && b !== el.textContent){ el.classList.remove('value-tick'); void el.offsetWidth; el.classList.add('value-tick'); el.addEventListener('animationend', () => el.classList.remove('value-tick'), {once:true}); } });
-}
+// Cifras recalculadas en su sitio: el texto final se escribe de inmediato, sin efecto.
+function tickChanges(root, selector, render){ render(); }
 // Hojas inferiores en teléfono: arrastrar el asa o la cabecera hacia abajo equivale a Esc (respeta diálogos que impiden cancelar).
 (() => {
   const phone = matchMedia('(max-width:700px), (max-width:960px) and (max-height:500px) and (pointer:coarse)');

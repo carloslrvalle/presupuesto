@@ -1,6 +1,9 @@
 // Presupuesto: movements.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Movimientos ---------- */
 const missingCategoryFilter = '@none';
+// Método largo en una línea, cortado en el medio: los últimos dígitos distinguen una tarjeta de otra.
+const ledgerMethod = m => m.length <= 28 ? `<span class="ledger-method">${esc(m)}</span>`
+  : `<span class="ledger-method cut" title="${esc(m)}"><span>${esc(m.slice(0, -7))}</span><span>${esc(m.slice(-7))}</span></span>`;
 function fillCatFilter(){
   const sel = $('#fltCat'), v = sel.value;
   sel.innerHTML = '<option value="">Todas las categorías</option>' +
@@ -28,7 +31,7 @@ function movementHistoryRow(t,mobile){
        <button type="button" class="history-edit ledger-entry" data-inspect="${esc(t.id)}" aria-pressed="${pressed}"${selMode ? '' : ' aria-controls="movementInsight"'} aria-description="${selMode ? 'Seleccionar' : 'Consultar'} movimiento">
          <span class="ledger-symbol" aria-hidden="true">${iconHTML(c.icon,c.color)}</span>
          <span class="ledger-concept"><b>${title}</b><small>${esc(note ? c.name : kind)}</small></span>
-         <span class="ledger-method">${esc(t.method || 'Sin registrar')}</span>
+         ${ledgerMethod(t.method || 'Sin registrar')}
          <b class="ledger-amount ${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b>
        </button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${title}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
    }
@@ -161,7 +164,7 @@ function renderMovementPage(index){
     const next = pager.querySelector('[data-mov-page="1"]');
     previous.disabled = movPage === 0;
     next.disabled = movPage === pageCount-1;
-    $('#movPageRange').textContent = `${start+1}–${start+list.length} de ${movMatches.length}`;
+    $('#movPageRange').textContent = `${(start+1).toLocaleString('es-PE')}–${(start+list.length).toLocaleString('es-PE')} de ${movMatches.length.toLocaleString('es-PE')}`;
   }
   const dayLbl = iso => {
     const [year,month,day] = iso.split('-').map(Number);

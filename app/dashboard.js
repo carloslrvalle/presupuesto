@@ -8,7 +8,7 @@ function deltaTxt(cur, prev, type, prevM){
   const rate = type === 'rate', p = rate ? cur - prev : (cur - prev) / Math.abs(prev) * 100;
   if (Math.abs(p) < 1) return `<span class="delta muted">= ${monthAbbr(prevM)}</span>`;
   const up = p > 0, good = type === 'expense' ? !up : up;
-  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${Math.abs(p).toFixed(0)}${rate ? ' pts' : '%'} vs ${monthAbbr(prevM)}</span>`;
+  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${rate ? Math.abs(p).toFixed(0) + ' pts' : deltaPct(Math.abs(p))} vs ${monthAbbr(prevM)}</span>`;
 }
 // Relleno de las barras de avance: degradado del tono de la categoría; ámbar/rojo suaves en alerta
 // Mismo brillo y saturación para todos los tonos → barras armónicas aunque las categorías tengan colores muy distintos
@@ -194,7 +194,9 @@ function mixSeries(range) {
   return {range, sources, buckets:buckets.map(b => ({...b, values:split(mixReal(b.start, b.end))})),
     before:split(mixReal(previous[0].start, until))};
 }
-const mixNice = v => { if (v <= 0) return 1; const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+// Cuatro tramos iguales de al menos S/ 1: con gasto 0 o de pocos soles el eje no repite «S/ 1».
+const mixStep = v => { const p = 10 ** Math.floor(Math.log10(v)), n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+const mixNice = v => 4 * (v > 4 ? mixStep(v / 4) : 1);
 function mixScale() {
   const on = (_, j) => !mixHidden.has(j);
   const max = mixNice(Math.max(0, ...mixData.buckets.map(b => b.values.filter(on).reduce((a,v) => a+v, 0))));
@@ -224,7 +226,7 @@ function mixApply(root) {
   const chip = root.querySelector('.mix-chip');
   chip.hidden = change == null;
   if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-    chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${Math.abs(change)}%`;
+    chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${deltaPct(Math.abs(change))}`;
     chip.title = `Frente ${mixRange === 'week' ? 'a los 7 días anteriores' : mixRange === 'month' ? 'al período anterior' : 'al año anterior'}`; }
   mixFocus(root, mixBar, mixSeg);
   if (!flip) return;
@@ -303,7 +305,7 @@ function renderDashboardPlan(budget, expense, txs) {
     return;
   }
   const percent = budget > 0 ? Math.round(expense / budget * 100) : 0, over = budgetStatus(expense, budget) === 'over';
-  const footer = budget > 0 ? `<div class="mix-foot"><span role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${percent}% usado"><b>${percent}%</b> del plan usado</span><span>${over ? 'Exceso' : 'Disponible'} <b class="${over ? 'neg' : ''}">${fmt(Math.abs(budget - expense))}</b></span><span>Plan <b>${fmt(budget)}</b></span></div>` : '';
+  const footer = budget > 0 ? `<div class="mix-foot"><span role="meter" aria-label="Presupuesto usado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100,percent)}" aria-valuetext="${pctTxt(percent)} usado"><b>${pctTxt(percent)}</b> del plan usado</span><span>${over ? 'Exceso' : 'Disponible'} <b class="${over ? 'neg' : ''}">${fmt(Math.abs(budget - expense))}</b></span><span>Plan <b>${fmt(budget)}</b></span></div>` : '';
   renderMixChart(meter, footer);
 }
 const mixRoot = () => $('#dashboardPlanMeter .mix');
@@ -472,7 +474,7 @@ const softEdges = {id:'softEdges',
 // Cuadrícula común: líneas finas y continuas. El cero solo se marca si sostiene columnas o separa importes negativos.
 const chartGrid = background => ({drawTicks:false, lineWidth:1, color:({chart,scale,tick}) => tick?.value === 0 && (chart.config.type === 'bar' || scale?.min < 0) ? mixHex(cssVar('--muted'),cssVar(background),.5) : mixHex(cssVar('--border'),cssVar(background),.35)});
 const stagger=()=>reduceMotion()?false:{duration:MOTION.data,easing:MOTION.dataEasing};
-const compactS = v => { const a = Math.abs(v), r = x => (Math.round(x * 10) / 10).toString().replace(/\.0$/, ''); return (v < 0 ? '−' : '') + 'S/ ' + (a >= 1e6 ? r(a / 1e6) + 'M' : a >= 1000 ? r(a / 1000) + 'k' : Math.round(a)); };
+const compactS = v => { const a = Math.abs(v), r = x => (Math.round(x * 10) / 10).toString().replace(/\.0$/, ''); return (v < 0 ? '−' : '') + 'S/ ' + (a >= 1e6 ? r(a / 1e6) + 'M' : a >= 1000 ? r(a / 1000) + 'k' : r(a)); };
 // Quita la marca del borde del eje si queda pegada a la anterior (evita etiquetas encimadas como «S/ 440» sobre «S/ 400»)
 function trimTicks(sc){ const t = sc.ticks; if (t.length < 4) return; const h = Math.floor(t.length / 2), step = t[h].value - t[h - 1].value;
   if (t[t.length - 1].value - t[t.length - 2].value < step * .6) t.pop();
@@ -808,7 +810,7 @@ function renderActivity(animate){
   card.querySelector('.act-range').textContent = `Últimas ${weeks} semanas`;
   const chip = card.querySelector('.act-chip');
   chip.hidden = change == null;
-  if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'; chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${Math.abs(change)}%`; chip.title = `Frente a las ${weeks} semanas anteriores`; }
+  if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'; chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${deltaPct(Math.abs(change))}`; chip.title = `Frente a las ${weeks} semanas anteriores`; }
   plot.innerHTML = `<div class="act-months" aria-hidden="true">${months.join('')}</div><div class="act-days" aria-hidden="true"><span style="grid-row:1">Lun</span><span style="grid-row:3">Mié</span><span style="grid-row:5">Vie</span></div>
     <div class="act-grid" tabindex="0" role="group" aria-label="Registros por día, ${weeks} semanas hasta el ${fmtDateLong(end)}. Usa las flechas para recorrer los días." aria-describedby="activityReading">${cells.join('')}</div><div class="act-tip" aria-hidden="true"></div>`;
   const days = n => n === 1 ? 'día' : 'días', roll = (el, n) => { el.textContent = String(n); };

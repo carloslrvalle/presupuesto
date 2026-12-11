@@ -142,7 +142,9 @@ const iconText = c => isV(c.icon) ? c.name : c.icon + ' ' + c.name; // para <opt
 const UI_MAP = {'👥':'users','🔤':'type','📊':'chart-pie','🧾':'receipt','🎯':'target','🔁':'repeat','🐷':'piggy-bank','📈':'chart-line','🏷️':'tags','⚙️':'settings','⬇️':'arrow-down','⬆️':'arrow-up','⚖️':'scale','🔮':'telescope','💸':'trending-down','💰':'wallet','💾':'save','☁️':'cloud','💳':'credit-card','🧹':'triangle-alert','🎨':'palette','📥':'download','❓':'circle-help','🗑️':'trash-2'};
 const ic = n => svgIcon(n, 'currentColor');
 const pctTxt = p => p > 999 ? '+999%' : Math.round(p) + '%';
-const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const plural = (n, w) => `${n.toLocaleString('es-PE')} ${w}${n === 1 ? '' : 's'}`;
+// Variaciones con flecha: más de 999 % no dice nada nuevo.
+const deltaPct = p => (p > 999 ? '>999' : Math.round(p)) + '%';
 // Estado vacío: ícono en el color del tema + texto + acción opcional. row=true para cuadros pequeños
 function emptyBox(icon, text, act, label, row, cls){
   const b = act ? `<button class="btn sm" data-empty="${act}">${ic(act === 'budget' ? 'target' : 'plus')} ${label}</button>` : '';
@@ -535,10 +537,10 @@ updateTextScale();
 window.addEventListener('resize',updateTextScale);
 new MutationObserver(updateTextScale).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
 function fitMetricValues(){
- document.querySelectorAll('.tab.active .kpi .value,.tab.active #mobileBudgetTotal').forEach(el=>fitMetricValue(el));
+ document.querySelectorAll('.tab.active .kpi .value,.tab.active #mobileBudgetTotal,.tab.active #budgetOverview b').forEach(el=>fitMetricValue(el));
  // Los indicadores del grupo comparten tamaño, incluso si un importe necesita ajustarse.
- document.querySelectorAll('.tab.active .dashboard-kpis,.tab.active .both-kpis').forEach(group=>{
-  const values=[...group.querySelectorAll('.value')].filter(el=>el.getBoundingClientRect().width>0);
+ document.querySelectorAll('.tab.active .dashboard-kpis,.tab.active .both-kpis,.tab.active #budgetOverview').forEach(group=>{
+  const values=[...group.querySelectorAll(group.id==='budgetOverview'?':scope>div>b':'.value')].filter(el=>el.getBoundingClientRect().width>0);
   const size=Math.min(...values.map(el=>parseFloat(getComputedStyle(el).fontSize)));
   if(Number.isFinite(size))values.forEach(el=>el.style.fontSize=size+'px');
  });

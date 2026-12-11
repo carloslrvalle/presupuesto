@@ -4746,3 +4746,21 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  #tab-dashboard .dashboard-evolution #barsWrap{min-height:120px}
 }
 
+/* ==================== 1.10.224: pie de la barra en una sola fila ==================== */
+/* Avatar y nombre a la izquierda; a la derecha, un solo botón de modo (muestra el modo al que cambia) y ajustes. El correo queda solo para lectores de pantalla. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html:not([data-sidebar-rail]) .side-foot{flex-direction:row;align-items:center;gap:0;padding:4px}
+ html:not([data-sidebar-rail]) .side-account{flex:1;min-width:0}
+ .side-account #profChip{grid-template-rows:auto;min-height:40px;padding:4px 8px 4px 4px}
+ .side-account .prof-mail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .side-account #syncBadge{top:24px}
+ html:not([data-sidebar-rail]) .side-tools{gap:0;padding:0}
+ .side-theme{padding:0;background:transparent}
+ .side-theme::before{content:none}
+ .side-theme>button{width:32px;height:32px;border-radius:50%;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ .side-theme>button>.vi{width:18px;height:18px}
+ .side-theme>button[aria-pressed=true]{display:none}
+ .side-theme>button:hover{background:color-mix(in srgb,var(--text) 6%,transparent);color:var(--text)}
+ .side-theme>button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+}
+

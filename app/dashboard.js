@@ -748,7 +748,7 @@ $('#barsWrap').addEventListener('focusout', () => {
 /* ---------- Actividad: registros por día (adaptado del Activity grid de Motion Brew, sin React) ---------- */
 // Una columna por semana (lunes a domingo) y un cuadro por día en cinco niveles de tinta. Caben tantas semanas como permite el ancho;
 // al cambiar el ancho se recuentan los totales. Las rachas cuentan días seguidos con al menos un registro.
-const ACT = {min:11, max:14, gap:3, label:28, weeks:53}; // 11 a 14 px (1.10.222: gráfico más bajo en Inicio); la rejilla llena el ancho exacto del gráfico.
+const ACT = {min:10, max:12, gap:3, label:28, weeks:53}; // 10 a 12 px (1.10.223: gráfico más bajo en Inicio); la rejilla llena el ancho exacto del gráfico.
 const actOffset = (iso, n) => BudgetFinance.dateOffset(iso, n);
 const actShort = iso => fmtDateLong(iso).replace(/\s+\d{4}$/, '');
 function activityCounts(){

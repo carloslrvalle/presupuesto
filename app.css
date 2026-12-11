@@ -4280,8 +4280,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-dashboard .dashboard-kpis>.kpi>summary .metric-preview{min-height:18px;margin-top:2px;line-height:18px}
  .metric-trend{height:80px;margin-top:4px}
  #tab-dashboard .dashboard-kpis>.kpi>summary .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- /* Cuatro tarjetas necesitan unos 220 px cada una; si no caben, dos por fila. */
- @container (max-width:899px){#tab-dashboard>.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+ /* Cuatro tarjetas necesitan unos 180 px cada una; si no caben, dos por fila. */
+ @container (max-width:759px){#tab-dashboard>.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 }
 
 /* ==================== Actividad: registros por día (adaptado del Activity grid de Motion Brew) ==================== */
@@ -4655,7 +4655,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  .side-head{position:relative;display:flex;align-items:center;flex:none;height:var(--side-slot);margin-bottom:8px}
  .side-brand{display:flex;align-items:center;flex:1;min-width:0;transition:opacity var(--motion-fast) var(--motion-ease)}
  .side-logo{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);color:var(--text)}
- .side-logo>svg{width:28px;height:28px}
+ .side-logo>svg{width:32px;height:32px}
  .side-name{min-width:0;overflow:hidden;white-space:nowrap;font-size:var(--type-item);font-weight:600;letter-spacing:-.01em;transition:opacity 120ms var(--motion-ease)}
  html[data-sidebar-rail] .side-name{opacity:0}
  html[data-sidebar-rail] .side-toggle{position:absolute;left:0;top:0;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
@@ -4731,9 +4731,9 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 
 /* ==================== 1.10.222: Inicio con cifras y movimientos al frente, gráficos más bajos ==================== */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* Cifras: valor un escalón más grande y curva más alta. */
- #tab-dashboard .dashboard-kpis>.kpi>summary .value{font-size:2rem;letter-spacing:-.035em}
- #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{min-height:104px}
+ /* Cifras: cuatro tarjetas en una fila (1.10.223), valor de 28 px y curva de 64 px. */
+ #tab-dashboard .dashboard-kpis>.kpi>summary .value{font-size:1.75rem;letter-spacing:-.035em}
+ #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{min-height:64px}
  /* Actividad compacta: cuadros de 11 a 14 px (ACT en dashboard.js), menos aire y mosaicos más bajos. */
  .act-total{margin-bottom:8px}
  .act-tiles{margin-top:12px;gap:8px}
@@ -4743,6 +4743,6 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  /* Movimientos recientes: título e importe a 14 px, como el menú. */
  #topExp>.dashboard-activity-row :is(b,.dashboard-activity-amount){font-size:.875rem}
  /* «Ingresos y gastos» sigue la altura de Actividad, sin un mínimo que la estire. */
- #tab-dashboard .dashboard-evolution #barsWrap{min-height:140px}
+ #tab-dashboard .dashboard-evolution #barsWrap{min-height:120px}
 }
 

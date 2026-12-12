@@ -180,7 +180,8 @@ function fitRecent(){
  const inset=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sidebar-inset'))||12;
  const header=top.offsetParent?top.getBoundingClientRect():null,start=(header||page.getBoundingClientRect()).top+scrollY;
  const end=page.getBoundingClientRect().bottom+scrollY,spare=innerHeight-2*inset-(end-start);
- const row=rows[0].offsetHeight,chrome=recent.offsetHeight-list.offsetHeight;
+ // El relleno de la lista es holgura para el resalte, no lugar para filas.
+ const pad=getComputedStyle(list),row=rows[0].offsetHeight,chrome=recent.offsetHeight-list.offsetHeight+parseFloat(pad.paddingTop)+parseFloat(pad.paddingBottom);
  // Mínimo dos filas: en ventanas más bajas la página se desplaza en lugar de apretar la lista.
  const height=Math.max(chrome+row*2,recent.offsetHeight+spare);
  const fit=Math.max(2,Math.min(rows.length,Math.floor((height-chrome)/row)));

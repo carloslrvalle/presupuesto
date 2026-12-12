@@ -90,7 +90,6 @@ function renderBudget(){
     <div class="budget-use"><span>Presupuesto usado</span><strong>${budget ? pctTxt(expense / budget * 100) : '—'}</strong>${budgetMeter(budget,expense)}</div>`;
   revealPlanMeter(overview,previousFill);
   $('#budExpense').innerHTML = budgetTable('expense');
-  renderDashboardPlan(budget, expense, planTx(currentMonth));
 }
 function saveBudgetAmount(id, value, dialog){
   const amount=Number(value), cents=Math.round(amount*100);

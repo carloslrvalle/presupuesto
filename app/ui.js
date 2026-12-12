@@ -12,9 +12,9 @@ function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
  $('#monthLabel').closest('.month-nav').hidden=!compact&&['analysis','cats','settings'].includes(activeTab());
- const cy=cycleView(),headerCycle=displayedCycle();
+ const cy=cycleView(),headerCycle=displayedCycle(),cycleWord=headerCycle&&!(cy&&!compact); // En PC el selector de período ya dice «Ciclo · día N»: el mes no lo repite.
  const monthLabel=$('#monthLabel');
- monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):headerCycle?'Ciclo · '+monthShort(currentMonth):compact?monthShort(currentMonth):monthLong(currentMonth);
+ monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):cycleWord?'Ciclo · '+monthShort(currentMonth):compact?monthShort(currentMonth):monthLong(currentMonth);
  monthLabel.title=bothCycles?'Elegir mes de cierre de los períodos de ambos usuarios':headerCycle?cycleLabel(currentMonth):'Elegir mes';
  if(compact){
    monthLabel.setAttribute('aria-label',monthLabel.textContent+', elegir período');
@@ -661,8 +661,8 @@ function showTab(name, scrollTop = 0){
       if (enterMobileBudget) revealBudgetBars(mobileBudgetChart);
     }
     if (firstVisit) {
-      if (name === 'dashboard' && !mobileLayout.matches) { document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
-      if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); const mix = $('#dashboardPlanMeter .mix'); if (mix) mixGrow(mix); }
+      if (name === 'dashboard' && !mobileLayout.matches) { revealDashboardCards(); document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
+      if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); }
       if (name === 'goals') revealGoalProgress();
       if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
       if (name === 'analysis' && chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();

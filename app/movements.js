@@ -270,13 +270,24 @@ function renderMovementInsight() {
   const total = sum(items), amounts = new Map();
   for (const t of items){const id=categoryOfTx(t).id || missingCategoryFilter;amounts.set(id,(amounts.get(id)||0)+Number(t.amount||0));}
   const groups = [...amounts].sort((a,b)=>b[1]-a[1]).map(([id,value])=>({id,c:getCat(id),value}));
-  const key = ({id,c,value}) => `<button type="button" class="insight-category" data-insight-cat="${esc(id)}"${$('#fltCat').value===id ? ' disabled' : ''} aria-label="Filtrar ${esc(c.name)}, ${fmt(value)}">
-      <span>${esc(c.name)}</span><b>${fmt(value)}</b></button>`;
+  // Cada categoría con su icono y su parte del total (barra y %), para comparar de un vistazo.
+  const key = ({id,c,value}) => { const share = pctTxt(value / total * 100);
+    return `<button type="button" class="insight-category" data-insight-cat="${esc(id)}"${$('#fltCat').value===id ? ' disabled' : ''} aria-label="Filtrar ${esc(c.name)}, ${fmt(value)}, ${share} del total">
+      <span class="insight-cat-ico" aria-hidden="true">${iconHTML(c.icon)}</span><span class="insight-cat-name">${esc(c.name)}</span><b>${fmt(value)}</b>
+      <span class="insight-cat-bar" aria-hidden="true"><i style="width:${Math.max(2, value / total * 100)}%"></i></span><small aria-hidden="true">${share}</small></button>`; };
   const rest = groups.slice(4);
   const empty = movMatches.length && !real.length ? 'Los movimientos programados se sumarán en su fecha.' : 'Aún no hay importes registrados con estos filtros.';
-  panel.innerHTML = `<header class="insight-head"><h2 class="section-title">${kind} por categoría</h2></header>
+  const before = panel._shares || {};
+  panel.innerHTML = `<header class="insight-head"><h2 class="section-title">${kind} por categoría</h2>${total ? `<b class="insight-total">${fmt(total)}</b>` : ''}</header>
     ${total ? `${movementTimeline(items,kind==='Gastos'?'Gasto':kind==='Ingresos'?'Ingreso':'Ahorro')}
     <div class="insight-categories">${groups.slice(0,4).map(key).join('')}${rest.length ? `<details><summary>Otras ${rest.length} ${rest.length===1?'categoría':'categorías'}<b>${fmt(rest.reduce((n,g)=>n+g.value,0))}</b>${ic('chevron-down')}</summary><div>${rest.map(key).join('')}</div></details>` : ''}</div>` : `<p class="insight-empty">${empty}</p>`}`;
+  // Al cambiar filtros o datos, cada barra pasa de su parte anterior a la nueva (solo transform); la primera vez crece desde cero.
+  const shares = panel._shares = {};
+  for (const bar of panel.querySelectorAll('.insight-category')) {
+    const fill = bar.querySelector('.insight-cat-bar>i'), id = bar.dataset.insightCat, to = parseFloat(fill.style.width);
+    shares[id] = to;
+    if (!reduceMotion() && before[id] !== to) fill.animate([{transform:`scaleX(${(before[id] || 0) / to})`},{transform:'none'}], {duration:MOTION.data, easing:MOTION.dataEase});
+  }
 }
 
 function inspectMovement(id) {
@@ -1099,7 +1110,7 @@ $('#txDup').onclick = () => {
 $('#txDelete').onclick = () => {
   if (delTxUndo(editingId)) txDialog.close();
 };
-$('#fab').onclick = () => activeTab()==='goals'?openGoal():openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
+$('#fab').onclick = () => activeTab()==='cats'?$('#tab-cats .category-toolbar [data-addcat]').click():activeTab()==='goals'?openGoal():openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
 // En la barra táctil, el botón se desvanece al desplazar y vuelve de inmediato al enfocarlo con el teclado.
 const fabDock=matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px) and (pointer:coarse)');
 const fabTouch=matchMedia('(pointer:coarse)');
@@ -1189,6 +1200,7 @@ function updateCreationControls(){
   showFloatingNew();
   if(focused)button.focus({preventScroll:true});
  }
- button.hidden=bothMode||['settings','cats'].includes(tab)||(tab==='goals'&&!$('#btnNewGoal').hidden);
- button.title=tab==='goals'?'Nueva meta':'Nuevo movimiento';button.setAttribute('aria-label',button.title);
+ // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
+ button.hidden=bothMode||tab==='settings'||(tab==='cats'&&!side)||(tab==='goals'&&!$('#btnNewGoal').hidden);
+ button.title=tab==='goals'?'Nueva meta':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);
 }

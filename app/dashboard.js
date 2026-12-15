@@ -23,41 +23,10 @@ function barFill(hex, alert){
   return alert === 'over' ? 'var(--expense-chart)' : alert === 'income' ? 'var(--income-chart)' : alert === 'saving' ? 'var(--savings-chart)'
     : alert === 'warn' ? 'repeating-linear-gradient(90deg,var(--data-ink) 0 4px,transparent 4px 6px)' : 'var(--data-ink)';
 }
-function prowMeta(real, budget, type, saving){
-  if (!(budget > 0)) return type === 'income' ? (real > 0 ? 'Ingreso no previsto' : 'Sin monto esperado') : 'Sin presupuesto';
-  if (saving){ const d = budget - real; return d > .005 ? `Faltan ${fmt(d)} por separar` : d < -.005 ? `<span class="pos">${fmt(-d)} más de lo planeado</span>` : '<span class="pos">Completo</span>'; }
-  const d = budget - real;
-  if (type === 'income') return d > .005 ? `Por recibir: ${fmt(d)}` : d < -.005 ? `<span class="pos">${fmt(-d)} más de lo esperado</span>` : '<span class="pos">Ingreso completo</span>';
-  return Math.round(real*100)===Math.round(budget*100) ? 'Presupuesto completo · sin excedente' : d > 0 ? `Disponible del presupuesto: ${fmt(d)}` : `<span class="neg">Exceso: ${fmt(-d)}</span>`;
-}
 function budgetStatus(real,budget){
  const r=Math.round((Number(real)||0)*100),b=Math.round((Number(budget)||0)*100);
  return b<=0?'none':r>b?'over':r===b?'complete':r>=b*.85?'near':'available';
 }
-function progressRow(c, real, budget, type, prev, prevM, saving){
-  const pct = budget > 0 ? real / budget * 100 : (real > 0 ? 100 : 0);
-  const status=budgetStatus(real,budget);
-  const color = barFill(null, type === 'income' ? 'income' : saving ? 'saving' : status==='near'?'warn':'');
-  let tag = '', alert = '';
-  if (saving){ if (budget > 0 && pct >= 100) tag = `<span class="alert-pill good">${ic('check')}Cumplido</span>`; }
-  else if (type === 'expense' && status==='over'){ alert = 'over'; tag = `<span class="alert-pill over">${ic('triangle-alert')}Superado</span>`; }
-  else if (type === 'expense' && status==='complete'){ tag = '<span class="alert-pill complete">Completo</span>'; }
-  else if (type === 'expense' && status==='near'){ alert = 'warn'; tag = ''; }
-  else if(type==='income'&&budget>0&&real>=budget-.005){tag='<span class="alert-pill good">Ingreso recibido</span>';}
-  const coveredWidth = alert === 'over' ? budget / real * 100 : Math.min(pct, 100);
-  const excessWidth = 100 - coveredWidth;
-  const barDescription = alert === 'over' ? `${pct.toFixed(1)}% del presupuesto. Presupuesto: ${fmt(budget)}. Exceso: ${fmt(real-budget)}.` : '';
-  const tagName = c.id ? 'button' : 'div';
-  return `<${tagName} class="prow ${alert}${c.id ? ' link' : ''}"${c.id ? ` type="button" data-go-cat="${esc(c.id)}" data-go-type="${type}" title="Ver movimientos de ${esc(c.name)}"` : ''}>
-    <span class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
-    <span class="pr-main">
-      <span class="pr-top"><span class="name">${esc(c.name)}</span>${tag}<span class="pr-amt"><b>${fmt(real)}</b>${budget > 0 ? `<span class="muted"> de ${fmt(budget)}</span>` : ''}</span></span>
-      <span class="bar"${barDescription ? ` role="img" aria-label="${esc(barDescription)}" title="${esc(barDescription)}"` : ''}><span style="width:${coveredWidth}%;background:${color}"></span>${alert==='over'?`<i class="budget-overrun" aria-hidden="true" style="width:${excessWidth.toFixed(2)}%"></i><i class="budget-limit" aria-hidden="true" style="left:${coveredWidth.toFixed(2)}%"></i>`:''}</span>
-      <span class="pr-meta"><span>${status==='complete'||(saving&&tag)?'':prowMeta(real, budget, type, saving)}</span>${prevM && prev && Math.abs(real - prev) / prev >= .01 ? deltaTxt(real, prev, type, prevM) : ''}</span>
-    </span>
-  </${tagName}>`;
-}
-const zeroGroup = (items, label) => items.length ? `<details class="zero-group"><summary>${CHEV_D}${items.length} ${label}</summary><div>${items.join('')}</div></details>` : '';
 // El saldo anterior es derivado: nunca crea ingresos ni cierres duplicados.
 function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv}){
  const row=(label,value,cls='')=>`<div class="metric-detail-row"><span>${label}</span><b class="${cls}">${value}</b></div>`;

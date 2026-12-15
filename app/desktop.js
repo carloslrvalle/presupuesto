@@ -7,7 +7,6 @@ const desktopSidebar=document.createElement('aside');
 desktopSidebar.id='desktopSidebar';desktopSidebar.setAttribute('aria-label','Menú lateral');
 desktopSidebar.innerHTML='<div class="side-head"></div><div class="side-create"></div><div class="side-nav"></div><div class="side-foot"><div class="side-account"></div></div>';
 document.body.append(desktopSidebar);
-const sideCreate=desktopSidebar.querySelector('.side-create');
 const desktopSettings=document.createElement('button');
 desktopSettings.type='button';desktopSettings.className='side-settings';desktopSettings.setAttribute('aria-label','Ajustes');
 desktopSettings.innerHTML=ic('settings');

@@ -75,7 +75,7 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body
 html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 body{overflow-wrap:break-word}
 :is(h1,h2,h3,h4,legend,summary){text-wrap:balance}
-:is(p,li,dd,.small,.sv-hint,.field-hint){text-wrap:pretty}
+:is(p,li,dd,.small,.sv-hint){text-wrap:pretty}
 @media(max-width:600px){
  html,body{background:var(--bg);overscroll-behavior-y:none}
 }
@@ -510,10 +510,7 @@ main.wrap{padding-top:24px;padding-bottom:110px}
 /* .wrap pone padding 0 16px: aquí se fija el aire bajo las pestañas */
 .tab{display:none}
 .tab.active{display:block}
-html.desktop-layout-moving{overflow-x:clip}
 .card{background:var(--surface);border:1px solid var(--border);padding:18px}
-.prow:has(.pr-main){grid-template-columns:34px minmax(0,1fr);align-items:start}
-.pr-main .bar{margin:0}
 .grid2>.card>:last-child:has(>.es){flex:1;display:flex;flex-direction:column}
 .grid2>.card>:last-child>.es{flex:1}
 /* Tables */
@@ -535,10 +532,6 @@ table{width:100%;border-collapse:collapse}
  .mobile-year-section h4>span{font-variant-numeric:tabular-nums}
 }
 #yearReadout:empty{display:none}
-.section-disclosure>summary:after{content:'+';font-size:18px;color:var(--muted)}
-.section-disclosure[open]>summary:after{content:'−'}
-.section-disclosure>summary .section-title{margin:0}
-.section-disclosure>.disclosure-body{padding:0 18px 18px;min-width:0}
 @media(min-width:601px) and (max-width:960px) and (max-height:500px){
  main.wrap{padding-top:12px}
 }
@@ -547,7 +540,6 @@ table{width:100%;border-collapse:collapse}
 }
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  main.wrap{padding-top:4px;padding-bottom:96px}
- .section-disclosure>.disclosure-body{padding-inline:24px}
 }
 
 /* ==================== Resumen ==================== */
@@ -1765,8 +1757,8 @@ html dialog.sheet-dismissed{opacity:0!important;transition:none!important}
  }
 }
 :is(.card,.analysis-detail,.settings-disclosure,.settings-status,.mobile-budget-categories,#mobileBudgetGauge,.period-overview,.goal-done-group>summary,.both-extra>summary){border-radius:var(--radius-card)}
-:is(.section-disclosure,.metric-disclosure) > summary{border-radius:inherit}
-:is(.section-disclosure,.metric-disclosure)[open] > summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+.metric-disclosure > summary{border-radius:inherit}
+.metric-disclosure[open] > summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
 #movSummary{border-radius:var(--radius-card) var(--radius-card) 0 0}
 :is(.table-wrap,.prof-menu,dialog:not(.mobile-more):not(.tx-mobile-simple)){border-radius:var(--radius-lg)}
 :is(.gear-btn,.seg,.vseg,#tabs,#movBody.mov-history .history-row,.mobile-more-list>button,#txDialog .amount-input,.btn,.chip,.period-trigger,.mobile-tx-keypad button,#txSeg,#txSeg>button,#fDateField .dp-trigger,#mobileTxCategory,#mobileTxNote,#fDesc){border-radius:var(--control-radius,var(--radius))!important}
@@ -1908,22 +1900,11 @@ button.catcell{width:100%;margin:0;padding:0;border:0;border-radius:var(--radius
 .quick{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 0;align-items:center}
 .quick::-webkit-scrollbar{display:none}
 .q-l{font-size:12px;font-weight:600;color:var(--muted);flex:none;margin-inline-end:2px}
-.pr-top{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;min-width:0}
-.pr-top .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.pr-amt{margin-inline-start:auto;white-space:nowrap;font-size:14px}
-.pr-amt .muted{font-size:13px}
-.pr-meta{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);line-height:1.3}
-.pr-meta .delta{display:inline;margin:0;font-size:12px}
 .prow:last-child{border-bottom:0}
 .prow .name{font-weight:600}
 .bar>span{display:block;height:100%;border-radius:var(--radius-pill)}
 /* Alertas de presupuesto */
 tr.over td{background:color-mix(in srgb,var(--expense) 6%,transparent)}
-.alert-pill{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:var(--radius-pill);font-size:11px;font-weight:600;vertical-align:1px}
-.alert-pill.warn{background:color-mix(in srgb,var(--expense) 11%,transparent);color:color-mix(in srgb,var(--expense) 80%,var(--text))}
-.alert-pill.over{color:var(--expense)}
-.alert-pill.good{background:var(--income-soft);color:var(--income)}
-.alert-pill .vi{width:12px;height:12px}
 .prow.link{cursor:pointer;border-radius:var(--radius);transition:background-color var(--motion-fast) var(--motion-ease)}
 @media(hover:hover) and (pointer:fine){
  .prow.link:not(.over):hover{background:var(--surface-2)}
@@ -1991,15 +1972,6 @@ tr.over td{background:color-mix(in srgb,var(--expense) 6%,transparent)}
 }
 tr.planned td{opacity:.72}
 tr.planned td:first-child,tr.planned td:last-child{opacity:1}
-/* Categorías sin movimiento, agrupadas */
-.zero-group{margin-top:4px}
-.zero-group>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:10px 2px 4px;font-size:13px;font-weight:600;color:var(--muted);border-radius:var(--radius-sm);transition:color var(--motion-fast) var(--motion-ease)}
-.zero-group>summary::-webkit-details-marker{display:none}
-@media(hover:hover){.zero-group>summary:hover{color:var(--text)}}
-.zero-group>summary .chev{width:15px;height:15px}
-.zero-group[open]>summary .chev{transform:rotate(180deg)}
-.zero-group[open]>div{animation:rise var(--motion-panel) var(--motion-ease)}
-/* Proyección */
 /* Deshacer */
 .toast.has-action{padding-inline-end:8px}
 .toast.show.has-action .t-act{pointer-events:auto}
@@ -2061,7 +2033,6 @@ td.num,th.num{text-align:end;white-space:nowrap}
 .wl-dlg{width:min(480px,calc(100% - 32px))}
 .cl-hero b{display:block;font-size:17px}
 .cl-hero span{font-size:13px;color:var(--muted)}
-.g-sub{line-height:1.6}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .acc-in{overflow:hidden;min-height:0}
 #frameField.open .acc-body,.ig.open>.acc-body{grid-template-rows:1fr}
@@ -2109,7 +2080,6 @@ body.sel-on .toast{bottom:150px}
  html #colorDialog{width:100%!important}
  .tx-category-style{flex-wrap:wrap}
 }
-.prow.complete .bar>span{animation:none}
 #kBalanceSub{margin-top:8px;font-size:12px;line-height:1.6}
 @keyframes motionReveal{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(max-width:700px){
@@ -2180,9 +2150,6 @@ body.sel-on .toast{bottom:150px}
  .gs span,.gs b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
  .cd-stats>div:last-child:nth-child(odd){grid-column:1/-1}
  .cd-stats b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
- .pr-top .name{white-space:normal;overflow:visible}
- .pr-amt{white-space:normal;overflow-wrap:anywhere}
- .pr-meta{flex-wrap:wrap;gap:5px 12px}
 }
 @media(max-width:380px){
  .mobile-year-item>b{grid-column:2/-1;grid-row:2;justify-self:start}
@@ -2231,7 +2198,6 @@ body.sel-on .toast{bottom:150px}
 }
 #calDayTitle{margin:0;font-size:var(--type-control);line-height:1.4;overflow-wrap:anywhere}
 #calDay .vs-avg{justify-self:start;max-width:100%;margin:0;padding:4px 8px;font-size:var(--type-meta);font-weight:500;overflow-wrap:anywhere}
-.prow.over .bar{position:relative}
 .info-tip:focus-visible{outline:2px solid var(--ring,var(--primary));outline-offset:2px}
 html[data-large-text] .plan-period{flex-wrap:wrap}
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
@@ -2251,7 +2217,6 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 #budSave :is(h3,.section-title)>.vi{color:var(--primary)}
 .kpi .value,.bud-table .num,.budget-input,.goal-amt,.goal-stats b,.history-amount,.cal-day-totals dd,.chart-readout dd,.prow .amt{font-variant-numeric:tabular-nums}
 .empty{display:grid;place-items:center;height:100%;color:var(--muted);text-align:center;padding:20px}
-.pr-main{min-width:0;display:grid;gap:7px}
 .q-chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:5px 10px 5px 5px;border:1px dashed var(--border);border-radius:var(--radius-pill);background:var(--surface);color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--spring);max-width:100%;white-space:normal}
 @media(hover:hover){.q-chip:hover{border-style:solid;border-color:var(--primary);background:var(--accent-bg,var(--primary-soft))}}
 .q-chip b{font-weight:600;color:var(--muted)}
@@ -2515,7 +2480,6 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .goal-out{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}
 .goal-out .vi{width:15px;height:15px}
 .both-goal-summary strong{color:var(--savings-figure)}
-.bar.big{height:10px}
 .goal-icon-btn{width:48px;height:48px;border:0;border-radius:var(--radius);font-size:24px;cursor:pointer;flex:none}
 /* Análisis */
 .year-nav span{min-width:60px;text-align:center;font-weight:600}
@@ -2670,7 +2634,6 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 @media(forced-colors:active){
  .color-sliders input[type=range]{appearance:auto}
 }
-.alert-pill.complete,.alert-pill.neutral{background:var(--surface-2);color:var(--text)}
 .category-personalize{gap:8px;min-height:40px;border-radius:var(--radius)}
 .category-personalize .vi{color:var(--primary);width:18px;height:18px}
 @media(hover:hover){.category-personalize:hover{border-color:var(--primary);background:var(--primary-soft)}}
@@ -2690,8 +2653,8 @@ button,.btn,.chip,.iconbtn,#tabs>button,.seg button,.month-nav button,.year-nav 
 .tab-ind.ready,.vseg-ind{transform-origin:top left;transition:background-color var(--motion-fast) var(--motion-ease),opacity var(--motion-fast) var(--motion-ease)}
 .dp,.pp{transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease),overlay var(--motion-popup) allow-discrete var(--motion-ease),display var(--motion-popup) allow-discrete var(--motion-ease)}
 .acc-body{display:grid;grid-template-rows:0fr}
-.acc-head .chev,.ig-head .chev,.zero-group>summary .chev,.arch-group summary .vi,.fsel-btn .chev{transition:transform var(--motion-panel) var(--motion-ease)}
-.zero-group[open]>div,.arch-group[open] .arch-row{animation:none}
+.acc-head .chev,.ig-head .chev,.arch-group summary .vi,.fsel-btn .chev{transition:transform var(--motion-panel) var(--motion-ease)}
+.arch-group[open] .arch-row{animation:none}
 .cd-col i{display:block;width:100%;max-width:34px;border-radius:4px 4px 0 0;background:var(--data-ink-strong);-webkit-mask-image:var(--bar-fade);mask-image:var(--bar-fade);opacity:.7}
 .check input[type=checkbox],.check input[type=checkbox]::after,.color-preview,.acc-sw,.icon-preview .ico,.card{transition-duration:var(--motion-fast);transition-timing-function:var(--motion-ease)}
 .toast,.toast.show{transition:opacity var(--motion-move) var(--motion-ease),transform var(--motion-move) var(--motion-ease)}
@@ -2807,7 +2770,7 @@ button,.btn,.chip,.iconbtn,#tabs>button,.seg button,.month-nav button,.year-nav 
 .settings-panel-head .settings-back{display:inline-flex}
 html .bud-table .cname,html .catcell,html .cat-row input[data-act=name]{font-size:var(--type-item);font-weight:600;line-height:1.5}
 html .history-amount,html .bud-table td.num,html .bud-table .budget-input,html .bud-table tfoot td,html .bud-table .bud-total td{font-size:var(--type-item);font-variant-numeric:tabular-nums;line-height:1.5}
-html .history-day-date .history-day-title,html .history-day-date>span:not(.plan-pill),html .small,html .sv-hint,html .sv-tip,html .pr-meta,html .pr-meta .delta,html .settings-home-value,html .bud-table thead th,html .av-pct,html #movSummary,html #movSummary .mov-count,html .mov-total>span,html .mov-planned-total,html .dashboard-kpis .metric-details,html .dashboard-kpis .metric-footer,html .dashboard-kpis #kBalanceSub,html .metric-action{font-size:var(--type-meta);line-height:1.5}
+html .history-day-date .history-day-title,html .history-day-date>span:not(.plan-pill),html .small,html .sv-hint,html .sv-tip,html .settings-home-value,html .bud-table thead th,html .av-pct,html #movSummary,html #movSummary .mov-count,html .mov-total>span,html .mov-planned-total,html .dashboard-kpis .metric-details,html .dashboard-kpis .metric-footer,html .dashboard-kpis #kBalanceSub,html .metric-action{font-size:var(--type-meta);line-height:1.5}
 html .dashboard-kpis .label,html .settings-home-copy b,html .mov-total b,html .btn,html .seg button,html .vseg button,html .fsel-btn,html #view-list .mov-filter-toggle,html .mov-filters .search-box input{font-size:var(--type-control);line-height:1.5}
 /* Las filas crecen con el contenido; la escala no se comprime en móvil. */
 html .history-edit{min-height:54px;height:auto}
@@ -3018,10 +2981,6 @@ main.wrap>.tab{width:100%;max-width:var(--content-width);margin-inline:auto;min-
  .cal-summary .cal-stats{grid-template-columns:minmax(0,1fr)}
 }
 .quick-toggle{border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;min-height:44px;padding:8px;cursor:pointer}
-.section-disclosure{padding:0;min-width:0}
-.section-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:18px}
-.section-disclosure>summary::-webkit-details-marker{display:none}
-.pr-meta>span:empty{display:none}
 .quick-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;min-height:32px}
 .quick-head .quick-toggle{min-height:32px;padding:5px 0 5px 10px;color:var(--primary);font-weight:500}
 .quick-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;min-width:0}
@@ -3214,11 +3173,6 @@ input:is([type=text],[type=search],[type=date],[type=url],[type=password]),selec
 @container(max-width:230px){
  .cal-day-totals{grid-template-columns:minmax(0,1fr)}
 }
-/* El exceso ocupa un segmento proporcional, con un aviso tenue y sin pulsos. */
-.prow.over{background:color-mix(in srgb,var(--expense) 3%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--expense) 14%,transparent)}
-.budget-overrun{position:absolute;inset:0 0 0 auto;border-radius:0 var(--radius-pill) var(--radius-pill) 0;background:var(--expense-chart)}
-.budget-limit{position:absolute;top:0;bottom:0;width:2px;background:var(--surface);transform:translateX(-1px);pointer-events:none}
-.alert-pill.over{background:var(--expense-soft);font-weight:600}
 .first-movement{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:16px;padding:var(--metric-padding,16px)}
 .first-movement h2{margin:0;font-size:18px}
 .first-movement p{margin:4px 0 0;color:var(--muted)}
@@ -3387,8 +3341,8 @@ html[data-large-text] .month-nav{height:auto}
  .cal-d.has-inc::before{inset-inline-end:calc(50% - 2.5px)}
  /* Barras de progreso sólidas: el degradado se estira para mostrar solo su color final. */
  /* Un solo lenguaje de desplegable: chevrón que rota (en lugar de + y −). */
- :is(.section-disclosure,.settings-disclosure)>summary::after,.cd-exact>summary::before{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
- :is(.section-disclosure,.settings-disclosure)[open]>summary::after,.cd-exact[open]>summary::before{content:"";transform:rotate(180deg)}
+ .settings-disclosure>summary::after,.cd-exact>summary::before{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
+ .settings-disclosure[open]>summary::after,.cd-exact[open]>summary::before{content:"";transform:rotate(180deg)}
  /* Movimientos: el resumen semanal habla como las tarjetas de cifra (etiqueta discreta, cifra de 26 px). */
  /* Cifras secundarias (Calendario, Metas) sin cajas grises: etiqueta y valor sobre la superficie de la tarjeta. */
  .cal-day-totals>div,.gs{padding:0;border-radius:0;background:transparent}
@@ -3587,7 +3541,6 @@ html[data-large-text] .month-nav{height:auto}
  .card{background:var(--surface);border:1px solid var(--border)}
  .dashboard-charts>.card{padding:24px}
  .dashboard-chart-heading p{font-size:.8125rem;line-height:1.5}
- .section-disclosure>summary{padding:20px 24px}
  .btn,.period-trigger,.dp-trigger,.fsel-btn,.search-box{border-radius:var(--radius-lg);box-shadow:none}
  .seg,.vseg{background:var(--surface-2)}
  .seg>button,.vseg>button,.vseg-ind{border-radius:11px}
@@ -3875,11 +3828,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
   #tab-dashboard .dashboard-kpis .metric-chevron{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),transform var(--motion-panel) var(--motion-ease)}
   #tab-dashboard .dashboard-kpis :is(summary:hover,summary:focus-visible,details[open]>summary) .metric-chevron{opacity:1}
  }
- .dashboard-plan-line::before{content:"";display:inline-block;width:17px;margin-inline-end:6px;border-top:1px dashed var(--text);vertical-align:middle}
- .dashboard-plan-total{display:flex;align-items:baseline;gap:4px 8px;flex-wrap:wrap}
- .dashboard-plan-total strong,.report-number{font-size:var(--metric-value-size);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
- .dashboard-plan-total strong small{font-size:var(--type-section)}
- .dashboard-plan-total>span{color:var(--muted);font-size:var(--type-meta)}
+ .report-number{font-size:var(--metric-value-size);font-weight:600;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 
  #tab-dashboard .dashboard-activity .dashboard-chart-heading{margin-bottom:4px}
  #topExp>.dashboard-activity-row{
@@ -4032,7 +3981,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  .insight-edit{margin-top:12px}
  #tab-movs #view-cal .grid-cal{align-items:start;gap:32px}
  #tab-movs .cal{gap:1px;background:var(--border);border:1px solid var(--border);border-radius:var(--radius-sm);overflow:clip}
- #tab-movs .cal-h,#tab-movs .cal-pad{background:var(--surface-2);border-radius:0}
+ #tab-movs .cal-h{background:var(--surface-2);border-radius:0}
  #tab-movs .cal-h{padding:5px 2px;min-height:0}
  #tab-movs .cal-d{min-height:52px;gap:2px;border:0;border-radius:0;background:var(--surface)}
  #tab-movs .cal-d.sel{z-index:1;background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--primary)}
@@ -4423,8 +4372,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 /* Movimiento común de los dos desplegables: nacen del botón que los abre (el origen lo fija JS) con la curva de los demás
    menús; el resorte rebasaba la escala al abrir y al cerrar. */
 @starting-style{#budgetDatePicker[data-side].show{opacity:0;transform:translateX(-6px) scale(.96)}}
-@starting-style{html #periodDialog.anchored[open]{opacity:0;transform:translateX(-6px) scale(.96)}}
-/* El diálogo anclado no desenfoca ni oscurece la página: es un menú junto a su tarjeta. */
 /* Borrador: títulos de las cuatro cifras a la derecha de su tarjeta. La flecha de despliegue ocuparía ese sitio, así que
    la pastilla misma la sustituye: se oscurece al pasar el puntero. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
@@ -4562,7 +4509,7 @@ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosur
 html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 /* Pulido (better-ui, 1.10.218): los iconos del menú y de «Nuevo movimiento» (18 px) junto a texto de peso 500 se dibujan a 2 px (antes 1,5);
    los anillos de selección conservan un borde en modo de alto contraste, que quita box-shadow (:where, para que el foco siga mandando). */
-:where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,.prow.over,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}
+:where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}
 /* ==================== Barra lateral de PC (1.10.220) ====================
    Una sola superficie sobre el lienzo, fija a la altura de la ventana (sin medidas en JS).
    Rejilla: casilla de icono de 40 px a 10 px del borde interior; los iconos no se mueven al plegar.

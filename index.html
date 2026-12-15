@@ -9,11 +9,10 @@
 <link rel="icon" href="favicon-16.png" sizes="16x16" type="image/png">
 <meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Presupuesto">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="preload" as="image" href="logo.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/geist/geist-latin-variable.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <style>
@@ -23,12 +22,10 @@
 html[data-booting],html[data-booting] body{margin:0;background:var(--boot-bg)}
 html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 #boot{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;align-content:center;gap:12px;box-sizing:border-box;padding:24px;background:var(--boot-bg);color:var(--boot-text);font:14px/1.5 "Geist",system-ui,sans-serif;text-align:center}
-#boot .boot-mark{width:clamp(176px,22vw,220px);height:auto;display:block;margin-bottom:8px;animation:boot-mark-in 600ms ease-out both}
+#boot .boot-mark{width:clamp(136px,16vw,168px);height:auto;aspect-ratio:100/84;display:block;margin-bottom:8px;animation:boot-mark-in 600ms ease-out both}
 #boot strong{font-size:24px;font-weight:650;letter-spacing:-.4px}
 #boot .boot-caption{color:var(--boot-muted);font-size:13px}
 @keyframes boot-mark-in{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
-@media(prefers-color-scheme:dark){html:not([data-mode=light]) #boot .boot-mark{filter:invert(1)}}
-html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
 @media(prefers-reduced-motion:reduce){#boot .boot-mark{animation:none}}
 #boot .bt-err{max-width:340px;line-height:1.5}#boot .bt-err code{display:block;margin-top:8px;word-break:break-word}
 #boot button{padding:10px 18px;border:1px solid currentColor;border-radius:12px;background:transparent;color:inherit;font:inherit}
@@ -59,7 +56,8 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
 </script>
 </head>
 <body>
-<div id="boot" role="status" aria-live="polite"><img class="boot-mark" src="logo.png" alt="" width="220" height="220" fetchpriority="high"><strong>Presupuesto</strong><span class="boot-caption">Abriendo tu presupuesto</span><noscript>Activa JavaScript para abrir la aplicación.</noscript></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="cat-mark" viewBox="0 8 100 84"><path fill="currentColor" fill-rule="evenodd" d="M50 22.5C44 22.5 37.5 23 32 24.5C28 20.5 23 14.5 18.5 10.5C13.5 6 8.5 8 8 15C7.5 24 6.5 33 5.5 42C3 66 23 87 50 87C77 87 97 66 94.5 42C93.5 33 92.5 24 92 15C91.5 8 86.5 6 81.5 10.5C77 14.5 72 20.5 68 24.5C62.5 23 56 22.5 50 22.5ZM21.75 58A11.25 11.25 0 0 1 44.25 58A3.25 3.25 0 0 1 37.75 58A4.75 4.75 0 0 0 28.25 58A3.25 3.25 0 0 1 21.75 58ZM55.75 58A11.25 11.25 0 0 1 78.25 58A3.25 3.25 0 0 1 71.75 58A4.75 4.75 0 0 0 62.25 58A3.25 3.25 0 0 1 55.75 58ZM45.6 62.6Q50 61.4 54.4 62.6Q53 66.4 50 67.6Q47 66.4 45.6 62.6Z"/></symbol></svg>
+<div id="boot" role="status" aria-live="polite"><svg class="boot-mark" aria-hidden="true"><use href="#cat-mark"/></svg><strong>Presupuesto</strong><span class="boot-caption">Abriendo tu presupuesto</span><noscript>Activa JavaScript para abrir la aplicación.</noscript></div>
 <!-- Los estilos en cuerpo permiten pintar primero la entrada crítica. Scripts conservan su orden. -->
 <link rel="stylesheet" href="app.css">
 

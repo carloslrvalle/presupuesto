@@ -4530,7 +4530,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  .side-head{position:relative;display:flex;align-items:center;flex:none;height:var(--side-slot);margin-bottom:8px}
  .side-brand{display:flex;align-items:center;flex:1;min-width:0;transition:opacity var(--motion-fast) var(--motion-ease)}
  .side-logo{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);color:var(--text)}
- .side-logo>svg{width:32px;height:32px}
+ .side-logo>svg{width:30px;height:30px}
  html[data-sidebar-rail] .side-toggle{position:absolute;inset-inline-start:0;top:0;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
  html[data-sidebar-rail] .side-head:focus-within .side-toggle{opacity:1}
  html[data-sidebar-rail] .side-head:focus-within:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}

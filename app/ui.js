@@ -166,7 +166,7 @@ const plural = (n, w) => `${n.toLocaleString('es-PE')} ${w}${n === 1 ? '' : 's'}
 const deltaPct = p => (p > 999 ? '>999' : Math.round(p)) + '%';
 // Estado vacío: ícono en el color del tema + texto + acción opcional. row=true para cuadros pequeños
 function emptyBox(icon, text, act, label, row, cls){
-  const b = act ? `<button class="btn sm" data-empty="${act}">${ic(act === 'budget' ? 'target' : 'plus')} ${label}</button>` : '';
+  const b = act ? `<button class="btn sm" data-empty="${act}">${ic({budget:'target',clear:'x'}[act] || 'plus')} ${label}</button>` : '';
   return row ? `<div class="es-row ${cls || ''}"><div class="empty-ic">${ic(icon)}</div><div class="es-t">${text}</div>${b}</div>`
              : `<div class="empty es ${cls || ''}"><div class="empty-ic">${ic(icon)}</div><div class="es-t">${text}</div>${b}</div>`;
 }
@@ -235,6 +235,7 @@ document.addEventListener('click', e => {
   else if (a === 'tx') openTx();
   else if (a === 'calendar-tx') openTx(null, {date:calSel});
   else if (a === 'budget') showTab('budget');
+  else if (a === 'clear') $('#movFilterClear').click();
 });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || e.defaultPrevented || !helpAnchor) return;

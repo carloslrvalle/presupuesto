@@ -2,8 +2,6 @@
 /* ---------- Movimientos ---------- */
 const missingCategoryFilter = '@none';
 // Método largo en una línea, cortado en el medio: los últimos dígitos distinguen una tarjeta de otra.
-const ledgerMethod = m => m.length <= 28 ? `<span class="ledger-method">${esc(m)}</span>`
-  : `<span class="ledger-method cut" title="${esc(m)}"><span>${esc(m.slice(0, -7))}</span><span>${esc(m.slice(-7))}</span></span>`;
 function fillCatFilter(){
   const sel = $('#fltCat'), v = sel.value;
   sel.innerHTML = '<option value="">Todas las categorías</option>' +
@@ -30,8 +28,7 @@ function movementHistoryRow(t,mobile){
      return `<li class="history-row ledger-row${selMode && pressed ? ' picked' : ''}" data-row="${esc(t.id)}">
        <button type="button" class="history-edit ledger-entry" data-inspect="${esc(t.id)}" aria-pressed="${pressed}"${selMode ? '' : ' aria-controls="movementInsight"'} aria-description="${selMode ? 'Seleccionar' : 'Consultar'} movimiento">
          <span class="ledger-symbol" aria-hidden="true">${iconHTML(c.icon,c.color)}</span>
-         <span class="ledger-concept"><b>${title}</b><small>${esc(note ? c.name : kind)}</small></span>
-         ${ledgerMethod(t.method || 'Sin registrar')}
+         <span class="ledger-concept"><b>${title}</b><small>${esc([note ? c.name : kind, t.method].filter(Boolean).join(' · '))}</small></span>
          <b class="ledger-amount ${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b>
        </button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${title}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
    }
@@ -40,7 +37,7 @@ function movementHistoryRow(t,mobile){
    return `<li class="history-row${planned?' planned':''}${selSet.has(t.id)?' picked':''}" data-row="${esc(t.id)}"><button type="button" class="history-edit" data-edit="${esc(t.id)}" aria-description="${action}"${selMode?` aria-pressed="${selSet.has(t.id)}"`:''}><span class="history-icon" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="history-copy"><span class="history-primary"><span class="history-mobile-title">${esc(note||c.name)}</span></span>${meta}</span><b class="history-amount ${isI?'pos':isS?'sv':'xp'}"${isS?' title="Separado como ahorro: no cuenta como gasto"':''}>${isI?'+':isS?'↗':'−'} ${fmt(t.amount)}${mobile&&planned?'<span class="plan-pill">Programado</span>':''}</b></button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${esc(note||c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
 }
 function movementHistory(list,dayLbl,filtered){
- if(!list.length)return filtered?emptyBox('search','Ningún movimiento coincide con tu búsqueda o filtros.'):emptyBox('receipt','Aún no hay movimientos en este período.','tx','Nuevo movimiento');
+ if(!list.length)return filtered?emptyBox('search','Ningún movimiento coincide con tu búsqueda o filtros.','clear','Borrar filtros'):emptyBox('receipt','Aún no hay movimientos en este período.','tx','Nuevo movimiento');
  const groups=new Map();for(const t of list){if(!groups.has(t.date))groups.set(t.date,[]);groups.get(t.date).push(t);}
  return [...groups].map(([day,items])=>{
   const [label,date]=dayLbl(day),planned=isPlanned(items[0]);
@@ -100,7 +97,13 @@ function setMovementFiltersOpen(open){
  if(!open)animation.finished.then(()=>{if((!filters._motion||filters._motion===animation)&&$('#movFilterToggle').getAttribute('aria-expanded')!=='true'){animation.cancel();filters.classList.remove('expanded');}}).catch(()=>{});
 }
 
-function defaultMovementScope(){return mobileLayout.matches && cycleView('dashboard') ? 'cycle' : 'month';}
+// 1.10.244: la lista sigue el período de la cabecera en PC y en móvil; Filtros ofrece solo ese período, no los dos.
+// Quien pide el período por defecto también deja lista su opción, así asignarlo nunca deja el filtro vacío.
+function defaultMovementScope(){
+  const period=cycleView('dashboard') ? 'cycle' : 'month',option=$('#fltScope').options[0];
+  if(option.value!==period){option.value=period;option.textContent=period==='cycle'?'Ciclo de sueldo':'Mes seleccionado';}
+  return period;
+}
 function displayedCycle(){
   return movementsVisible() ? movView==='list' && $('#fltScope').value==='cycle' : cycleView();
 }
@@ -113,6 +116,7 @@ function renderMovs(refreshFilters = true){
   cancelAnimationFrame(movSearchFrame);
   movSearchFrame = 0;
   if (refreshFilters){ fillCatFilter(); fillMethodFilter(); }
+  defaultMovementScope();
   const ft = $('#fltType').value, fc = $('#fltCat').value, fm = $('#fltMethod').value, scope = $('#fltScope').value, q = searchText($('#fltText').value.trim());
   const emptyMethod=$('#fltMethod').selectedOptions[0]?.hasAttribute('data-empty-method');
   if (mobileLayout.matches) syncMobileHomeKind();
@@ -482,7 +486,7 @@ function openMovs({type = '', cat = '', scope = 'month', view = 'list',month=nul
   setMovView(view);
   if (view !== 'list') return;
   const set = (id, v) => { const el = $(id), changed = el.value !== v; el.value = v; if (changed){ const f = el.closest('.fsel'); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); } };
-  set('#fltScope', scope); set('#fltType', type); fillCatFilter(); set('#fltCat', cat); set('#fltMethod', ''); $('#fltText').value = '';
+  set('#fltScope', scope === 'month' || scope === 'cycle' ? defaultMovementScope() : scope); set('#fltType', type); fillCatFilter(); set('#fltCat', cat); set('#fltMethod', ''); $('#fltText').value = '';
   renderMovs(false);
 }
 function goFromCard(go){
@@ -544,7 +548,7 @@ function calendarAmount(n){
 }
 function renderCalendar(){
   const m = currentMonth, [y, mo] = m.split('-').map(Number), dim = daysIn(m), first = (new Date(y, mo - 1, 1).getDay() + 6) % 7;
-  if (mobileLayout.matches){mobileHistoryScope.textContent=monthLong(m);renderMobileHomeChart(txOfMonth(m),'month');}
+  if (mobileLayout.matches){mobileHistoryScope.textContent='';renderMobileHomeChart(txOfMonth(m),'month');}
   const tm = thisMonth(), today = m === tm ? new Date().getDate() : 0, byDay = {};
   txOfMonthAll(m).forEach(t => {
     const d = Number(t.date.slice(8, 10)), day = byDay[d] ||= {exp:0, inc:0, saving:0, plan:0};
@@ -576,9 +580,9 @@ function renderCalendar(){
     if (o) week += o.exp;
     const hot = o && o.exp > med * 2.5 && exps.length > 3;
     const e = lvlOf(o && o.exp, max), g = lvlOf(o && o.inc, maxInc), kind = e && g ? ' both' : e ? ' has-exp' : g ? ' has-inc' : '';
-    const dayLabel=`${fmtDateLong(iso)}. Ingresos: ${fmt(o?.inc||0)}. Gastos: ${fmt(o?.exp||0)}${o?.saving ? '. Ahorro: '+fmt(o.saving) : ''}${o?.plan ? '. '+plural(o.plan,'programado') : ''}`;
+    const dayLabel=`${fmtDateLong(iso)}. Ingresos: ${fmt(o?.inc||0)}. Gastos: ${fmt(o?.exp||0)}${hot ? '. Gasto alto' : ''}${o?.saving ? '. Ahorro: '+fmt(o.saving) : ''}${o?.plan ? '. '+plural(o.plan,'programado') : ''}`;
     html += `<button type="button" class="cal-d${we ? ' we' : ''}${kind}${d === today ? ' today' : ''}${iso === calSel ? ' sel' : ''}${today && d > today ? ' future' : ''}${o && o.plan ? ' planned' : ''}" data-day="${iso}" style="--e1:${e.toFixed(0)}%;--e2:${(e * .35).toFixed(0)}%;--g1:${g.toFixed(0)}%;--g2:${(g * .35).toFixed(0)}%;--i:${idx++}" aria-label="${esc(dayLabel)}" title="${esc(dayLabel)}" aria-pressed="${iso===calSel}" tabindex="${iso===calSel?0:-1}">
-      <span class="cd-n">${d}</span>${hot ? '<span class="cd-hot" title="Gasto alto">●</span>' : ''}
+      <span class="cd-n">${d}</span>${hot ? '<span class="cd-hot" aria-hidden="true">●</span>' : ''}
       ${!mobileLayout.matches && o ? `<span class="calendar-values">${o.exp ? `<small>−${calendarAmount(o.exp)}</small>` : ''}${o.inc ? `<small class="pos">+${calendarAmount(o.inc)}</small>` : ''}${o.saving ? `<small class="sv">↗${calendarAmount(o.saving)}</small>` : ''}</span>` : ''}
       </button>`;
     if (++col === 7) closeWeek(d);
@@ -615,7 +619,7 @@ function renderCalDay(){
         <h2 id="calDayTitle" class="section-title"><time datetime="${iso}">${label[0].toUpperCase() + label.slice(1)}</time></h2>
         ${list.length ? `<span class="small muted">${plural(list.length, 'movimiento')}</span>` : ''}
       </div>
-      ${exp || inc || saved ? `<dl class="cal-day-totals">
+      ${list.length > 1 && (exp || inc || saved) ? `<dl class="cal-day-totals">
         ${exp ? `<div><dt>Gastos</dt><dd class="xp">${fmt(exp)}</dd></div>` : ''}
         ${inc ? `<div><dt>Ingresos</dt><dd class="pos">+${fmt(inc)}</dd></div>` : ''}
         ${saved ? `<div><dt>Ahorro</dt><dd class="sv">${fmt(saved)}</dd></div>` : ''}
@@ -627,7 +631,7 @@ function renderCalDay(){
       <div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div>
       <div class="cal-copy"><div class="name" title="${esc(note || c.name)}">${esc(note || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}</div>${meta ? `<div class="small muted" title="${esc(meta)}">${esc(meta)}</div>` : ''}</div>
       <div class="amt"><b class="${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b></div>
-      <div class="row-actions"><button class="iconbtn" data-edit="${esc(t.id)}" title="Editar">${ic('pencil')}</button><button class="iconbtn" data-del="${esc(t.id)}" title="Eliminar">${ic('trash-2')}</button></div></div>`; }).join('')}
+      <div class="row-actions"><button class="iconbtn" data-edit="${esc(t.id)}" title="Editar" aria-label="Editar ${esc(note || c.name)}">${ic('pencil')}</button><button class="iconbtn" data-del="${esc(t.id)}" title="Eliminar" aria-label="Eliminar ${esc(note || c.name)}">${ic('trash-2')}</button></div></div>`; }).join('')}
     ${!list.length ? emptyBox('calendar-days', 'Sin movimientos este día.', 'calendar-tx', 'Registrar movimiento', false, 'es-sm') : ''}</div>`;
 }
 trackCalendarHover($('#calGrid'), '.cal-d', cell => cell.querySelector('.cd-n'));

@@ -1009,7 +1009,8 @@ function syncMobileHomeKind(){
 }
 function renderMobileMovements(scope, filterCount){
   requestAnimationFrame(moveViewInd); // coloca la píldora de Lista/Calendario al mostrarse Resumen
-  mobileHistoryScope.textContent = scope === 'all' ? 'Todo el historial' : scope === 'cycle' ? 'Ciclo de sueldo' : scope === 'year' ? currentMonth.slice(0,4) : monthLong(currentMonth);
+  // El período de la cabecera ya se ve arriba: el alcance solo se nombra cuando es otro.
+  mobileHistoryScope.textContent = scope === defaultMovementScope() ? '' : scope === 'all' ? 'Todo el historial' : scope === 'cycle' ? 'Ciclo de sueldo' : scope === 'year' ? currentMonth.slice(0,4) : monthLong(currentMonth);
   mobileMovementTools.querySelector('[data-movement-tool=search]').classList.toggle('has-value',Boolean($('#fltText').value.trim()));
   const filters = mobileMovementTools.querySelector('[data-movement-tool=filters]');
   filters.classList.toggle('has-value',filterCount > 0);

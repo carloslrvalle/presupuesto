@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="preload" as="image" href="logo.png">
-<link rel="preload" as="font" type="font/woff2" href="fonts/inter/inter-latin-variable.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/geist/geist-latin-variable.woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <style>
 /* Entrada crítica: visible antes de descargar estilos, fuentes o gráficas. */
@@ -22,7 +22,7 @@
 @media(prefers-color-scheme:dark){:root{--boot-bg:oklch(.14077 .00439 285.82);--boot-text:oklch(.94667 .00267 286.35);--boot-muted:oklch(.71181 .01294 286.07)}}
 html[data-booting],html[data-booting] body{margin:0;background:var(--boot-bg)}
 html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
-#boot{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;align-content:center;gap:12px;box-sizing:border-box;padding:24px;background:var(--boot-bg);color:var(--boot-text);font:14px/1.5 "Inter",system-ui,sans-serif;text-align:center}
+#boot{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;align-content:center;gap:12px;box-sizing:border-box;padding:24px;background:var(--boot-bg);color:var(--boot-text);font:14px/1.5 "Geist",system-ui,sans-serif;text-align:center}
 #boot .boot-mark{width:clamp(176px,22vw,220px);height:auto;display:block;margin-bottom:8px;animation:boot-mark-in 600ms ease-out both}
 #boot strong{font-size:24px;font-weight:650;letter-spacing:-.4px}
 #boot .boot-caption{color:var(--boot-muted);font-size:13px}
@@ -152,7 +152,7 @@ html[data-mode=dark] #boot .boot-mark{filter:invert(1)}
         <div class="search-box" id="movementSearch"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input type="search" aria-label="Buscar movimientos" id="fltText" placeholder="Buscar movimientos"></div>
         <button type="button" class="btn mov-filter-toggle" id="movFilterToggle" aria-expanded="false" aria-controls="movExtraFilters">Más filtros</button>
         <button type="button" class="btn mov-filter-clear" id="movFilterClear" aria-label="Borrar filtros" title="Borrar filtros" hidden><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg><span>Borrar filtros</span></button>
-        <div class="mov-extra-filters" id="movExtraFilters"><select id="fltScope" aria-label="Período de movimientos"><option value="month">Mes seleccionado</option><option value="cycle">Ciclo de sueldo</option><option value="year">Todo el año</option><option value="all">Todo el historial</option></select><select id="fltType" aria-label="Tipo de movimiento"><option value="">Todos los tipos</option><option value="income">Ingresos</option><option value="expense">Gastos</option></select><select id="fltCat" aria-label="Filtrar por categoría"></select>
+        <div class="mov-extra-filters" id="movExtraFilters"><select id="fltScope" aria-label="Período de movimientos"><option value="month">Mes seleccionado</option><option value="year">Todo el año</option><option value="all">Todo el historial</option></select><select id="fltType" aria-label="Tipo de movimiento"><option value="">Todos los tipos</option><option value="income">Ingresos</option><option value="expense">Gastos</option></select><select id="fltCat" aria-label="Filtrar por categoría"></select>
         <select id="fltMethod" aria-label="Filtrar por método"></select></div>
       </div>
       <aside id="movementInsight" aria-label="Análisis de los movimientos" class="desktop-report-only"></aside>

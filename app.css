@@ -12,7 +12,7 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 /* Sistema de movimiento: respuesta, navegación, paneles y datos. */
 /* Escala compartida por función: igual contenido, igual tipografía en todas las vistas. */
-:root{--bg:oklch(1 0 0);--surface:oklch(1 0 0);--surface-2:oklch(.96472 .00265 286.35);--text:oklch(.21033 .00586 285.89);--muted:oklch(.44186 .01462 285.79);--border:oklch(.91973 .00403 286.32);--primary:oklch(.21033 .00586 285.89);--primary-soft:oklch(.94366 .00267 286.35);--on-primary:oklch(1 0 0);--income:oklch(.48948 .08943 164.56);--income-soft:oklch(.95277 .01587 166.72);--income-chart:oklch(.62767 .11473 165.02);--expense:oklch(.50333 .13746 20.17);--expense-soft:oklch(.95493 .01629 17.44);--expense-chart:oklch(.65277 .14698 19.94);--savings:oklch(.48069 .15163 297.31);--savings-soft:oklch(.95373 .01806 303.41);--savings-chart:oklch(.6241 .14558 300.31);--balance:oklch(.49852 .10187 252.51);--balance-soft:oklch(.95518 .01311 251.56);--balance-chart:oklch(.63186 .11644 252.19);--on-expense:oklch(1 0 0);--on-income:oklch(1 0 0);--on-savings:oklch(1 0 0);--on-balance:oklch(1 0 0);--destructive:oklch(.51423 .19791 4.04);--destructive-soft:oklch(.93415 .02418 351.34);--destructive-ink:oklch(1 0 0);--inverse:var(--text);--on-inverse:var(--bg);--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Inter",system-ui,sans-serif;--font-head:var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--ease-in:var(--motion-ease);--type-title:1.5rem;--type-section:1rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 oklch(0 0 0 / .05);--shadow-sm:0 1px 3px 0 oklch(0 0 0 / .1),0 1px 2px -1px oklch(0 0 0 / .1);--ring:color-mix(in srgb,var(--text) 40%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-row:22px;--radius-pill:999px;--bar-fade:linear-gradient(oklch(0 0 0),oklch(0 0 0 / .84) 30%,oklch(0 0 0 / .54) 65%,oklch(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px oklch(.32594 .13544 271.09 / .15));--shadow-fab:0 3px 10px oklch(.21008 .03176 264.66 / .14);--shadow-float:0 12px 32px -8px oklch(.21615 .03063 269.6 / .22),0 2px 6px oklch(.21615 .03063 269.6 / .06);--img-outline:oklch(0 0 0 / .1)}
+:root{--bg:oklch(1 0 0);--surface:oklch(1 0 0);--surface-2:oklch(.96472 .00265 286.35);--text:oklch(.21033 .00586 285.89);--muted:oklch(.44186 .01462 285.79);--border:oklch(.91973 .00403 286.32);--primary:oklch(.21033 .00586 285.89);--primary-soft:oklch(.94366 .00267 286.35);--on-primary:oklch(1 0 0);--income:oklch(.48948 .08943 164.56);--income-soft:oklch(.95277 .01587 166.72);--income-chart:oklch(.62767 .11473 165.02);--expense:oklch(.50333 .13746 20.17);--expense-soft:oklch(.95493 .01629 17.44);--expense-chart:oklch(.65277 .14698 19.94);--savings:oklch(.48069 .15163 297.31);--savings-soft:oklch(.95373 .01806 303.41);--savings-chart:oklch(.6241 .14558 300.31);--balance:oklch(.49852 .10187 252.51);--balance-soft:oklch(.95518 .01311 251.56);--balance-chart:oklch(.63186 .11644 252.19);--on-expense:oklch(1 0 0);--on-income:oklch(1 0 0);--on-savings:oklch(1 0 0);--on-balance:oklch(1 0 0);--destructive:oklch(.51423 .19791 4.04);--destructive-soft:oklch(.93415 .02418 351.34);--destructive-ink:oklch(1 0 0);--inverse:var(--text);--on-inverse:var(--bg);--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Geist",system-ui,sans-serif;--font-head:var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--ease-in:var(--motion-ease);--type-title:1.75rem;--type-section:1rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 oklch(0 0 0 / .05);--shadow-sm:0 1px 3px 0 oklch(0 0 0 / .1),0 1px 2px -1px oklch(0 0 0 / .1);--ring:color-mix(in srgb,var(--text) 40%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-row:22px;--radius-pill:999px;--bar-fade:linear-gradient(oklch(0 0 0),oklch(0 0 0 / .84) 30%,oklch(0 0 0 / .54) 65%,oklch(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px oklch(.32594 .13544 271.09 / .15));--shadow-fab:0 3px 10px oklch(.21008 .03176 264.66 / .14);--shadow-float:0 12px 32px -8px oklch(.21615 .03063 269.6 / .22),0 2px 6px oklch(.21615 .03063 269.6 / .06);--img-outline:oklch(0 0 0 / .1)}
 @media(max-width:600px){
  :root{--metric-title-size:.75rem;--metric-value-size:1.5rem;--metric-meta-size:.75rem;--metric-padding:.875rem}
 }
@@ -2240,7 +2240,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 #monthLabel::before,#monthLabel::after{content:none}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  .search-box{background:var(--surface);border-color:var(--border)}
- #desktopSectionTitle{margin:0 auto 0 0;font-size:var(--type-title);font-weight:600;letter-spacing:-.02em;line-height:1.2}
+ #desktopSectionTitle{margin:0 auto 0 0;font-size:var(--type-title);font-weight:700;letter-spacing:-.03em;line-height:1.15}
 }
 #monthLabel{overflow:hidden;text-overflow:ellipsis;text-decoration:none;line-height:1.4;-webkit-text-stroke:0;isolation:isolate;-webkit-transform:translateZ(0);transform:translateZ(0)}
 
@@ -2270,7 +2270,6 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .cal-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(64px,.8fr);gap:6px}
 .cal-h{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
-.cal-d.we{background:color-mix(in srgb,var(--surface-2) 45%,var(--surface))}
 .cal-d.has-exp{background:linear-gradient(160deg,color-mix(in srgb,var(--expense-chart) var(--e1),var(--surface)),color-mix(in srgb,var(--expense-chart) var(--e2),var(--surface)));border-color:color-mix(in srgb,var(--expense-chart) 24%,var(--border))}
 .cal-d.has-inc{background:linear-gradient(160deg,color-mix(in srgb,var(--income-chart) var(--g1),var(--surface)),color-mix(in srgb,var(--income-chart) var(--g2),var(--surface)));border-color:color-mix(in srgb,var(--income) 30%,var(--border))}
 .cal-d.both{background:linear-gradient(160deg,color-mix(in srgb,var(--income-chart) var(--g1),var(--surface)) 0%,color-mix(in srgb,var(--income-chart) var(--g2),var(--surface)) 48%,color-mix(in srgb,var(--expense-chart) var(--e2),var(--surface)) 52%,color-mix(in srgb,var(--expense-chart) var(--e1),var(--surface)) 100%);border-color:color-mix(in srgb,var(--expense) 18%,color-mix(in srgb,var(--income) 18%,var(--border)))}
@@ -3379,11 +3378,13 @@ html[data-large-text] .month-nav{height:auto}
  .mobile-profile-host{margin:0 0 12px}
  .mobile-profile-host .top-pair{width:100%;box-sizing:border-box}
  .mobile-profile-host .sync-badge{display:none}
- /* Calendario sereno: el día conserva su superficie y una barra fina indica gasto (coral), ingreso (salvia) o ambos. */
+ /* Calendario sereno: el día conserva su superficie; el gasto es una barra fina (coral) y el ingreso un punto (salvia).
+    1.10.244: la forma, no solo el color, distingue gasto e ingreso (WCAG 1.4.1). */
  .cal-d:is(.has-exp,.has-inc,.both){background:var(--surface);border-color:var(--border)}
- .cal-d:is(.has-exp,.has-inc,.both)::after{content:"";position:absolute;inset:auto 6px 5px;height:3px;border-radius:2px;background:var(--expense-chart);pointer-events:none}
- .cal-d.has-inc::after{background:var(--income-chart)}
- .cal-d.both::after{background:linear-gradient(90deg,var(--income-chart) 50%,var(--expense-chart) 50%)}
+ .cal-d:is(.has-exp,.both)::after{content:"";position:absolute;inset:auto 6px 5px;height:3px;border-radius:2px;background:var(--expense-chart);pointer-events:none}
+ .cal-d.both::after{inset-inline-end:17px}
+ .cal-d:is(.has-inc,.both)::before{content:"";position:absolute;bottom:4px;inset-inline-end:6px;width:5px;height:5px;border-radius:50%;background:var(--income-chart);pointer-events:none}
+ .cal-d.has-inc::before{inset-inline-end:calc(50% - 2.5px)}
  /* Barras de progreso sólidas: el degradado se estira para mostrar solo su color final. */
  /* Un solo lenguaje de desplegable: chevrón que rota (en lugar de + y −). */
  :is(.section-disclosure,.settings-disclosure)>summary::after,.cd-exact>summary::before{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
@@ -3968,21 +3969,21 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #view-list .history-day-date>span{font-size:var(--type-meta);text-transform:capitalize}
  #view-list .history-items{min-width:0}
  #movBody.mov-history .ledger-row{display:grid;grid-template-columns:minmax(0,1fr) 28px;padding:0;gap:2px;align-items:center;border-radius:0}
- #movBody.mov-history .ledger-entry{display:grid;grid-template-columns:22px minmax(0,1fr) minmax(64px,.55fr) minmax(max-content,7rem);align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 3px;border-radius:var(--radius-sm)}
+ #movBody.mov-history .ledger-entry{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:44px;margin:0;padding:4px 3px;border-radius:var(--radius-sm)}
  #movBody .ledger-symbol{display:grid;place-items:center}
  .ledger-symbol svg{width:17px;height:17px}
  .ledger-concept{display:grid;min-width:0;line-height:1.35}
  .ledger-concept b,.ledger-amount{font-size:var(--type-item);font-weight:600}
- .ledger-concept small,.ledger-method{font-size:var(--type-meta);color:var(--muted)}
- .ledger-concept b,.ledger-concept small,.ledger-method{overflow-wrap:anywhere}
- .ledger-method.cut{display:flex;min-width:0;white-space:nowrap}
- .ledger-method.cut>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
+ .ledger-concept small{font-size:var(--type-meta);color:var(--muted)}
+ .ledger-concept b,.ledger-concept small{overflow-wrap:anywhere}
  .ledger-amount{text-align:end;white-space:nowrap}
  /* 1.10.237: la fila elegida se marca entera, con el mismo radio que el resalte al pasar (antes la barra de 2 px chocaba con el radio). */
  #movBody .ledger-row:has(>.ledger-entry[aria-pressed=true]){background:var(--primary-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 22%,transparent)}
  #movBody .history-options{width:28px;height:32px;min-width:0}
+ /* 1.10.244: con puntero, «···» aparece solo en la fila que se señala, enfoca o elige; en táctil sigue visible. */
+ @media(hover:hover){#movBody .ledger-row:not(:hover,:focus-within,:has(>.ledger-entry[aria-pressed=true]))>.history-options:not([aria-expanded=true]){opacity:0}}
  #movBody.mov-history.selecting .ledger-row{grid-template-columns:minmax(0,1fr)}
- #movBody.mov-history.selecting .ledger-entry{grid-template-columns:16px 22px minmax(0,1fr) minmax(64px,.55fr) auto}
+ #movBody.mov-history.selecting .ledger-entry{grid-template-columns:16px 22px minmax(0,1fr) auto}
  #movBody .ledger-entry:focus-visible{outline-offset:-2px}
  #movementInsight{grid-column:2;grid-row:2;position:sticky;top:100px;scroll-margin-top:112px;max-height:calc(100dvh - 116px);overflow:auto;min-width:0;padding:4px}
  .insight-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
@@ -4009,13 +4010,14 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  .timeline-plot:has(input:focus-visible){outline:2px solid var(--ring);outline-offset:3px}
  .insight-category,.insight-categories summary{display:grid;grid-template-columns:8px 1fr auto;align-items:center;gap:8px;width:100%;min-height:34px;padding:4px 0;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;font-size:var(--metric-title-size);text-align:start;cursor:pointer}
  .insight-category:disabled{opacity:1;cursor:default}
- .insight-category{grid-template-columns:28px minmax(0,1fr) auto;row-gap:6px;padding-block:10px;align-items:center}
+ .insight-category{grid-template-columns:28px minmax(0,1fr) auto auto;row-gap:6px;padding-block:10px;align-items:center}
  .insight-cat-ico{display:grid;place-items:center;grid-row:1/3;width:28px;height:28px;border-radius:var(--radius-sm);background:var(--icon-tile,var(--surface-2));color:var(--text)}
  .insight-cat-ico svg{width:16px;height:16px}
- .insight-cat-bar{display:flex;height:4px;overflow:hidden;border-radius:var(--radius-pill);background:var(--data-track)}
+ /* 1.10.244: la barra ocupa todo el ancho y el % va en la fila del nombre: todas las pistas miden igual. */
+ .insight-cat-bar{grid-column:2/-1;grid-row:2;display:flex;height:4px;overflow:hidden;border-radius:var(--radius-pill);background:var(--data-track)}
  .insight-cat-bar>i{border-radius:inherit;background:var(--data-ink)}
- .insight-category small{color:var(--muted);font-size:var(--type-meta);font-variant-numeric:tabular-nums;text-align:end}
- .insight-category b{font-variant-numeric:tabular-nums}
+ .insight-category small{grid-column:3;grid-row:1;color:var(--muted);font-size:var(--type-meta);font-variant-numeric:tabular-nums;text-align:end}
+ .insight-category b{grid-column:4;grid-row:1;font-variant-numeric:tabular-nums}
  .insight-total{font-size:var(--metric-title-size);font-variant-numeric:tabular-nums}
  @media(forced-colors:active){.insight-cat-bar{border:1px solid CanvasText}.insight-cat-bar>i{background:Highlight;forced-color-adjust:none}}
  .insight-category span,.insight-category b,.insight-facts dd{overflow-wrap:anywhere}
@@ -4331,7 +4333,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 
  /* ==================== 1.10.212: densidad de PC, Inicio a la altura de la ventana ==================== */
  /* Densidad: todo un escalón más chico (cifras 26 px, títulos 12 px, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
- :root{--content-width:1280px;--type-item:.8125rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.625rem;--radius-card:24px}
+ :root{--content-width:1280px;--type-item:.875rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.625rem;--radius-card:24px}
  html[data-desktop-nav=side]{--control-height:36px}
  html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:16px}
  .metric-trend{height:80px}
@@ -4442,7 +4444,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Flechas: paso al pasar (fondo tenue) y presión al pulsar; nada más se mueve. */
 
  /* Movimientos recientes: la fila sube 2 px y gana una sombra blanda con un filo fino; al pulsar, vuelve abajo. */
- html[data-desktop-nav=side] #topExp>.dashboard-activity-row{transition:transform 220ms cubic-bezier(.22,1,.36,1),box-shadow 220ms cubic-bezier(.22,1,.36,1),background-color 220ms cubic-bezier(.22,1,.36,1)}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row{transition:transform var(--motion-popup) var(--motion-ease),box-shadow var(--motion-popup) var(--motion-ease),background-color var(--motion-popup) var(--motion-ease)}
  @media(hover:hover){
   html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{z-index:1;transform:translateY(-2px);background:var(--bg);box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),0 2px 6px -2px oklch(.21008 .03176 264.66 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent)}
   html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{background:var(--surface);box-shadow:0 10px 24px -12px oklch(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
@@ -4576,21 +4578,19 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  #desktopSidebar :is(#tabs>button,#fab,.side-toggle,.side-settings){-webkit-tap-highlight-color:transparent}
  #desktopSidebar :is(#tabs .tb-t,#profNm,.prof-mail),#desktopSidebar #fab::after{white-space:nowrap;transition:opacity 120ms var(--motion-ease)}
  html[data-sidebar-rail] #desktopSidebar :is(#tabs .tb-t,#profNm,.prof-mail),html[data-sidebar-rail] #desktopSidebar #fab::after{opacity:0}
- /* Cabecera de la barra: logo en la casilla de los iconos, nombre en la columna del texto y plegar al final.
+ /* Cabecera de la barra: logo en la casilla de los iconos y plegar al final.
     Plegada queda solo el logo; al pasar el puntero o al enfocar con teclado, el logo cede su casilla al botón de expandir. */
  .side-head{position:relative;display:flex;align-items:center;flex:none;height:var(--side-slot);margin-bottom:8px}
  .side-brand{display:flex;align-items:center;flex:1;min-width:0;transition:opacity var(--motion-fast) var(--motion-ease)}
  .side-logo{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);color:var(--text)}
  .side-logo>svg{width:32px;height:32px}
- .side-name{min-width:0;overflow:hidden;white-space:nowrap;font-size:var(--type-item);font-weight:600;letter-spacing:-.01em;transition:opacity 120ms var(--motion-ease)}
- html[data-sidebar-rail] .side-name{opacity:0}
  html[data-sidebar-rail] .side-toggle{position:absolute;inset-inline-start:0;top:0;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
  html[data-sidebar-rail] .side-head:focus-within .side-toggle{opacity:1}
  html[data-sidebar-rail] .side-head:focus-within:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}
  @media(hover:hover){html[data-sidebar-rail] .side-head:hover .side-toggle{opacity:1} html[data-sidebar-rail] .side-head:hover:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}}
  /* Táctil: sin hover que revele el botón, se muestra siempre en lugar del gato. */
  @media(hover:none){html[data-sidebar-rail] .side-toggle{opacity:1} html[data-sidebar-rail] .side-head:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}}
- @media(prefers-reduced-motion:reduce){.side-brand,.side-name,html[data-sidebar-rail] .side-toggle{transition:none}}
+ @media(prefers-reduced-motion:reduce){.side-brand,html[data-sidebar-rail] .side-toggle{transition:none}}
  .side-toggle{display:grid;place-items:center;width:var(--side-slot);height:var(--side-slot);padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
  .side-toggle>.vi{width:18px;height:18px}
  .side-toggle .toggle-chevron{transform-box:fill-box;transform-origin:center;transition:transform var(--motion-panel) var(--motion-ease)}
@@ -4720,7 +4720,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 .vi :is(path,circle,rect,line,polyline,polygon,ellipse){vector-effect:non-scaling-stroke}
 :is(.search-box,.settings-status,.settings-home-row,#tab-goals .goal-card>summary)>.vi{stroke-width:1.5}
 /* 1.10.233: jerarquía de títulos. Los h2 no quedan por debajo del texto que encabezan. */
-html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading .section-title{height:auto;padding-block:0;background:none;font-size:var(--type-section);font-weight:600;line-height:1.3;letter-spacing:-.01em}
+html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading .section-title{height:auto;padding-block:0;background:none;font-size:var(--type-section);font-weight:600;line-height:1.3;letter-spacing:-.02em}
 html #movBody .history-day-date .history-day-title{font-size:var(--type-item);font-weight:600;color:var(--text)}
 /* 1.10.234: errores y avisos con acción no se van solos; se cierran con su botón. */
 .toast .t-close{display:grid;place-items:center;flex:none;width:28px;height:28px;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:var(--radius-pill);background:transparent;color:inherit;cursor:pointer}
@@ -4756,7 +4756,7 @@ html[dir=rtl] :is(.month-nav,.year-nav) button .vi{scale:-1 1}
  .btn{transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease),filter var(--motion-fast) var(--motion-ease),translate var(--motion-fast) var(--motion-ease)}
  .btn:not(:disabled):hover{translate:0 -1px}
  .btn:not(:disabled):active{translate:0 1px}
- html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi{transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow 180ms var(--motion-ease),translate 180ms var(--motion-ease)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi{transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-popup) var(--motion-ease),translate var(--motion-popup) var(--motion-ease)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi:hover{translate:0 -2px;box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),var(--card-lift)}
  html[data-mode=dark][data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi:hover{box-shadow:0 10px 24px -12px oklch(0 0 0 / .7),var(--card-lift)}
 }
@@ -4806,13 +4806,13 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] :is(#movBody .ledger-symbol,.insight-cat-ico,.cat-icon-tile,#tab-budget .bud-table .catcell .ico) :is(svg,.vi){width:var(--list-ico-glyph);height:var(--list-ico-glyph)}
  @media(hover:hover){html[data-desktop-nav=side] :is(#movBody .ledger-row:hover .ledger-symbol,.insight-category:enabled:hover .insight-cat-ico,.cat-row:hover .cat-icon-tile,#tab-budget .bud-table tbody tr:hover .catcell .ico){box-shadow:0 0 0 1px var(--border)}}
  /* Movimientos */
- html[data-desktop-nav=side] #movBody.mov-history .ledger-entry{grid-template-columns:var(--list-ico-cell) minmax(0,1fr) minmax(64px,.55fr) minmax(max-content,7rem);column-gap:12px;min-height:var(--list-row);padding:4px 0}
- html[data-desktop-nav=side] #movBody.mov-history.selecting .ledger-entry{grid-template-columns:16px var(--list-ico-cell) minmax(0,1fr) minmax(64px,.55fr) auto}
+ html[data-desktop-nav=side] #movBody.mov-history .ledger-entry{grid-template-columns:var(--list-ico-cell) minmax(0,1fr) auto;column-gap:12px;min-height:var(--list-row);padding:4px 0}
+ html[data-desktop-nav=side] #movBody.mov-history.selecting .ledger-entry{grid-template-columns:16px var(--list-ico-cell) minmax(0,1fr) auto}
  html[data-desktop-nav=side] #movBody .ledger-symbol{display:grid;place-items:center}
  html[data-desktop-nav=side] #movBody .ledger-concept{gap:2px;line-height:1.4}
  html[data-desktop-nav=side] #movBody :is(.ledger-concept b,.ledger-amount){font-size:var(--list-title);font-weight:600}
  /* «Gastos por categoría» */
- html[data-desktop-nav=side] .insight-category{grid-template-columns:var(--list-ico-cell) minmax(0,1fr) auto;column-gap:12px;row-gap:6px;min-height:var(--list-row);padding-block:8px}
+ html[data-desktop-nav=side] .insight-category{grid-template-columns:var(--list-ico-cell) minmax(0,1fr) auto auto;column-gap:12px;row-gap:6px;min-height:var(--list-row);padding-block:8px}
  html[data-desktop-nav=side] :is(.insight-cat-name,.insight-category b){font-size:var(--list-title);font-weight:600;line-height:1.4}
  /* Categorías: el campo del nombre ya no pinta su propio gris dentro del resalte de la fila. */
  html[data-desktop-nav=side] .cat-row{min-height:var(--list-row);padding-block:4px}
@@ -4830,7 +4830,7 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  /* Metas: el gris de la cabecera tenía esquinas rectas y salía del borde redondo de la tarjeta. Ahora la tarjeta entera
     responde como las cifras de Inicio: sube 2 px con la sombra de recientes. */
  html[data-desktop-nav=side] #tab-goals :is(.goal-card,.goal-done-group)>summary:hover{background:transparent}
- html[data-desktop-nav=side] #tab-goals .goal-card{transition:translate 180ms var(--motion-ease),box-shadow 180ms var(--motion-ease)}
+ html[data-desktop-nav=side] #tab-goals .goal-card{transition:translate var(--motion-popup) var(--motion-ease),box-shadow var(--motion-popup) var(--motion-ease)}
  @media(hover:hover){
   html[data-desktop-nav=side] #tab-goals .goal-card:has(>summary:hover){box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),0 2px 6px -2px oklch(.21008 .03176 264.66 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent)}
   html[data-mode=dark][data-desktop-nav=side] #tab-goals .goal-card:has(>summary:hover){box-shadow:0 10px 24px -12px oklch(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
@@ -4882,4 +4882,31 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] #tab-analysis>.analysis-toolbar{grid-row:1;margin:0;padding:var(--section-card-pad) var(--section-card-pad) 12px}
  html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{grid-row:2;margin:0;padding:20px var(--section-card-pad) var(--section-card-pad)}
  html[data-desktop-nav=side] #tab-analysis>.analysis-details{grid-row:3;margin-top:var(--section-card-gap)}
+}
+
+/* ==================== 1.10.246: revisión completa de PC (coherencia) ==================== */
+/* Medido en las ocho secciones: cifras grandes de 20 a 32 px con cuatro espaciados, filas de 13 y 14 px, controles de 12 y 13 px,
+   tabla anual en mayúsculas, Ambos y Ajustes sin tarjetas y, en oscuro, una línea en la unión de la cabecera.
+   Una escala: cifra principal 28 px −0.035 em, cifra secundaria 20 px −0.015 em, filas 14 px (--type-item), controles 13 px. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] :is(#analysisAvailable,#bothBody .period-overview strong,#bothBody .both-kpis .kpi .value){font-size:var(--metric-value-size);font-weight:600;line-height:1.2;letter-spacing:-.035em}
+ html[data-desktop-nav=side] .analysis-readout-values dd{letter-spacing:-.015em}
+ html[data-desktop-nav=side] :is(#tab-goals .goal-summary-copy>b,#tab-goals .goal-pct,.settings-home-row .settings-home-copy>b,#settingsStatusTitle,.both-share>.section-title){font-size:var(--type-item)}
+ html[data-desktop-nav=side] .both-share>.section-title{letter-spacing:0}
+ html[data-desktop-nav=side] #tab-movs :is(.mov-view-label,#btnSelect .sel-t){font-size:var(--type-control)}
+ html[data-desktop-nav=side] :is(h2,h3).section-title{letter-spacing:-.02em}
+ /* Tabla anual: rótulos en caja de oración, como la tabla de Presupuesto. */
+ html[data-desktop-nav=side] .year-table thead th{text-transform:none;letter-spacing:0;font-size:var(--type-meta)}
+ /* Ambos y Ajustes toman la tarjeta común de las demás secciones. */
+ html[data-desktop-nav=side] :is(#bothBody .period-overview,#bothBody .both-kpis>.kpi,#bothBody .grid2.top>*,#bothExtra,#settingsStatus,#tab-settings .settings-home){background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift);padding:var(--section-card-pad)}
+ html[data-desktop-nav=side] #bothBody .both-kpis{gap:var(--section-card-gap)}
+ html[data-desktop-nav=side] #bothBody .grid2.top{gap:var(--section-card-gap)}
+ html[data-desktop-nav=side] #bothBody{gap:var(--section-card-gap)}
+ html[data-desktop-nav=side] #bothBody .both-kpis{border-bottom:0}
+ html[data-desktop-nav=side] #bothExtra>summary{border:0;background:transparent;padding:0}
+ html[data-desktop-nav=side] #settingsStatus{margin-bottom:var(--section-card-gap)}
+ /* Inicio: los títulos ya no llevan pastilla (1.10.238), así que van al borde del contenido de su tarjeta, como las cifras y las filas. */
+ html[data-desktop-nav=side] #tab-dashboard :is(#activityTitle,#dashboardActivityTitle,#dashboardEvolutionTitle){padding-inline:0}
+ /* Oscuro: el brillo interior de --card-lift dibujaba una línea donde la cabecera se une al contenido. */
+ html[data-mode=dark][data-desktop-nav=side] main.wrap{box-shadow:0 1px 2px oklch(0 0 0 / .5),0 16px 36px -12px oklch(0 0 0 / .7)}
 }

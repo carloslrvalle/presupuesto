@@ -61,12 +61,15 @@ function applyTheme(id){
 // Desde 1.10.156: Geist Sans en títulos; Inter en texto, cifras y etiquetas pequeñas (mejor lectura a 11–14 px).
 // Desde 1.10.224 se puede cambiar Inter por JetBrains Mono; la preferencia es de este dispositivo.
 // Desde 1.10.233 la opción por defecto usa solo Inter: Geist e Inter son sans casi iguales y juntas parecían un error; Geist queda para contrastar con la mono. El id se conserva por las preferencias guardadas.
+// Desde 1.10.247 la predeterminada es Geist: nítida y compacta, con cifras firmes. Manrope (1.10.245) se retiró por pedido del usuario;
+// una preferencia guardada «manrope» cae a la predeterminada.
 const APP_FONTS=[
+ {id:'geist',name:'Geist',note:'Geist en títulos, texto, importes y etiquetas.',body:'Geist',head:'Geist'},
  {id:'geist-inter',name:'Inter',note:'Inter en títulos, texto, importes y etiquetas.',body:'Inter',head:'Inter'},
  {id:'geist-mono',name:'Geist · JetBrains Mono',note:'Geist en títulos; JetBrains Mono en texto, importes y etiquetas.',body:'JetBrains Mono',head:'Geist'}
 ];
 const fontKey='budgetPlanner.font';
-let fontPreference='geist-inter';
+let fontPreference='geist';
 try{const stored=localData.readText(fontKey);if(APP_FONTS.some(f=>f.id===stored))fontPreference=stored;}catch(error){/* Sin preferencia local, se usa la fuente por defecto. */}
 function currentFont(){return APP_FONTS.find(f=>f.id===fontPreference)||APP_FONTS[0];}
 function setAppFont(id){
@@ -90,6 +93,7 @@ function refreshFontLayout(){
 let activeFontId;
 function applyAppFont(){
  const root=document.documentElement,font=currentFont();
+ root.dataset.appFont=font.id;
  root.style.setProperty('--font-body','"'+font.body+'", system-ui, sans-serif');
  root.style.setProperty('--font-head','"'+font.head+'", "'+font.body+'", system-ui, sans-serif');
  if(activeFontId===font.id)return;

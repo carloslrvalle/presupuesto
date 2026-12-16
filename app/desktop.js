@@ -68,7 +68,9 @@ sidebarToggle.onclick=()=>{
  // El pie y el botón de plegar cambian de forma y de sitio: aparecen en su nuevo lugar con un fundido, sin verse saltar.
  for(const el of [desktopSidebar.querySelector('.side-foot'),...(sidebarCollapsed?[]:[sidebarToggle])])anims.push(el.animate([{opacity:0},{opacity:1}],{...timing,easing:'linear'}));
  if(dx){
-  const slide=[{translate:dx+'px 0'},{translate:'0 0'}];
+  // El ancho de la barra solo puede animarse en el hilo principal; el deslizamiento iría en el compositor y, con cuadros lentos,
+  // se adelantaba y la página se metía bajo la barra. Una propiedad propia que el compositor no anima mantiene los dos en el mismo hilo y al paso.
+  const slide=[{translate:dx+'px 0','--side-sync':'0'},{translate:'0 0','--side-sync':'1'}];
   for(const el of [$('.topbar'),page])anims.push(el.animate(slide,timing));
   anims.push(document.body.animate(slide,{...timing,pseudoElement:'::before'}),document.documentElement.animate(slide,{...timing,pseudoElement:'::after'}));
  }

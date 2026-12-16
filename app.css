@@ -4603,6 +4603,26 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  .nav-tip{position:fixed;z-index:60;top:0;inset-inline-start:0;display:grid;gap:1px;padding:7px 10px;border-radius:var(--radius);background:var(--inverse);color:var(--on-inverse);font-size:12px;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden}
  .nav-tip.show{opacity:1;visibility:visible}
  .nav-tip small{opacity:.72;font-size:12px}
+ /* Barra plegada (1.10.252): una cápsula blanca con los iconos en columna; la sección elegida se marca con una barra de tinta
+    en el borde y su icono en tinta, sin fondo. Todo cambia con transform, opacidad o color en --motion-panel con --motion-data-ease, como el ancho. */
+ html[data-desktop-nav=side] #desktopSidebar{isolation:isolate}
+ html[data-desktop-nav=side] #desktopSidebar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:var(--radius-card);background:var(--bg);box-shadow:inset 0 0 0 1px var(--border),var(--shadow-xs);opacity:0;transition:opacity var(--motion-panel) var(--motion-data-ease)}
+ html[data-sidebar-rail] #desktopSidebar::before{opacity:1}
+ /* El menú no recorta: la barra de la sección elegida asoma hasta el borde de la cápsula. */
+ html[data-desktop-nav=side] #tabs{overflow:visible}
+ html[data-desktop-nav=side] #tabs>button{overflow:visible;transition:background-color var(--motion-panel) var(--motion-data-ease),box-shadow var(--motion-panel) var(--motion-data-ease),color var(--motion-panel) var(--motion-data-ease)}
+ html[data-desktop-nav=side] #tabs>button::before{content:"";position:absolute;inset-inline-start:calc(-1 * var(--side-pad));top:50%;width:3px;height:20px;margin-top:-10px;border-radius:0 3px 3px 0;background:var(--text);transform:scaleY(0);transition:transform var(--motion-panel) var(--motion-data-ease)}
+ html[data-sidebar-rail] #tabs>button.active{background:transparent;box-shadow:none}
+ html[data-sidebar-rail] #tabs>button.active::before{transform:scaleY(1)}
+ /* Pie plegado: filo arriba y avatar, modo de color y ajustes en columna. */
+ html[data-sidebar-rail] .side-foot{padding-top:8px;border-radius:0;border-top-color:var(--border)}
+ html[data-sidebar-rail] .side-tools{flex-direction:column;gap:2px}
+ html[data-sidebar-rail] .side-theme{display:flex}
+ html[data-sidebar-rail] .side-theme>button,html[data-sidebar-rail] .side-settings{width:var(--side-slot);height:var(--side-slot)}
+ /* Al cambiar de modo, el botón de plegar y el gato cambian de sitio: no se ven viajar, se funden en su nuevo lugar (desktop.js). */
+ #desktopSidebar.switching :is(.side-toggle,.side-brand){transition:none}
+ /* Al abrir, los nombres aparecen cuando ya hay sitio para ellos. */
+ html:not([data-sidebar-rail]) #desktopSidebar :is(#tabs .tb-t,#profNm),html:not([data-sidebar-rail]) #desktopSidebar #fab::after{transition-delay:60ms}
 }
 @media(prefers-reduced-motion:reduce){#desktopSidebar *,#desktopSidebar *::before{transition:none!important}}
 @media(forced-colors:active){html[data-desktop-nav=side] #tabs>button.active{outline:2px solid CanvasText;outline-offset:-2px}}

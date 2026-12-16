@@ -36,7 +36,6 @@ sidebarToggle.innerHTML='<svg class="vi" viewBox="0 0 24 24" fill="none" stroke=
 const sideBrand=document.createElement('div');sideBrand.className='side-brand';
 sideBrand.innerHTML='<span class="side-logo"><svg aria-hidden="true"><use href="#cat-mark"/></svg></span>';
 desktopSidebar.querySelector('.side-head').append(sideBrand,sidebarToggle);
-const SIDEBAR_MS=180;
 function applySidebarMode(){
  const rail=sidebarCollapsed||!desktopSidebarSpace.matches;
  document.documentElement.toggleAttribute('data-sidebar-rail',rail);
@@ -47,22 +46,35 @@ function applySidebarMode(){
  hideNavTip();
  requestAnimationFrame(fitMetricValues);
 }
-// Plegado de 180 ms (excepción documentada en DESIGN.md): la barra anima su ancho y la página se desliza como un bloque.
+// Plegado en --motion-panel con --motion-data-ease (excepción documentada en DESIGN.md): la barra anima su ancho y la página se desliza como un bloque.
+// Curva de entrada y salida suaves: con --motion-ease el primer cuadro ya recorría más de la mitad y se veía un corte.
 // La página toma su ancho final de una vez, así los gráficos se ajustan una sola vez y no en cada cuadro.
+let sidebarAnims=[];
 sidebarToggle.onclick=()=>{
  const page=$('main.wrap'),fromWidth=desktopSidebar.offsetWidth,fromLeft=page.getBoundingClientRect().left;
+ // Un clic a mitad de camino parte de donde se ve todo ahora: se miden las posiciones y luego se cancela el plegado anterior.
+ for(const a of sidebarAnims)a.cancel();
  sidebarCollapsed=!sidebarCollapsed;
  try{localData.writeText(sidebarKey,sidebarCollapsed?'collapsed':'expanded');}catch(e){/* La preferencia dura solo esta sesión. */}
+ // La clase va en la barra y no en <html>: así quitarla al final no recalcula los estilos de toda la página.
+ const motion=!reduceMotion();
+ desktopSidebar.classList.toggle('switching',motion);
  applySidebarMode();
- if(reduceMotion())return;
+ if(!motion)return;
  const zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
- const dx=(fromLeft-page.getBoundingClientRect().left)/zoom,timing={duration:SIDEBAR_MS,easing:MOTION.ease};
- desktopSidebar.animate([{width:fromWidth+'px'},{width:desktopSidebar.offsetWidth+'px'}],timing);
- if(!dx)return;
- const slide=[{translate:dx+'px 0'},{translate:'0 0'}];
- for(const el of [$('.topbar'),page])el.animate(slide,timing);
- document.body.animate(slide,{...timing,pseudoElement:'::before'});
- document.documentElement.animate(slide,{...timing,pseudoElement:'::after'});
+ const dx=(fromLeft-page.getBoundingClientRect().left)/zoom,timing={duration:MOTION.panel,easing:MOTION.dataEase};
+ const anims=sidebarAnims=[desktopSidebar.animate([{width:fromWidth+'px'},{width:desktopSidebar.offsetWidth+'px'}],timing)];
+ anims[0].finished.then(()=>desktopSidebar.classList.remove('switching'),()=>{});
+ // El pie y el botón de plegar cambian de forma y de sitio: aparecen en su nuevo lugar con un fundido, sin verse saltar.
+ for(const el of [desktopSidebar.querySelector('.side-foot'),...(sidebarCollapsed?[]:[sidebarToggle])])anims.push(el.animate([{opacity:0},{opacity:1}],{...timing,easing:'linear'}));
+ if(dx){
+  const slide=[{translate:dx+'px 0'},{translate:'0 0'}];
+  for(const el of [$('.topbar'),page])anims.push(el.animate(slide,timing));
+  anims.push(document.body.animate(slide,{...timing,pseudoElement:'::before'}),document.documentElement.animate(slide,{...timing,pseudoElement:'::after'}));
+ }
+ // Los dos primeros cuadros redibujan la página con su nuevo ancho y tardan más: el movimiento espera quieto en su inicio y arranca después, sin saltos.
+ for(const a of anims)a.pause();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const a of anims)if(a.playState==='paused')a.play();}));
 };
 desktopSidebarSpace.addEventListener('change',()=>applySidebarMode());
 // Separador entre las secciones del día a día y las herramientas; flechas para recorrer el menú.

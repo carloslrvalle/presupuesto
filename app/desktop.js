@@ -51,7 +51,7 @@ function applySidebarMode(){
 // La página toma su ancho final de una vez, así los gráficos se ajustan una sola vez y no en cada cuadro.
 let sidebarAnims=[];
 sidebarToggle.onclick=()=>{
- const page=$('main.wrap'),fromWidth=desktopSidebar.offsetWidth,fromLeft=page.getBoundingClientRect().left;
+ const page=$('main.wrap'),fromWidth=desktopSidebar.offsetWidth,fromLeft=page.getBoundingClientRect().left,fromSide=desktopSidebar.getBoundingClientRect().left;
  // Un clic a mitad de camino parte de donde se ve todo ahora: se miden las posiciones y luego se cancela el plegado anterior.
  for(const a of sidebarAnims)a.cancel();
  sidebarCollapsed=!sidebarCollapsed;
@@ -62,15 +62,18 @@ sidebarToggle.onclick=()=>{
  applySidebarMode();
  if(!motion)return;
  const zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
+ // En pantallas anchas el marco se centra: al plegar, la barra también cambia de sitio y no solo de ancho.
+ const sideDx=(fromSide-desktopSidebar.getBoundingClientRect().left)/zoom;
  const dx=(fromLeft-page.getBoundingClientRect().left)/zoom,timing={duration:MOTION.panel,easing:MOTION.dataEase};
- const anims=sidebarAnims=[desktopSidebar.animate([{width:fromWidth+'px'},{width:desktopSidebar.offsetWidth+'px'}],timing)];
+ const anims=sidebarAnims=[desktopSidebar.animate([{width:fromWidth+'px',translate:sideDx+'px 0'},{width:desktopSidebar.offsetWidth+'px',translate:'0 0'}],timing)];
  anims[0].finished.then(()=>desktopSidebar.classList.remove('switching'),()=>{});
  // El pie y el botón de plegar cambian de forma y de sitio: aparecen en su nuevo lugar con un fundido, sin verse saltar.
  for(const el of [desktopSidebar.querySelector('.side-foot'),...(sidebarCollapsed?[]:[sidebarToggle])])anims.push(el.animate([{opacity:0},{opacity:1}],{...timing,easing:'linear'}));
  if(dx){
   // El ancho de la barra solo puede animarse en el hilo principal; el deslizamiento iría en el compositor y, con cuadros lentos,
   // se adelantaba y la página se metía bajo la barra. Una propiedad propia que el compositor no anima mantiene los dos en el mismo hilo y al paso.
-  const slide=[{translate:dx+'px 0','--side-sync':'0'},{translate:'0 0','--side-sync':'1'}];
+  // Su valor no cambia y no se hereda (@property en app.css): así no recalcula los estilos de la página a mitad del movimiento.
+  const slide=[{translate:dx+'px 0','--side-sync':'0'},{translate:'0 0','--side-sync':'0'}];
   for(const el of [$('.topbar'),page])anims.push(el.animate(slide,timing));
   anims.push(document.body.animate(slide,{...timing,pseudoElement:'::before'}),document.documentElement.animate(slide,{...timing,pseudoElement:'::after'}));
  }

@@ -4514,6 +4514,8 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
    Una sola superficie sobre el lienzo, fija a la altura de la ventana (sin medidas en JS).
    Rejilla: casilla de icono de 40 px a 10 px del borde interior; los iconos no se mueven al plegar.
    Abierta 224 px, plegada 60 px. El plegado anima el ancho 180 ms (excepción documentada en DESIGN.md). */
+/* Ancla del plegado (desktop.js): fuerza que el deslizamiento de la página vaya en el hilo principal, al paso del ancho de la barra. Sin herencia: no toca los estilos de los hijos. */
+@property --side-sync{syntax:'<number>';inherits:false;initial-value:0}
 /* Fuera de la consulta: en teléfono la barra no existe (antes asomaban el gato y los botones del pie al final de la página). */
 #desktopSidebar{display:none}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){

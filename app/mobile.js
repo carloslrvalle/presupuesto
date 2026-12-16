@@ -475,7 +475,8 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
     mobileHomeMetrics.querySelector('.home-ratio').textContent = periodIncome > 0 ? `${pctTxt(periodSpend / periodIncome * 100)} de tus ingresos` : 'Sin ingresos en el período';
   }
   if (!max){
-    mobileHomeChart.innerHTML = `<p class="mobile-home-empty">Sin ${noun} registrados en este período.</p>`;
+    // Sin datos no hay gráfico: el historial de abajo ya muestra el estado vacío con su acción.
+    mobileHomeChart.replaceChildren();
     if (focused) mobileHomeSelector.querySelector('.active').focus({preventScroll:true});
     return;
   }

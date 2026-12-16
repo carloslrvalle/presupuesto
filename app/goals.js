@@ -39,7 +39,7 @@ function renderGoals(){
   const grid = $('#goalsGrid'), newGoal = $('#btnNewGoal');
   newGoal.hidden = true;
   if (!myGoals().length){
-    grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty" style="height:160px;gap:10px"><div class="empty-ic">${ic('piggy-bank')}</div><div>Crea tu primera meta: fondo de emergencia, viaje, laptop…</div><button class="btn primary" data-goal-new>${ic('plus')} Nueva meta</button></div></div>`;
+    grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty es"><div class="empty-ic">${ic('piggy-bank')}</div><div class="es-t">Crea tu primera meta: fondo de emergencia, viaje, laptop…</div><button class="btn sm" data-goal-new>${ic('plus')} Nueva meta</button></div></div>`;
     if (activeTab() === 'goals') updateCreationControls();
     return;
   }

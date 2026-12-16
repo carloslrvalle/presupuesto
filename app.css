@@ -770,7 +770,7 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  .mobile-home-trend{--home-plot-height:var(--mobile-overview-plot-height);display:block;margin-inline:calc(-1 * var(--page-gutter));color:var(--expense-chart)}
  #tab-dashboard [data-home-kind=income]>.mobile-home-trend{color:var(--income-chart)}
  .mobile-home-plot{position:relative;height:var(--home-plot-height)}
- .mobile-home-empty{display:grid;align-items:center;min-height:var(--home-plot-height);margin:0;padding-inline:var(--page-gutter);color:var(--muted);font-size:var(--type-control)}
+ .mobile-home-trend:empty{display:none}
  .mobile-home-trend svg{display:block;width:100%;height:100%;--edge-fade:4%;-webkit-mask-image:linear-gradient(90deg,transparent,oklch(0 0 0 / .15) calc(var(--edge-fade)*.25),oklch(0 0 0 / .5) calc(var(--edge-fade)*.55),oklch(0 0 0) var(--edge-fade),oklch(0 0 0) calc(100% - var(--edge-fade)),oklch(0 0 0 / .5) calc(100% - var(--edge-fade)*.55),oklch(0 0 0 / .15) calc(100% - var(--edge-fade)*.25),transparent);mask-image:linear-gradient(90deg,transparent,oklch(0 0 0 / .15) calc(var(--edge-fade)*.25),oklch(0 0 0 / .5) calc(var(--edge-fade)*.55),oklch(0 0 0) var(--edge-fade),oklch(0 0 0) calc(100% - var(--edge-fade)),oklch(0 0 0 / .5) calc(100% - var(--edge-fade)*.55),oklch(0 0 0 / .15) calc(100% - var(--edge-fade)*.25),transparent)}
  /* En Ambos, el trazo también distingue gastos de ingresos, no solo el color. */
  [data-home-kind=both] .mobile-home-series[data-kind=expense] .mobile-weekly-line{stroke-dasharray:5 3;stroke-linecap:butt}
@@ -4514,12 +4514,13 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
    Una sola superficie sobre el lienzo, fija a la altura de la ventana (sin medidas en JS).
    Rejilla: casilla de icono de 40 px a 10 px del borde interior; los iconos no se mueven al plegar.
    Abierta 224 px, plegada 60 px. El plegado anima el ancho 180 ms (excepción documentada en DESIGN.md). */
+/* Fuera de la consulta: en teléfono la barra no existe (antes asomaban el gato y los botones del pie al final de la página). */
+#desktopSidebar{display:none}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--side-pad:10px;--side-slot:40px}
  html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:60px}
  html[data-desktop-nav=side] .topbar .brand{display:none}
  html[data-desktop-nav=side] main.wrap{flex:1 0 auto}
- #desktopSidebar{display:none}
  html[data-desktop-nav=side] #desktopSidebar{position:fixed;z-index:20;inset:var(--sidebar-inset) auto var(--sidebar-inset) calc(var(--frame-left) + var(--sidebar-inset));display:flex;flex-direction:column;width:var(--desktop-sidebar-width);padding:var(--side-pad);overflow:hidden;contain:layout paint;color:var(--text)}
  /* Filas: casilla de icono fija y nombre que se desvanece al plegar; el ancho de la barra recorta lo que sobra. */
  #desktopSidebar :is(#tabs>button,#fab,.side-toggle,.side-settings){-webkit-tap-highlight-color:transparent}
@@ -4532,8 +4533,9 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  .side-logo{display:grid;place-items:center;flex:none;width:var(--side-slot);height:var(--side-slot);color:var(--text)}
  .side-logo>svg{width:30px;height:30px}
  html[data-sidebar-rail] .side-toggle{position:absolute;inset-inline-start:0;top:0;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease)}
- html[data-sidebar-rail] .side-head:focus-within .side-toggle{opacity:1}
- html[data-sidebar-rail] .side-head:focus-within:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}
+ /* Solo el foco de teclado: tras plegar con el ratón el botón conserva el foco y el gato no debe desaparecer. */
+ html[data-sidebar-rail] .side-toggle:focus-visible{opacity:1}
+ html[data-sidebar-rail] .side-head:has(>.side-toggle:focus-visible) .side-brand{opacity:0}
  @media(hover:hover){html[data-sidebar-rail] .side-head:hover .side-toggle{opacity:1} html[data-sidebar-rail] .side-head:hover:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}}
  /* Táctil: sin hover que revele el botón, se muestra siempre en lugar del gato. */
  @media(hover:none){html[data-sidebar-rail] .side-toggle{opacity:1} html[data-sidebar-rail] .side-head:has(>.side-toggle:not([hidden])) .side-brand{opacity:0}}

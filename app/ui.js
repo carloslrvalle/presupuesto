@@ -637,6 +637,8 @@ function showTab(name, scrollTop = 0){
     s.classList.toggle('active', s === section);
     if(s !== section && s._motion){s._motion.cancel();s._motion=null;}
   });
+  if(entering && showTab.booted && section && !reduceMotion()){section._motion?.cancel();section._motion=section.animate([{opacity:0},{opacity:1}],{duration:220,easing:'cubic-bezier(.2,0,0,1)'});}
+  showTab.booted=true;
   const enterMobileBudget = name === 'budget' && entering && mobileLayout.matches;
   if (enterMobileBudget) resetMobileBudgetWeek();
   if (name === 'analysis' && currentMonth !== analysisSelectedMonth) dirty.add(name);

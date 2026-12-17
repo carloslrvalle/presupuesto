@@ -34,7 +34,9 @@ sidebarToggle.innerHTML='<svg class="vi" viewBox="0 0 24 24" fill="none" stroke=
 // Marca: la cabeza del gato del icono de la app, redibujada simétrica y más redonda con formas geométricas
 // Un solo trazado: ojos y nariz son huecos, sin máscara. Mismo trazado que icon.svg. Toma el color del texto.
 const sideBrand=document.createElement('div');sideBrand.className='side-brand';
-sideBrand.innerHTML='<span class="side-logo"><svg aria-hidden="true"><use href="#cat-mark"/></svg></span>';
+// Abierta, la cabeza es la de un gato echado: la cabeza baja 2.6 px hasta apoyar la barbilla en el suelo, lomo que sube hasta la cadera, muslo marcado como hueco (igual que los ojos) y cola en el suelo.
+// Medidas en px de la cabecera: la cabeza ocupa x 5.8–34.3, y 8.3–31.9; el ojo derecho x 24.9–28.5, y 21.3–24.9. Nada se dibuja detrás de los ojos.
+sideBrand.innerHTML='<span class="side-logo"><svg aria-hidden="true"><use href="#cat-mark"/></svg></span><svg class="side-cat-body" viewBox="0 0 104 40" aria-hidden="true"><defs><mask id="sideCatThigh" maskUnits="userSpaceOnUse" x="0" y="0" width="104" height="40"><rect width="104" height="40" fill="#fff"/><path d="M57.5 34.5C55.5 27.5 60 22 66.5 22C71.5 22 75 25 75.8 28.5" fill="none" stroke="#000" stroke-width="1.4" stroke-linecap="round"/></mask></defs><path mask="url(#sideCatThigh)" d="M30 17.5C36 17 42 16.4 48 15.6C55 14.6 61 13.2 67 13.4C75 13.7 80.5 19 80.5 25C80.5 30 78.5 34.5 73 34.5H33C30.6 34.5 28.8 33.6 27.8 32.2Z"/><path class="side-cat-tail" d="M77 32.2C86 34.6 93 33 95 27.5C96.2 24 94 21.6 91.5 22.8"/></svg>';
 desktopSidebar.querySelector('.side-head').append(sideBrand,sidebarToggle);
 function applySidebarMode(){
  const rail=sidebarCollapsed||!desktopSidebarSpace.matches;
@@ -51,6 +53,8 @@ function applySidebarMode(){
 // La página toma su ancho final de una vez, así los gráficos se ajustan una sola vez y no en cada cuadro.
 let sidebarAnims=[];
 sidebarToggle.onclick=()=>{
+ const catBody=sideBrand.querySelector('.side-cat-body'),catStyle=getComputedStyle(catBody),catFrom={clipPath:catStyle.clipPath,translate:catStyle.translate};
+ const catHead=sideBrand.querySelector('.side-logo>svg'),headFrom={translate:getComputedStyle(catHead).translate};
  const page=$('main.wrap'),fromWidth=desktopSidebar.offsetWidth,fromLeft=page.getBoundingClientRect().left,fromSide=desktopSidebar.getBoundingClientRect().left;
  // Un clic a mitad de camino parte de donde se ve todo ahora: se miden las posiciones y luego se cancela el plegado anterior.
  for(const a of sidebarAnims)a.cancel();
@@ -67,6 +71,8 @@ sidebarToggle.onclick=()=>{
  const dx=(fromLeft-page.getBoundingClientRect().left)/zoom,timing={duration:MOTION.panel,easing:MOTION.dataEase};
  const anims=sidebarAnims=[desktopSidebar.animate([{width:fromWidth+'px',translate:sideDx+'px 0'},{width:desktopSidebar.offsetWidth+'px',translate:'0 0'}],timing)];
  anims[0].finished.then(()=>desktopSidebar.classList.remove('switching'),()=>{});
+ // El cuerpo del gato va en la misma lista: espera y arranca con el ancho de la barra, cuadro a cuadro.
+ anims.push(catBody.animate([catFrom,{clipPath:getComputedStyle(catBody).clipPath,translate:getComputedStyle(catBody).translate}],timing),catHead.animate([headFrom,{translate:getComputedStyle(catHead).translate}],timing));
  // El pie y el botón de plegar cambian de forma y de sitio: aparecen en su nuevo lugar con un fundido, sin verse saltar.
  for(const el of [desktopSidebar.querySelector('.side-foot'),...(sidebarCollapsed?[]:[sidebarToggle])])anims.push(el.animate([{opacity:0},{opacity:1}],{...timing,easing:'linear'}));
  if(dx){
@@ -147,6 +153,8 @@ function updateDesktopNavigation(){
  const active=activeTab()==='settings';desktopSettings.classList.toggle('active',active);
  if(active)desktopSettings.setAttribute('aria-current','page');else desktopSettings.removeAttribute('aria-current');
  const tab=activeTab();
+ const nextTitle=desktopSectionNames[tab]||$(`#tabs [data-tab="${tab}"]`)?.getAttribute('aria-label')||'';
+ if(desktopSectionTitle.textContent&&nextTitle!==desktopSectionTitle.textContent&&!reduceMotion())desktopSectionTitle.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,0,0,1)'});
  desktopSectionTitle.textContent=desktopSectionNames[tab]||$(`#tabs [data-tab="${tab}"]`)?.getAttribute('aria-label')||'';
  queueRecentFit();
  mobileGreeting.lastElementChild.textContent=mobileGreeting.lastElementChild.title=profOf(activeProfile).name;
@@ -208,3 +216,28 @@ function fitRecent(){
 function queueRecentFit(){queueRecentFit.frame||=requestAnimationFrame(()=>{queueRecentFit.frame=0;fitRecent();});}
 new ResizeObserver(queueRecentFit).observe($('#tab-dashboard'));
 addEventListener('resize',queueRecentFit);
+
+// Fondo de la sección elegida en la barra abierta: una sola pieza que se desliza a la fila nueva (220 ms, como los filtros de compras).
+const sideInd=document.createElement('span');sideInd.className='side-ind';sideInd.setAttribute('aria-hidden','true');$('#tabs').prepend(sideInd);
+function placeSideInd(animate=true){
+ const b=$('#tabs>button.active');
+ if(!b||document.documentElement.dataset.desktopNav!=='side'||!b.offsetHeight){sideInd.classList.remove('ready');return;}
+ const geometry={top:b.offsetTop+'px',height:b.offsetHeight+'px'};
+ if(animate&&sideInd.classList.contains('ready'))moveIndicator(sideInd,geometry,null,360);
+ else{sideInd._motion?.cancel();Object.assign(sideInd.style,geometry);}
+ sideInd.classList.add('ready');
+}
+// Cada cambio de sección mueve al gato una vez: abierta, la cola da un coletazo; plegada, la cabeza se ladea. Se interrumpe con el siguiente.
+let catTab=$('#tabs>button.active')?.dataset.tab,catMotion=null;
+function nudgeCat(){
+ const tab=$('#tabs>button.active')?.dataset.tab;if(!tab||tab===catTab)return;catTab=tab;
+ if(reduceMotion()||document.documentElement.dataset.desktopNav!=='side')return;
+ catMotion?.cancel();
+ const rail=document.documentElement.hasAttribute('data-sidebar-rail');
+ const sway='cubic-bezier(.37,0,.63,1)';
+ catMotion=rail?sideBrand.querySelector('.side-logo>svg').animate([{rotate:'0deg',easing:sway},{rotate:'-6deg',offset:.4,easing:sway},{rotate:'2deg',offset:.75,easing:sway},{rotate:'0deg'}],{duration:900})
+  :sideBrand.querySelector('.side-cat-tail').animate([{rotate:'0deg',easing:sway},{rotate:'-14deg',offset:.4,easing:sway},{rotate:'4deg',offset:.75,easing:sway},{rotate:'0deg'}],{duration:1000});
+}
+new MutationObserver(list=>{if(list.some(r=>r.target!==sideInd)){placeSideInd();nudgeCat();}}).observe($('#tabs'),{subtree:true,attributeFilter:['class']});
+new ResizeObserver(()=>placeSideInd(false)).observe($('#tabs'));
+placeSideInd(false);

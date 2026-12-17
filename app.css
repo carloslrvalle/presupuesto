@@ -3325,7 +3325,7 @@ html[data-large-text] .month-nav{height:auto}
  #mobileHomeSync.local::before{background:var(--muted)}
  #mobileHomeSync.err::before{background:var(--destructive)}
  #mobileHomeSync.busy::before{animation:none}
- :is(.mobile-view-heading,.settings-intro h2,#bothBody .both-head h2){font-size:var(--type-section)}
+ .mobile-view-heading,.settings-intro h2,#bothBody .both-head h2{font-size:var(--type-section)}
  .mobile-profile-host{margin:0 0 12px}
  .mobile-profile-host .top-pair{width:100%;box-sizing:border-box}
  .mobile-profile-host .sync-badge{display:none}
@@ -4510,13 +4510,13 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 /* ==================== Barra lateral de PC (1.10.220) ====================
    Una sola superficie sobre el lienzo, fija a la altura de la ventana (sin medidas en JS).
    Rejilla: casilla de icono de 40 px a 10 px del borde interior; los iconos no se mueven al plegar.
-   Abierta 224 px, plegada 60 px. El plegado anima el ancho 180 ms (excepción documentada en DESIGN.md). */
+   Abierta 200 px (1.10.262; antes 224), plegada 60 px. El plegado anima el ancho 180 ms (excepción documentada en DESIGN.md). */
 /* Ancla del plegado (desktop.js): fuerza que el deslizamiento de la página vaya en el hilo principal, al paso del ancho de la barra. Sin herencia: no toca los estilos de los hijos. */
 @property --side-sync{syntax:'<number>';inherits:false;initial-value:0}
 /* Fuera de la consulta: en teléfono la barra no existe (antes asomaban el gato y los botones del pie al final de la página). */
 #desktopSidebar{display:none}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side]{--desktop-sidebar-width:224px;--side-pad:10px;--side-slot:40px}
+ html[data-desktop-nav=side]{--desktop-sidebar-width:200px;--side-pad:10px;--side-slot:40px}
  html[data-desktop-nav=side][data-sidebar-rail]{--desktop-sidebar-width:60px}
  html[data-desktop-nav=side] .topbar .brand{display:none}
  html[data-desktop-nav=side] main.wrap{flex:1 0 auto}
@@ -5127,3 +5127,32 @@ html[data-desktop-nav=side] .analysis-metrics-label{position:absolute;width:1px;
  #shopBody:not([data-ordering]) .shop-move{display:none}
  #shopBody:not([data-ordering]) .shop-links{grid-column:2/-1}
 }
+
+/* 1.10.262 · Títulos y barra lateral más calmos.
+   Título de sección de PC 22 px 600 (antes 28 px 700); en el teléfono el título sube a 24 px 700. */
+html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Sección elegida: fondo plano sin borde ni sombra, que se desliza (desktop.js, placeSideInd). Plegada sigue la barra de tinta. */
+ html[data-desktop-nav=side] #tabs{position:relative}
+ html[data-desktop-nav=side] #tabs>button{z-index:1}
+ html[data-desktop-nav=side] #tabs>button.active{background:transparent;box-shadow:none;font-weight:600}
+ .side-ind{position:absolute;z-index:0;inset-inline:0;top:0;height:0;border-radius:var(--radius-row);background:color-mix(in srgb,var(--text) 8%,transparent);transform-origin:top left;pointer-events:none;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+ .side-ind.ready{opacity:1}
+ html[data-sidebar-rail] .side-ind{opacity:0}
+ /* Gato echado: la cabeza es el logo de siempre; cuerpo y cola salen de detrás de ella al abrir y se recogen al plegar.
+    Lo anima desktop.js junto con el ancho de la barra (mismos tiempos y la misma espera de dos cuadros). */
+ .side-brand{position:relative}
+ .side-logo{position:relative;z-index:1}
+ /* Mismo origen que la casilla del logo: las coordenadas del dibujo son las de la cabecera (desktop.js). */
+ .side-cat-body{position:absolute;top:0;inset-inline-start:0;width:104px;height:var(--side-slot);overflow:visible;fill:currentColor;pointer-events:none;clip-path:inset(0 0 0 0 round 0 16px 16px 0)}
+ .side-cat-tail{fill:none;stroke:currentColor;stroke-width:3.2;stroke-linecap:round;transform-box:view-box;transform-origin:77px 32.2px;transition:rotate 420ms var(--motion-ease)}
+ /* Abierta, la cabeza baja hasta el suelo del cuerpo (barbilla en y 34.5): sin hueco bajo la cara. Plegada vuelve al centro de la casilla. */
+ html:not([data-sidebar-rail]) .side-logo>svg{translate:0 2.6px}
+ html[data-sidebar-rail] .side-cat-body{clip-path:inset(0 100% 0 0 round 0 16px 16px 0);translate:-8px 0}
+ /* Al pasar el puntero por la cabecera abierta, la cola se mueve una vez. */
+ @media(hover:hover){html:not([data-sidebar-rail]) .side-head:hover .side-cat-tail{rotate:-14deg}}
+ [dir=rtl] .side-cat-body{scale:-1 1}
+ @media(prefers-reduced-motion:reduce){.side-cat-body,.side-cat-tail,.side-ind{transition:none}}
+}
+/* Teléfono: el título de la sección sube a 24 px 700, con aire antes de lo que encabeza. */
+@media(max-width:600px){.tab>.mobile-view-heading{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-block:4px 16px}}

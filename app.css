@@ -4510,9 +4510,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 /* ==================== Barra lateral de PC (1.10.220) ====================
    Una sola superficie sobre el lienzo, fija a la altura de la ventana (sin medidas en JS).
    Rejilla: casilla de icono de 40 px a 10 px del borde interior; los iconos no se mueven al plegar.
-   Abierta 200 px (1.10.262; antes 224), plegada 60 px. El plegado anima el ancho 180 ms (excepción documentada en DESIGN.md). */
-/* Ancla del plegado (desktop.js): fuerza que el deslizamiento de la página vaya en el hilo principal, al paso del ancho de la barra. Sin herencia: no toca los estilos de los hijos. */
-@property --side-sync{syntax:'<number>';inherits:false;initial-value:0}
+   Abierta 200 px (1.10.262; antes 224), plegada 60 px. El plegado va solo con translate y opacity (1.10.264, desktop.js): la barra se recorta como una ventana que se desliza. */
 /* Fuera de la consulta: en teléfono la barra no existe (antes asomaban el gato y los botones del pie al final de la página). */
 #desktopSidebar{display:none}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
@@ -4605,7 +4603,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  /* Barra plegada (1.10.252): una cápsula blanca con los iconos en columna; la sección elegida se marca con una barra de tinta
     en el borde y su icono en tinta, sin fondo. Todo cambia con transform, opacidad o color en --motion-panel con --motion-data-ease, como el ancho. */
  html[data-desktop-nav=side] #desktopSidebar{isolation:isolate}
- html[data-desktop-nav=side] #desktopSidebar::before{content:"";position:absolute;z-index:-1;inset:0;border-radius:var(--radius-card);background:var(--bg);box-shadow:inset 0 0 0 1px var(--border),var(--shadow-xs);opacity:0;transition:opacity var(--motion-panel) var(--motion-data-ease)}
+ html[data-desktop-nav=side] #desktopSidebar::before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:var(--desktop-sidebar-width);border-radius:var(--radius-card);background:var(--bg);box-shadow:inset 0 0 0 1px var(--border),var(--shadow-xs);opacity:0;transition:opacity var(--motion-panel) var(--motion-data-ease)}
  html[data-sidebar-rail] #desktopSidebar::before{opacity:1}
  /* El menú no recorta: la barra de la sección elegida asoma hasta el borde de la cápsula. */
  html[data-desktop-nav=side] #tabs{overflow:visible}

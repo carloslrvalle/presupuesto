@@ -48,16 +48,27 @@ function applySidebarMode(){
  hideNavTip();
  requestAnimationFrame(fitMetricValues);
 }
-// Plegado en --motion-panel con --motion-data-ease (excepción documentada en DESIGN.md): la barra anima su ancho y la página se desliza como un bloque.
-// Curva de entrada y salida suaves: con --motion-ease el primer cuadro ya recorría más de la mitad y se veía un corte.
-// La página toma su ancho final de una vez, así los gráficos se ajustan una sola vez y no en cada cuadro.
+// Plegado en --motion-panel con --motion-data-ease (excepción documentada en DESIGN.md), solo con translate y opacity (1.10.264).
+// Antes la barra animaba su ancho: eso obliga a todo el plegado a ir en el hilo principal, y el nuevo ancho de la página
+// (gráficos, Actividad, recientes) ocupaba dos o tres cuadros de 50 a 240 ms: el movimiento esperaba y luego saltaba.
+// Ahora la barra mide el mayor de los dos anchos mientras dura el plegado y se recorta como una ventana: la barra se desliza
+// hacia la izquierda y su contenido hacia la derecha la misma distancia, así el borde derecho avanza y nada se mueve dentro.
+// Todo va en el compositor: aunque la página tarde en ajustar su nuevo ancho, la barra y la página siguen al paso.
 let sidebarAnims=[];
+function finishSidebarMotion(){
+ for(const a of sidebarAnims)a.cancel();
+ sidebarAnims=[];
+ desktopSidebar.style.width='';
+ desktopSidebar.classList.remove('switching');
+}
 sidebarToggle.onclick=()=>{
  const catBody=sideBrand.querySelector('.side-cat-body'),catStyle=getComputedStyle(catBody),catFrom={clipPath:catStyle.clipPath,translate:catStyle.translate};
  const catHead=sideBrand.querySelector('.side-logo>svg'),headFrom={translate:getComputedStyle(catHead).translate};
- const page=$('main.wrap'),fromWidth=desktopSidebar.offsetWidth,fromLeft=page.getBoundingClientRect().left,fromSide=desktopSidebar.getBoundingClientRect().left;
- // Un clic a mitad de camino parte de donde se ve todo ahora: se miden las posiciones y luego se cancela el plegado anterior.
- for(const a of sidebarAnims)a.cancel();
+ const page=$('main.wrap'),fromLeft=page.getBoundingClientRect().left,side=desktopSidebar.getBoundingClientRect(),zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
+ // Un clic a mitad de camino parte de donde se ve todo ahora: el contenido está corrido inner px dentro de la ventana.
+ const inner0=sidebarAnims.length?parseFloat(getComputedStyle(desktopSidebar.firstElementChild).translate)||0:0;
+ const fromSide=side.left/zoom+inner0,fromWidth=side.width/zoom-inner0;
+ finishSidebarMotion();
  sidebarCollapsed=!sidebarCollapsed;
  try{localData.writeText(sidebarKey,sidebarCollapsed?'collapsed':'expanded');}catch(e){/* La preferencia dura solo esta sesión. */}
  // La clase va en la barra y no en <html>: así quitarla al final no recalcula los estilos de toda la página.
@@ -65,27 +76,26 @@ sidebarToggle.onclick=()=>{
  desktopSidebar.classList.toggle('switching',motion);
  applySidebarMode();
  if(!motion)return;
- const zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
+ const toWidth=desktopSidebar.offsetWidth,wide=Math.max(fromWidth,toWidth);
  // En pantallas anchas el marco se centra: al plegar, la barra también cambia de sitio y no solo de ancho.
- const sideDx=(fromSide-desktopSidebar.getBoundingClientRect().left)/zoom;
- const dx=(fromLeft-page.getBoundingClientRect().left)/zoom,timing={duration:MOTION.panel,easing:MOTION.dataEase};
- const anims=sidebarAnims=[desktopSidebar.animate([{width:fromWidth+'px',translate:sideDx+'px 0'},{width:desktopSidebar.offsetWidth+'px',translate:'0 0'}],timing)];
- anims[0].finished.then(()=>desktopSidebar.classList.remove('switching'),()=>{});
- // El cuerpo del gato va en la misma lista: espera y arranca con el ancho de la barra, cuadro a cuadro.
+ const sideDx=fromSide-desktopSidebar.getBoundingClientRect().left/zoom;
+ const dx=(fromLeft-page.getBoundingClientRect().left)/zoom,timing={duration:MOTION.panel,easing:MOTION.dataEase,fill:'forwards'};
+ desktopSidebar.style.width=wide+'px';
+ const anims=sidebarAnims=[desktopSidebar.animate([{translate:(sideDx+fromWidth-wide)+'px 0'},{translate:(toWidth-wide)+'px 0'}],timing)];
+ const inner=[{translate:(wide-fromWidth)+'px 0'},{translate:(wide-toWidth)+'px 0'}];
+ for(const el of desktopSidebar.children)anims.push(el.animate(inner,timing));
+ anims.push(desktopSidebar.animate(inner,{...timing,pseudoElement:'::before'}));
+ // El cuerpo del gato va en la misma lista y con la misma curva.
  anims.push(catBody.animate([catFrom,{clipPath:getComputedStyle(catBody).clipPath,translate:getComputedStyle(catBody).translate}],timing),catHead.animate([headFrom,{translate:getComputedStyle(catHead).translate}],timing));
  // El pie y el botón de plegar cambian de forma y de sitio: aparecen en su nuevo lugar con un fundido, sin verse saltar.
  for(const el of [desktopSidebar.querySelector('.side-foot'),...(sidebarCollapsed?[]:[sidebarToggle])])anims.push(el.animate([{opacity:0},{opacity:1}],{...timing,easing:'linear'}));
  if(dx){
-  // El ancho de la barra solo puede animarse en el hilo principal; el deslizamiento iría en el compositor y, con cuadros lentos,
-  // se adelantaba y la página se metía bajo la barra. Una propiedad propia que el compositor no anima mantiene los dos en el mismo hilo y al paso.
-  // Su valor no cambia y no se hereda (@property en app.css): así no recalcula los estilos de la página a mitad del movimiento.
-  const slide=[{translate:dx+'px 0','--side-sync':'0'},{translate:'0 0','--side-sync':'0'}];
+  const slide=[{translate:dx+'px 0'},{translate:'0 0'}];
   for(const el of [$('.topbar'),page])anims.push(el.animate(slide,timing));
   anims.push(document.body.animate(slide,{...timing,pseudoElement:'::before'}),document.documentElement.animate(slide,{...timing,pseudoElement:'::after'}));
  }
- // Los dos primeros cuadros redibujan la página con su nuevo ancho y tardan más: el movimiento espera quieto en su inicio y arranca después, sin saltos.
- for(const a of anims)a.pause();
- requestAnimationFrame(()=>requestAnimationFrame(()=>{for(const a of anims)if(a.playState==='paused')a.play();}));
+ // Al terminar se quitan el ancho provisional y las animaciones en la misma tarea: ningún cuadro muestra la barra ancha sin recorte.
+ anims[0].finished.then(()=>{if(sidebarAnims===anims)finishSidebarMotion();},()=>{});
 };
 desktopSidebarSpace.addEventListener('change',()=>applySidebarMode());
 // Separador entre las secciones del día a día y las herramientas; flechas para recorrer el menú.

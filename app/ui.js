@@ -13,6 +13,9 @@ function planningHeader(){
  const compact=mobileLayout.matches;
  // La lista de compras no depende del mes: tampoco muestra el período en el teléfono.
  $('#monthLabel').closest('.month-nav').hidden=activeTab()==='shop'||!compact&&['analysis','cats','settings'].includes(activeTab());
+ // En PC el año de Análisis va en la fila del título, como el período en las demás secciones; en el móvil vuelve a su barra.
+ const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=!compact&&activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
+ if(yearNav&&yearNav.parentElement!==yearHome)yearHome.append(yearNav);
  const cy=cycleView(),headerCycle=displayedCycle(),cycleWord=headerCycle&&!(cy&&!compact); // En PC el selector de período ya dice «Ciclo · día N»: el mes no lo repite.
  const monthLabel=$('#monthLabel');
  monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):cycleWord?'Ciclo · '+monthShort(currentMonth):compact?monthShort(currentMonth):monthLong(currentMonth);

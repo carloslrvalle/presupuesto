@@ -39,7 +39,7 @@ function analysisDisplayValue(month){
   return analysisData.cumulative[analysisMetric][index];
 }
 function analysisPreviousLabel(month){
-  if (analysisChartMode !== 'total') return monthLong(shiftMonth(month,-1));
+  if (analysisChartMode !== 'total') return 'Mes anterior · '+monthLong(shiftMonth(month,-1));
   return month.endsWith('-01') ? 'Inicio de '+month.slice(0,4) : 'Hasta '+monthLong(shiftMonth(month,-1));
 }
 function analysisCumulativeSeries(totals, savings, available){
@@ -233,7 +233,7 @@ function renderAnalysisChart(){
       transitions:{active:{animation:{duration:0}},resize:{animation:{duration:0}},analysisSelection:{animation:{duration:0}}},
       interaction:{mode:'index',intersect:false},layout:{padding:{top:22,bottom:8}},
       onClick:(event,items)=>{const item=items[0];if(item)selectAnalysisMonth(data.months[indices[item.index]]);},
-      plugins:{legend:{display:false},tooltip:{enabled:!phone,callbacks:{title:items=>items.length?monthLong(data.months[indices[items[0].dataIndex]]):'',label:ctx=>' '+dataset.label+': '+analysisFormat(ctx.parsed.y)}}},
+      plugins:{softEdges:{extend:false},legend:{display:false},tooltip:{enabled:!phone,callbacks:{title:items=>items.length?monthLong(data.months[indices[items[0].dataIndex]]):'',label:ctx=>' '+dataset.label+': '+analysisFormat(ctx.parsed.y)}}},
       scales:{x:{offset:true,grid:{display:false},border:{display:false},ticks:{maxRotation:0,autoSkip:false,maxTicksLimit:12,callback:function(value){
         const selectedIndex=indices.findIndex(index=>data.months[index]===analysisSelectedMonth);
         if(phone&&labels.length>8&&value!==selectedIndex&&(value%2||Math.abs(value-selectedIndex)===1))return '';

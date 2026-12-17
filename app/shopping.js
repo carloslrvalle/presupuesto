@@ -25,10 +25,13 @@ function renderShopping(){
   const many = lists.length > 1;
   if (!body.querySelector('#shopFilter')) body.innerHTML = '<div class="shop-filter" id="shopFilter" role="group" aria-label="Filtrar por lista"></div><div id="shopMain"></div>';
   const chip = (id, name, color) => `<button type="button" class="shop-chip" data-shop-filter="${esc(id)}" aria-pressed="${shopFilter === id}"${color ? ` style="--list:${esc(color)}"` : ''}>${color ? '<i aria-hidden="true"></i>' : ''}${esc(name)}</button>`;
-  $('#shopFilter').innerHTML = chip('', 'Todas') + lists.map(l => chip(l.id, l.name, shopColor(l.color))).join('')
+  // Las listas van en una pastilla con un indicador que se desliza a la elegida (mismo FLIP que las demás pastillas: moveIndicator).
+  const prevInd = $('#shopFilter .shop-seg-ind')?.getBoundingClientRect();
+  $('#shopFilter').innerHTML = '<div class="shop-seg"><span class="shop-seg-ind" aria-hidden="true"></span>' + chip('', 'Todas') + lists.map(l => chip(l.id, l.name, shopColor(l.color))).join('') + '</div>'
     + (active ? `<button type="button" class="iconbtn" data-shop-list="edit" aria-label="Editar la lista ${esc(active.name)}" title="Editar lista">${ic('pencil')}</button>` : '')
     + `<button type="button" class="shop-chip shop-chip-new" data-shop-list="new">${ic('plus')}Nueva lista</button>`;
   body.dataset.photos = shopPhotos ? 'on' : 'off';
+  placeShopInd(prevInd);
   const main = $('#shopMain');
   main.style.removeProperty('--list'); if (active) main.style.setProperty('--list', shopColor(active.color));
   if (!items.length){ main.innerHTML = `<div class="card shop-list">${emptyBox('shopping-cart', active ? `«${esc(active.name)}» está vacía. Anota lo que piensas comprar.` : 'Anota lo que piensas comprar: monitor, teclado, parlantes…', 'shop', 'Nuevo ítem')}</div>`; return; }
@@ -92,6 +95,18 @@ function openShop(x){
 document.addEventListener('click', e => { if (e.target.closest('[data-empty="shop"]')) openShop(); });
 
 // Una imagen que no carga (link roto o sitio que la bloquea) se quita y la fila queda como sin foto.
+function placeShopInd(previousRect){
+  const on = $('#shopFilter .shop-seg [aria-pressed=true]'), ind = $('#shopFilter .shop-seg-ind');
+  if (!on || !ind || !on.offsetWidth) return;
+  moveIndicator(ind, {left: on.offsetLeft + 'px', width: on.offsetWidth + 'px'}, previousRect, 220);
+  ind.parentElement.classList.add('ready');
+  // En el teléfono la barra se desliza de lado: la lista elegida entra entera a la vista, sin mover la página.
+  const bar = $('#shopFilter'), r = on.getBoundingClientRect(), b = bar.getBoundingClientRect(), pad = 16;
+  const dx = r.left < b.left + pad ? r.left - b.left - pad : r.right > b.right - pad ? r.right - b.right + pad : 0;
+  if (dx) bar.scrollBy({left: dx, behavior: reduceMotion() ? 'auto' : 'smooth'});
+}
+// La pestaña puede dibujarse oculta (sin medidas) o cambiar de ancho: el indicador se recoloca sin animar.
+new ResizeObserver(() => { const on = $('#shopFilter .shop-seg [aria-pressed=true]'), ind = $('#shopFilter .shop-seg-ind'); if (!on?.offsetWidth || !ind) return; Object.assign(ind.style, {left: on.offsetLeft + 'px', width: on.offsetWidth + 'px'}); ind.parentElement.classList.add('ready'); }).observe($('#shopBody'));
 $('#shopBody').addEventListener('change', e => {
   if (!e.target.matches('[data-shop-photos]')) return;
   shopPhotos = e.target.checked; $('#shopBody').dataset.photos = shopPhotos ? 'on' : 'off';
@@ -101,7 +116,7 @@ $('#shopBody').addEventListener('error', e => { if (e.target.matches?.('.shop-th
 
 $('#shopBody').addEventListener('click', e => {
   const f = e.target.closest('[data-shop-filter]');
-  if (f){ shopFilter = f.dataset.shopFilter; renderShopping(); $(`[data-shop-filter="${CSS.escape(shopFilter)}"]`)?.focus(); return; }
+  if (f){ shopFilter = f.dataset.shopFilter; renderShopping(); $(`[data-shop-filter="${CSS.escape(shopFilter)}"]`)?.focus({preventScroll: true}); return; }
   const lb = e.target.closest('[data-shop-list]');
   if (lb) return openShopList(lb.dataset.shopList === 'edit' ? shopLists().find(l => l.id === shopFilter) : null);
   // Toda la fila abre el ítem; la casilla, las flechas y los links hacen lo suyo.

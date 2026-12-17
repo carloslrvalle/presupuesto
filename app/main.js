@@ -79,6 +79,7 @@ document.addEventListener('click', e => {
 function renderView(n){ if (!dirty.has(n) || !VIEWS[n]) return; dirty.delete(n); VIEWS[n](); enhanceAccessibility(); requestAnimationFrame(fitMetricValues); }
 mobileLayout.addEventListener('change',()=>{
   for(const view of ['dashboard','budget','movs'])dirty.add(view);
+  planningHeader(); // El período y el año de Análisis cambian de lugar entre PC y móvil.
   renderView(activeTab());
 });
 matchMedia('(min-width:601px) and (max-height:500px) and (pointer:coarse)').addEventListener('change',()=>{

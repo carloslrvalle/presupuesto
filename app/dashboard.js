@@ -200,7 +200,7 @@ const softEdges = {id:'softEdges',
       ctx.beginPath();
       for (const segment of line.segments) {
         const first = points[segment.start], last = points[segment.end];
-        const from = segment.start ? first.x : left, to = segment.end === points.length-1 ? right : last.x;
+        const ext = opts?.extend !== false, from = segment.start || !ext ? first.x : left, to = segment.end === points.length-1 && ext ? right : last.x;
         ctx.moveTo(from,first.y); ctx.lineTo(first.x,first.y);
         line.pathSegment(ctx, segment, {move:false});
         ctx.lineTo(to,last.y); ctx.lineTo(to,floor); ctx.lineTo(from,floor); ctx.closePath();
@@ -218,7 +218,7 @@ const softEdges = {id:'softEdges',
       ctx.save();
       ctx.lineWidth = 2; ctx.strokeStyle = borderColor; ctx.setLineDash(borderDash);
       if (opts?.glow) glowLine(ctx, borderColor);
-      for (const [point,edge] of [[meta.data[0],left],[meta.data.at(-1),right]]) {
+      for (const [point,edge] of opts?.extend === false ? [] : [[meta.data[0],left],[meta.data.at(-1),right]]) {
         if (!point || point.skip) continue;
         ctx.beginPath(); ctx.moveTo(point.x,point.y); ctx.lineTo(edge,point.y); ctx.stroke();
       }

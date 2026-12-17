@@ -5090,3 +5090,28 @@ html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
 #tab-shop .shop-row{padding-block:12px}
 #tab-shop .shop-links{margin-top:6px}
 .shop-cat-sugs{margin:2px 0 16px}
+/* 1.10.260: el resalte de fila sale 8 px del texto (antes 12) para dejar 8 px libres hasta el borde de la tarjeta de 16 px de relleno,
+   en todas las listas que lo comparten; y el título «Por comprar» se separa 12 px de la primera fila. */
+html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row)::after{inset:0 -8px}
+#tab-shop .shop-list-head{margin-bottom:12px}
+/* Ventana de PC angosta (≤700 px) con barra lateral: no hay logo en la cabecera, así que el título ocupa la primera columna completa
+   (antes caía en la columna de 44 px del logo y se partía letra por letra). */
+@media(max-width:700px){html[data-desktop-nav=side] .topbar>.wrap:first-child{grid-template-columns:minmax(0,1fr) auto}}
+
+/* 1.10.260: Análisis en PC. El año va en la fila del título (planningHeader lo mueve a la cabecera); «Resultado del año» repetía
+   la cifra de Ahorro y se quita en PC, y sin el rótulo «Indicador del gráfico» la primera cifra empieza a la altura del título del gráfico. */
+html[data-desktop-nav=side] #tab-analysis>.analysis-toolbar{display:none}
+html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{padding-top:var(--section-card-pad)}
+html[data-desktop-nav=side] .analysis-metrics-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;min-height:0}
+.topbar .year-nav{flex:none}
+
+/* 1.10.260: filtros de listas en una pastilla con la profundidad de «Del mes / Acumulado»: fondo Niebla, 3 px de holgura y una
+   tapa blanca con sombra mínima que se desliza a la lista elegida en 220 ms. Hasta medirse, la elegida lleva su propio fondo. */
+#tab-shop .shop-seg{position:relative;display:inline-flex;flex:none;gap:4px;padding:3px;border-radius:var(--radius-pill);background:var(--surface-2)}
+#tab-shop .shop-seg-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow-xs);transform-origin:top left;pointer-events:none;opacity:0}
+#tab-shop .shop-seg.ready>.shop-seg-ind{opacity:1}
+#tab-shop .shop-seg>.shop-chip{position:relative;z-index:1;min-height:40px;padding-inline:14px;background:transparent;transition:color var(--motion-fast) var(--motion-ease)}
+#tab-shop .shop-seg>.shop-chip[aria-pressed=true]{color:var(--text);font-weight:600}
+#tab-shop .shop-seg:not(.ready)>.shop-chip[aria-pressed=true]{background:var(--surface);box-shadow:var(--shadow-xs)}
+@media(hover:hover) and (pointer:fine){#tab-shop .shop-seg>.shop-chip[aria-pressed=false]:hover{background:transparent;color:var(--text)}}
+@media(max-width:600px){#tab-shop .shop-seg>.shop-chip{min-height:44px}}

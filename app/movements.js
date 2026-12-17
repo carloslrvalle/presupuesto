@@ -406,11 +406,10 @@ function enhanceSelect(sel){
     build();
     const rect = btn.getBoundingClientRect(), dock = $('#mobileNav')?.getBoundingClientRect();
     const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1;
-    if (mobileLayout.matches){
-      menu.style.setProperty('--filter-menu-width', (innerWidth - 24) / zoom + 'px');
-      const shift = Math.min(0, innerWidth - 12 - rect.left - menu.offsetWidth * zoom);
-      menu.style.setProperty('--filter-menu-shift', shift / zoom + 'px');
-    }
+    // En PC y móvil el menú toma el ancho de su opción más larga; si no cabe a la derecha, se alinea al borde derecho del selector.
+    menu.style.setProperty('--filter-menu-width', (innerWidth - 24) / zoom + 'px');
+    const menuW = menu.offsetWidth * zoom, shift = rect.left + menuW > innerWidth - 12 ? Math.min(0, Math.max(12 - rect.left, rect.width - menuW)) : 0;
+    menu.style.setProperty('--filter-menu-shift', shift / zoom + 'px');
     const above = rect.top - 12, below = (dock?.height ? dock.top : innerHeight) - rect.bottom - 12;
     const up = below < menu.scrollHeight * zoom && above > below;
     w.classList.toggle('opens-up', up);

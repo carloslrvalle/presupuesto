@@ -1,6 +1,8 @@
 // Presupuesto: settings.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Gestos táctiles y celebraciones ---------- */
 VICONS['arrow-left'] = '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>';
+VICONS.eye = '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+VICONS['eye-off'] = '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
 VICONS['refresh-cw'] ='<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>';
 const isTouchPhone = () => innerWidth <= 600;
 // Hoja (diálogo) en el celular: se cierra deslizándola hacia abajo desde su parte superior
@@ -199,12 +201,14 @@ function setupSettings(){
  });
  financeForm.querySelector('[data-reset-colors]').onclick=()=>submitFinanceColors({tone:'standard',colors:{}},'Colores originales restaurados.');
  const soundField=document.createElement('label');soundField.className='check settings-sound';soundField.innerHTML='<input type="checkbox" id="soundToggle"> <span>Sonidos al registrar y marcar</span>';soundField.querySelector('input').checked=soundOn;
- panel('appearance').append(themeDetails,financePanel,fontField,soundField);
+ // Fuente y sonidos comparten una tarjeta, como los desplegables vecinos.
+ const looks=document.createElement('div');looks.className='card settings-card';looks.append(fontField,soundField);
+ panel('appearance').append(themeDetails,financePanel,looks);
  for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
  methods.querySelector('p').textContent='Agrega tus métodos de pago. Toca un nombre para editarlo.';
  methods.querySelector('h3').remove();methodsInput.hidden=true;
- methods.insertAdjacentHTML('beforeend',`<div class="settings-methods" id="settingsMethods"></div><form class="settings-method-add" id="settingsMethodForm"><input id="settingsMethodName" aria-label="Nombre del método de pago" placeholder="Ej. Transferencia" maxlength="60" required><button class="btn primary" type="submit" id="settingsMethodSubmit">Agregar</button></form><div class="settings-method-help" id="settingsMethodHelp" role="status"></div>`);
+ methods.insertAdjacentHTML('beforeend',`<div class="settings-methods" id="settingsMethods"></div><form class="settings-method-add" id="settingsMethodForm"><input type="text" id="settingsMethodName" aria-label="Nombre del método de pago" placeholder="Ej. Transferencia" maxlength="60" required><button class="btn primary" type="submit" id="settingsMethodSubmit">Agregar</button></form><div class="settings-method-help" id="settingsMethodHelp" role="status"></div>`);
  panel('methods').append(methods);
  let editing=null;
  const methodInput=$('#settingsMethodName'),methodSubmit=$('#settingsMethodSubmit'),methodHelp=$('#settingsMethodHelp');
@@ -230,8 +234,10 @@ function setupSettings(){
  const advancedDetails=disclosure('Opciones avanzadas',advanced);advancedDetails.id='settingsSyncAdvanced';
  connection.querySelector('p').textContent=account?'Tus cambios se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión.':'Inicia sesión para usar tu cuenta en varios dispositivos. Se abrirá con sus propios datos; los de este dispositivo se quedan aquí y no se mezclan.';
  const emptyToolbar=stack.querySelector('.toolbar');if(emptyToolbar)emptyToolbar.remove();
- $('#accountPassword').insertAdjacentHTML('afterend','<button class="btn sm" type="button" id="settingsShowKey" aria-pressed="false">Mostrar contraseña</button>');
- $('#settingsShowKey').onclick=e=>{const show=$('#accountPassword').type==='password';$('#accountPassword').type=show?'text':'password';e.currentTarget.textContent=show?'Ocultar contraseña':'Mostrar contraseña';e.currentTarget.setAttribute('aria-pressed',String(show));};
+ // Mostrar u ocultar la contraseña con un ícono dentro del campo.
+ const pw=$('#accountPassword'),pwWrap=document.createElement('div');pwWrap.className='settings-password';pw.before(pwWrap);
+ pwWrap.append(pw);pwWrap.insertAdjacentHTML('beforeend','<button class="iconbtn" type="button" id="settingsShowKey" aria-pressed="false" aria-label="Mostrar contraseña">'+ic('eye')+'</button>');
+ $('#settingsShowKey').onclick=e=>{const show=pw.type==='password',b=e.currentTarget;pw.type=show?'text':'password';b.innerHTML=ic(show?'eye-off':'eye');b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',String(show));};
  stack.append(advancedDetails);
  backup.querySelector('p').textContent='Descarga una copia para conservarla o restaura un respaldo anterior.';
  danger.querySelector('p').textContent='Borra movimientos y presupuestos del usuario activo. Con sincronización automática, el borrado también se enviará a la nube. Exporta un respaldo antes de continuar.';

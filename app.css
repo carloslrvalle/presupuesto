@@ -1791,8 +1791,6 @@ html dialog.sheet-dismissed{opacity:0!important;transition:none!important}
 .settings-panel[hidden],.settings-home[hidden]{display:none!important}
 .settings-panel>.card{margin-bottom:16px!important}
 .settings-panel .card h3{font-size:16px}
-.settings-disclosure>summary::after{content:'+';margin-inline-start:auto;color:var(--muted);font-size:21px;font-weight:400}
-.settings-disclosure[open]>summary::after{content:'−'}
 .settings-disclosure>summary small{font-weight:400;color:var(--muted);margin-inline-start:auto;font-size:12px;text-align:end}
 .settings-disclosure>summary small+span{display:none}
 .settings-disclosure-body>.card>h3{display:none}
@@ -2155,8 +2153,6 @@ body.sel-on .toast{bottom:150px}
 @container(max-width:420px){
  .gs b,.gs span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 }
-.cd-exact>summary::before{content:'+';font-size:18px}
-.cd-exact[open]>summary::before{content:'−'}
 .cd-exact dl>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:12px}
 .cd-exact dt{color:var(--muted)}
 .cd-title>div:last-child{min-width:0}
@@ -2591,7 +2587,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .settings-method-chip button{border:0;background:transparent;color:var(--text);font:inherit;cursor:pointer;min-height:44px;overflow-wrap:anywhere}
 .settings-method-chip button:last-child{width:44px;flex-shrink:0;color:var(--muted)}
 .settings-method-add{display:flex;gap:8px}
-.settings-method-add input{width:100%;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2);color:var(--text);font:inherit}
+.settings-method-add input{width:100%;min-width:0}
 .settings-method-help{min-height:20px;color:var(--muted);font-size:12px;margin-top:8px}
 .settings-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:26px;padding-top:18px;border-top:1px solid var(--border)}
 .settings-danger>summary{color:var(--destructive)}
@@ -3291,7 +3287,6 @@ html[data-large-text] .month-nav{height:auto}
  #mobileBudgetSearch,#mobileBudgetFilters{margin-bottom:8px}
  #mobileBudgetPanels,#mobileMovementPanels{display:flow-root}
  #mobileBudgetFilters>.fsel{width:max-content;max-width:100%}
- .fsel-menu{inset-inline-start:var(--filter-menu-shift,0px);width:max-content;min-width:100%;max-width:var(--filter-menu-width,calc(100vw - 24px))}
  html .tab .mobile-list-search,html #tab-movs .mobile-list-search{width:100%;min-width:0;border:0;border-radius:var(--radius-pill);background:transparent}
  html .tab .mobile-list-search input{width:100%;min-width:0;min-height:var(--control-height-touch);padding-block:8px;border:1px solid var(--border);border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow-xs);font-size:max(16px,1rem);line-height:1.5}
  html .tab .mobile-list-search input::placeholder{color:var(--muted);opacity:1}
@@ -3337,9 +3332,6 @@ html[data-large-text] .month-nav{height:auto}
  .cal-d:is(.has-inc,.both)::before{content:"";position:absolute;bottom:4px;inset-inline-end:6px;width:5px;height:5px;border-radius:50%;background:var(--income-chart);pointer-events:none}
  .cal-d.has-inc::before{inset-inline-end:calc(50% - 2.5px)}
  /* Barras de progreso sólidas: el degradado se estira para mostrar solo su color final. */
- /* Un solo lenguaje de desplegable: chevrón que rota (en lugar de + y −). */
- .settings-disclosure>summary::after,.cd-exact>summary::before{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
- .settings-disclosure[open]>summary::after,.cd-exact[open]>summary::before{content:"";transform:rotate(180deg)}
  /* Movimientos: el resumen semanal habla como las tarjetas de cifra (etiqueta discreta, cifra de 26 px). */
  /* Cifras secundarias (Calendario, Metas) sin cajas grises: etiqueta y valor sobre la superficie de la tarjeta. */
  .cal-day-totals>div,.gs{padding:0;border-radius:0;background:transparent}
@@ -5260,4 +5252,51 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
 @keyframes side-fade{from{--side-fade:28px}to{--side-fade:0px}}
 @supports(animation-timeline:scroll()){
  html[data-desktop-nav=side] .side-nav{mask-image:linear-gradient(to bottom,#000 calc(100% - var(--side-fade)),transparent);animation:side-fade linear both;animation-timeline:scroll(self)}
+}
+
+/* 1.10.266: Ajustes pulido con /impeccable. */
+/* Un solo lenguaje de desplegable en PC y móvil: chevrón que rota (antes «+» y «−» de texto en PC). */
+.settings-disclosure>summary::after,.cd-exact>summary::before{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
+.settings-disclosure[open]>summary::after,.cd-exact[open]>summary::before{content:"";transform:rotate(180deg)}
+.settings-disclosure>summary::after{margin-inline-start:auto;transition:transform var(--motion-fast) var(--motion-ease)}
+.settings-disclosure>summary:has(small)::after{margin-inline-start:0}
+/* Tarjetas de Ajustes con el relleno y la separación de las demás secciones. */
+.settings-disclosure{margin-bottom:var(--section-card-gap,12px)}
+/* Abierto y quieto, el desplegable deja salir sus menús (antes «Intensidad» se cortaba en el borde de la tarjeta); al animar, ui.js lo vuelve a recortar. */
+.settings-disclosure[open]{overflow:visible}
+.settings-panel>.card{margin-bottom:var(--section-card-gap,12px)!important;padding:var(--section-card-pad,16px)}
+.settings-disclosure>summary{padding:var(--section-card-pad,16px);min-height:56px}
+.settings-disclosure-body{padding:0 var(--section-card-pad,16px) var(--section-card-pad,16px)}
+.settings-disclosure-body>.card>h3:first-child+p{margin-top:0}
+.settings-disclosure-body>.card>:last-child{margin-bottom:0}
+/* Títulos de tarjeta al tamaño de los desplegables vecinos. */
+.settings-panel .card h3{font-size:var(--type-item);font-weight:600;margin:0 0 12px}
+.settings-panel .card h3 .vi{width:16px;height:16px}
+/* Fuente y sonidos en su propia tarjeta; botones de fuente del alto de los de modo, sin partir el nombre. */
+.settings-card .settings-sound{margin:0}
+.settings-card>#settingsFont{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+#fontGrid{display:flex;flex-wrap:wrap}
+#fontGrid>.btn{flex:1 1 auto;white-space:nowrap}
+.settings-font-field>p{margin:12px 0}
+.settings-font-sample{border-radius:var(--radius)}
+/* Usuarios: la etiqueta «En uso» ya no acorta solo el nombre de su fila. */
+@supports(grid-template-columns:subgrid){
+ .prof-edit{grid-template-columns:auto minmax(0,1fr) repeat(3,auto);row-gap:10px;column-gap:0}
+ .prof-edit>.pe-row{display:grid;grid-column:1/-1;grid-template-columns:subgrid;gap:0}
+ .prof-edit>.pe-row>*+*{margin-inline-start:10px}
+ .pe-row>[data-pe=photo]{grid-column:3}
+ .pe-row>[data-pe=nophoto]{grid-column:4}
+ .pe-row>.pe-cur{grid-column:5}
+}
+/* Contraseña: mostrar u ocultar con un ícono dentro del campo (antes un botón a todo el ancho). */
+.settings-password{position:relative;display:grid}
+.settings-password>input{padding-inline-end:44px}
+.settings-password>.iconbtn{position:absolute;inset-block:0;inset-inline-end:2px;margin-block:auto;width:36px;height:36px;border:0;background:transparent;color:var(--muted)}
+/* Desplegables con el ancho de su opción más larga, dentro de la pantalla (antes, en PC, «Equilibrada» se partía). */
+.fsel-menu{inset-inline-start:var(--filter-menu-shift,0px);width:max-content;min-width:100%;max-width:var(--filter-menu-width,calc(100vw - 24px))}
+.persist-info{align-items:flex-start}
+.persist-info .vi{margin-top:2px}
+@media(min-width:701px){
+ /* La barra de secciones es una lista fija junto al contenido: sin flecha, el título cabe en una línea. */
+ .settings-nav button>.vi{display:none}
 }

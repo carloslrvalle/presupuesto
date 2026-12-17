@@ -5085,3 +5085,8 @@ html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
  #tab-shop .shop-row{border-top:0}
 }
 @media(max-width:600px){#shopBody:not([data-photos=off]){--thumb:40px;--thumb-gap:10px}#shopBody{--thumb-radius:10px}.shop-row:has(.shop-thumb) .shop-links{padding-inline-start:0}#tab-shop .shop-photos{min-height:44px}}
+/* 1.10.259: pastillas con aire. Los links forman su propio grupo bajo el texto del ítem (12 px en lugar de 6) y cada fila
+   se separa de la siguiente por 24 px, el doble del espacio interno, para que nombre, meta y links se lean como una unidad. */
+#tab-shop .shop-row{padding-block:12px}
+#tab-shop .shop-links{margin-top:6px}
+.shop-cat-sugs{margin:2px 0 16px}

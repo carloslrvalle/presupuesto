@@ -215,7 +215,7 @@ syncCheck.onclick = async () => {
 };
 const syncConflictDialog=document.createElement('dialog');syncConflictDialog.id='syncConflictDialog';syncConflictDialog.setAttribute('aria-labelledby','syncConflictTitle');document.body.append(syncConflictDialog);
 function syncConflictLabel(item,remote){
- const [collection,id,field]=item.path,names={categories:'Categoría',transactions:'Movimiento',recurring:'Recurrente',goals:'Meta',budgets:'Presupuesto',settings:'Ajuste',methods:'Métodos de pago',categoryOrder:'Orden de categorías'};
+ const [collection,id,field]=item.path,names={categories:'Categoría',transactions:'Movimiento',recurring:'Recurrente',goals:'Meta',shopping:'Ítem de compra',shopLists:'Lista de compras',budgets:'Presupuesto',settings:'Ajuste',methods:'Métodos de pago',categoryOrder:'Orden de categorías'};
  const fields={amount:'Importe',method:'Método de pago',desc:'Descripción',date:'Fecha',catId:'Categoría',name:'Nombre',type:'Tipo',classification:'Tipo y categoría',day:'Día',auto:'Registro automático',target:'Objetivo',initial:'Ahorro inicial',savePct:'Meta de ahorro',saveMode:'Forma de ahorro',budgetCycle:'Período',font:'Tipografía',theme:'Tema'};
  const record=(state[collection]||[]).find?.(r=>r.id===id)||(remote[collection]||[]).find?.(r=>r.id===id);
  if(collection==='budgets')return 'Presupuesto · '+id+' · '+getCat(item.path[2]?.replace(/^cycle\d+:/,'')).name;
@@ -249,7 +249,7 @@ syncReview.onclick=openSyncConflicts;
 $('#syncBadge').onclick=()=>{if(syncConflict())return openSyncConflicts();showTab('settings');openSettingsSection('data',true);updateSyncInfo();};
 
 const snapshot = () => ({categories:state.categories, transactions:state.transactions, budgets:state.budgets,
-  recurring:state.recurring, goals:state.goals, methods:state.settings.methods || [],
+  recurring:state.recurring, goals:state.goals, shopping:state.shopping || [], shopLists:state.shopLists || [], methods:state.settings.methods || [],
   settings:syncSettings(), meta:state.meta || {}, updatedAt:state.updatedAt || Date.now()});
 
 function applyRemote(d, keepSync){
@@ -264,6 +264,9 @@ function applyRemote(d, keepSync){
   if (Array.isArray(d.methods)) state.settings.methods = d.methods;
   if (Array.isArray(d.recurring)) state.recurring = d.recurring;
   if (Array.isArray(d.goals)) state.goals = d.goals;
+  // Una copia en la nube anterior a 1.10.261 no trae la lista de compras: se conserva la del dispositivo.
+  if (Array.isArray(d.shopping)) state.shopping = d.shopping;
+  if (Array.isArray(d.shopLists)) state.shopLists = d.shopLists;
   if(d.settings&&typeof d.settings==='object')SYNC_SETTINGS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(d.settings,k))state.settings[k]=d.settings[k];else delete state.settings[k];});
   state.updatedAt = d.updatedAt || Date.now();
   const snapshotBeforeMigration = snapState();

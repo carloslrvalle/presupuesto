@@ -1,5 +1,5 @@
 // Presupuesto: shopping.js — Lista de compras para planificar compras (por ejemplo, renovar el setup).
-// shortcut: la lista vive solo en este dispositivo (no va en snapshot() ni en Supabase); para sincronizarla hay que sumarla a sync.js, state.js y valid_data.
+// Desde 1.10.261 la lista viaja con la cuenta: snapshot() y applyRemote() en sync.js, y SyncCore la combina por registro.
 const shopItems = () => state.shopping ||= [];
 const shopTotals = items => items.reduce((t, x) => { const c = Number(x.cost) || 0; t.total += c; t[x.done ? 'bought' : 'left'] += c; return t; }, {total:0, bought:0, left:0});
 const shopUrl = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch(e) { return false; } };
@@ -8,7 +8,7 @@ const shopBadImg = new Set(); // links de imagen que no cargaron en esta sesión
 const shopImg = x => [x.img, ...(x.links || [])].find(u => u && !shopBadImg.has(u) && shopUrl(u) && (u === x.img || /\.(jpe?g|png|webp|gif|avif)([?#]|$)/i.test(new URL(u).pathname)));
 const shopHost = u => new URL(u).hostname.replace(/^www\./, '');
 const shopDialog = $('#shopDialog'), shopListDialog = $('#shopListDialog'); let shopEdit = null, shopListEdit = null, shopFilter = '';
-const SHOP_PHOTOS_KEY = 'budgetPlanner.shopPhotos'; let shopPhotos = true;
+const SHOP_PHOTOS_KEY = 'budgetPlanner.shopPhotos'; let shopPhotos = true, shopOrdering = false; // En el teléfono las flechas solo aparecen al ordenar.
 try { shopPhotos = localData.readText(SHOP_PHOTOS_KEY) !== 'off'; } catch(e) { /* Sin preferencia guardada: fotos visibles. */ }
 // Tonos apagados para distinguir listas sin competir con ingresos (verde) y gastos (rojo).
 const SHOP_COLORS = ['#7c8b98', '#7f9c88', '#6f93b5', '#b39a6c', '#c0806a', '#b58392', '#5f9e9a', '#8fa35f', '#c49a4f', '#a8756a', '#9a8f7e', '#6b7280'];
@@ -30,7 +30,7 @@ function renderShopping(){
   $('#shopFilter').innerHTML = '<div class="shop-seg"><span class="shop-seg-ind" aria-hidden="true"></span>' + chip('', 'Todas') + lists.map(l => chip(l.id, l.name, shopColor(l.color))).join('') + '</div>'
     + (active ? `<button type="button" class="iconbtn" data-shop-list="edit" aria-label="Editar la lista ${esc(active.name)}" title="Editar lista">${ic('pencil')}</button>` : '')
     + `<button type="button" class="shop-chip shop-chip-new" data-shop-list="new">${ic('plus')}Nueva lista</button>`;
-  body.dataset.photos = shopPhotos ? 'on' : 'off';
+  body.dataset.photos = shopPhotos ? 'on' : 'off'; body.toggleAttribute('data-ordering', shopOrdering);
   placeShopInd(prevInd);
   const main = $('#shopMain');
   main.style.removeProperty('--list'); if (active) main.style.setProperty('--list', shopColor(active.color));
@@ -64,7 +64,7 @@ function renderShopping(){
   const bar = sum.querySelector('.shop-sum-bar');
   bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', pct); bar.style.setProperty('--p', pct / 100);
   sum.querySelector('.shop-sum-note').textContent = `${done.length} de ${items.length} comprados · ${pct}% del total` + (noCost ? ` · ${noCost} sin costo` : '');
-  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(shopImg) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
+  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(shopImg) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}${items.length > 1 ? `<button type="button" class="chip shop-order" data-shop-order aria-pressed="${shopOrdering}">${shopOrdering ? 'Listo' : 'Ordenar'}</button>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
     ${done.length ? `<details class="shop-list shop-done" id="shopDone"${wasOpen ? ' open' : ''}><summary class="section-title">Comprados · ${done.length}${ic('chevron-down')}</summary><div>${done.map(row).join('')}</div></details>` : ''}`;
 }
 
@@ -115,6 +115,7 @@ $('#shopBody').addEventListener('change', e => {
 $('#shopBody').addEventListener('error', e => { if (e.target.matches?.('.shop-thumb')){ shopBadImg.add(e.target.getAttribute('src')); e.target.remove(); } }, true);
 
 $('#shopBody').addEventListener('click', e => {
+  if (e.target.closest('[data-shop-order]')){ shopOrdering = !shopOrdering; renderShopping(); $('[data-shop-order]')?.focus({preventScroll: true}); return; }
   const f = e.target.closest('[data-shop-filter]');
   if (f){ shopFilter = f.dataset.shopFilter; renderShopping(); $(`[data-shop-filter="${CSS.escape(shopFilter)}"]`)?.focus({preventScroll: true}); return; }
   const lb = e.target.closest('[data-shop-list]');

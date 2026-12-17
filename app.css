@@ -5115,3 +5115,15 @@ html[data-desktop-nav=side] .analysis-metrics-label{position:absolute;width:1px;
 #tab-shop .shop-seg:not(.ready)>.shop-chip[aria-pressed=true]{background:var(--surface);box-shadow:var(--shadow-xs)}
 @media(hover:hover) and (pointer:fine){#tab-shop .shop-seg>.shop-chip[aria-pressed=false]:hover{background:transparent;color:var(--text)}}
 @media(max-width:600px){#tab-shop .shop-seg>.shop-chip{min-height:44px}}
+
+/* 1.10.261: en el teléfono las flechas de orden ocupaban una fila propia en cada ítem. Ahora se muestran solo con «Ordenar»
+   (junto a «Por comprar»), y los links usan todo el ancho bajo el texto. En PC y tableta nada cambia: el botón no aparece. */
+#tab-shop .shop-list-head .shop-order{display:none}
+@media(max-width:600px){
+ #tab-shop .shop-list-head{gap:8px}
+ #tab-shop .shop-list-head>.section-title{margin-inline-end:auto}
+ #tab-shop .shop-list-head .shop-order{display:inline-flex;align-items:center;min-height:44px;padding-inline:14px;font-size:var(--type-control,13px);font-weight:600}
+ #tab-shop .shop-list-head .shop-order[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
+ #shopBody:not([data-ordering]) .shop-move{display:none}
+ #shopBody:not([data-ordering]) .shop-links{grid-column:2/-1}
+}

@@ -8,7 +8,7 @@ function semantic(value){
  const out={...value};
  if(Array.isArray(out.categories)&&Array.isArray(out.transactions)){
   delete out.meta;delete out.updatedAt;delete out.rev;
-  for(const name of ['categories','transactions','recurring','goals'])if(Array.isArray(out[name]))out[name]=out[name].map(r=>{const item={...r};delete item.u;return item;});
+  for(const name of ['categories','transactions','recurring','goals','shopping','shopLists'])if(Array.isArray(out[name]))out[name]=out[name].map(r=>{const item={...r};delete item.u;return item;});
  }else if(typeof out.id==='string')delete out.u;
  return out;
 }
@@ -35,9 +35,12 @@ function reconcile(base,local,remote,choices={}){
   return conflict(before,here,there,path);
  }
  const out={...clone(r),meta:{del:{...(r.meta?.del||{}),...(l.meta?.del||{})},bu:{...(r.meta?.bu||{}),...(l.meta?.bu||{})},su:Math.max(l.meta?.su||0,r.meta?.su||0),co:Math.max(l.meta?.co||0,r.meta?.co||0)}};
- for(const name of ['categories','transactions','recurring','goals']){
+ // Lista de compras (1.10.261): ítems y listas se combinan registro por registro, igual que las metas.
+ for(const name of ['categories','transactions','recurring','goals','shopping','shopLists']){
   const maps=[b,l,r].map(d=>new Map((d[name]||[]).map(x=>[String(x.id),x])));const records=[];
-  for(const id of new Set([...maps[2].keys(),...maps[1].keys(),...maps[0].keys()])){
+  // En la lista de compras el orden lo pone el usuario: si la nube no lo cambió desde la base, gana el orden de este dispositivo.
+  const [baseIds,localIds,remoteIds]=maps.map(m=>[...m.keys()]),localOrder=['shopping','shopLists'].includes(name)&&known&&same(remoteIds,baseIds);
+  for(const id of new Set(localOrder?[...localIds,...remoteIds,...baseIds]:[...remoteIds,...localIds,...baseIds])){
    const [before,here,there]=maps.map(m=>m.get(id));let value;
    const tombstone=name+':'+id;
    if(!known&&((!here&&(l.meta?.del?.[tombstone]||l.meta?.del?.[id])&&there)||(!there&&(r.meta?.del?.[tombstone]||r.meta?.del?.[id])&&here)))value=conflict(before,here,there,[name,id]);

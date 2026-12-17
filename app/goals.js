@@ -71,7 +71,7 @@ function renderGoals(){
     // Compartida: quién la creó y cuánto aportó cada uno
     const owner = profOf(goalOwner(g)), other = profOf(goalOwner(g) === 'p1' ? 'p2' : 'p1'), sp = goalSplit(g), spT = sp.p1 + sp.p2;
     const share = goalShared(g) ? `<div class="goal-split"><div class="small muted">Aportes por persona</div><div class="gsp-leg">${profiles.list.map(pr => `<span>${avatarBox(pr, 'xs')}${esc(pr.name)} <b>${fmt(sp[pr.id])}</b>${spT > 0 ? ` <em>${Math.round(sp[pr.id] / spT * 100)}%</em>` : ''}</span>`).join('')}</div></div>` : '';
-    const shareTag = goalShared(g) ? `<span class="share-tag">${ic('users')}${g._foreign ? 'De ' + esc(owner.name) : 'Con ' + esc(other.name)}</span>` : '';
+    const shareTag = goalShared(g) ? `<span class="share-tag">${ic('users')}${g._foreign ? L('De ','From ') + esc(owner.name) : L('Con ','With ') + esc(other.name)}</span>` : '';
     const withdrawn=goalOut(g),withdrawal=withdrawn?`<div class="goal-out">${ic('hand-coins')} ${g._foreign?esc(owner.name)+' retiró':'Retiraste'} ${fmt(withdrawn)} en total</div>`:'';
     const monthsLeft = g.deadline && !completed && g.deadline >= todayISO() ? monthsBetween(tm, g.deadline.slice(0, 7)) + 1 : 0;
     const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${monthsLeft > 0 ? ` · ${monthsLeft} ${monthsLeft === 1 ? 'mes' : 'meses'}` : ''}` : 'Sin fecha límite';

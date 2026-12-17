@@ -3,7 +3,8 @@ const searchText = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleL
 // Modo oscuro: el que fuerce el tema (Claro / Oscuro OLED) o, si no, el del sistema
 function isDarkUI(){ const m = document.documentElement.dataset.mode; return m ? m === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
 const PEN = new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'});
-const fmt = n => PEN.format(n || 0);
+// Negativos con el signo menos tipográfico y espacio, como «− S/ 53.34» en las listas.
+const fmt = n => PEN.format(n || 0).replace(/^-/, '− ');
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

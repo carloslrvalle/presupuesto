@@ -320,6 +320,9 @@ function dpPlace(){
   const r = dpS.anchor.getBoundingClientRect(), w = dpEl.offsetWidth*zoom, h = dpEl.offsetHeight*zoom;
   const gutter = dpS.cycle && mobileLayout.matches ? parseFloat(getComputedStyle(document.body).getPropertyValue('--page-gutter'))*zoom : 8;
   let left = dpS.align === 'center' ? r.left + r.width / 2 - w / 2 : r.left;
+  // El mes de la cabecera no pasa del borde derecho de su selector (antes centrado, sobresalía de la página).
+  const nav=dpS.anchor.closest('.month-nav');
+  if(nav&&dpS.align==='center')left=Math.min(left,nav.getBoundingClientRect().right-w);
   left = Math.max(x+gutter, Math.min(left, x+width-w-gutter));
   const up = r.bottom+8+h>y+height-8 && r.top-y>y+height-r.bottom;
   const top=Math.max(y+8,Math.min(up?r.top-8-h:r.bottom+8,y+height-h-8));

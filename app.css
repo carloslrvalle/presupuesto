@@ -3675,7 +3675,7 @@ html[data-large-text] .month-nav{height:auto}
 .analysis-metrics-label{margin:0 0 6px;color:var(--muted);font-size:var(--type-meta);font-weight:600}
 #anKpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 #anKpis .analysis-metric{
- display:grid;grid-template-rows:auto auto 1fr;gap:3px;align-items:start;width:100%;min-width:0;padding:8px;
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:3px;align-items:start;width:100%;min-width:0;padding:8px;
  color:var(--text);background:transparent;border:1px solid transparent;border-radius:var(--radius-lg);box-shadow:none;
  font:inherit;text-align:start;cursor:pointer;-webkit-tap-highlight-color:transparent;
  transition:background-color var(--motion-fast) var(--motion-ease),border-color var(--motion-fast) var(--motion-ease)
@@ -5227,3 +5227,37 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
 .dlg-more[open]>summary::after{rotate:225deg;translate:0 2px}
 .dlg-more>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;font-size:var(--type-control);font-weight:500;color:var(--muted)}
 .dlg-more-body{display:grid;gap:12px;padding-top:4px}
+
+/* ==================== 1.10.265: revisión para la beta 1 ==================== */
+/* «Nueva categoría» con el «+» de los demás botones (antes un carácter de ancho completo). */
+#txNewCategory{display:inline-flex;align-items:center;gap:4px}
+#txNewCategory>.vi{width:14px;height:14px}
+/* Metas: siempre hay dos cifras («Ahorra al mes» y «Este mes»); la tercera columna dejaba un hueco a la derecha. */
+.goal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Teléfono: Ambos, Categorías y Ajustes con el mismo título de sección que Metas, Lista de compras y Análisis. */
+@media(max-width:600px){
+ :is(#tab-cats .category-toolbar>.section-title,#tab-settings .settings-intro h2,#bothBody .both-head h2){font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Diálogos: un solo tamaño de texto y un solo radio en campos, fechas y selectores (los números iban a 14 px y las fechas a 12 px de radio). */
+ html[data-desktop-nav=side] dialog :is(input:is([type=text],[type=number],[type=date],[type=search],[type=url],[type=email],[type=password]),select,textarea,.dp-trigger,.fsel-btn):not(.amount-input){font-size:var(--type-control);border-radius:var(--radius)}
+ /* Al desplazar el cuerpo, el contenido ya no pasa pegado bajo el título: 12 px de la cabecera y 4 del cuerpo (antes 0 y 16). */
+ html[data-desktop-nav=side] dialog .dlg-head{padding-bottom:12px}
+ html[data-desktop-nav=side] :is(dialog,#txDialog) .dlg-body{padding-top:4px}
+ html[data-desktop-nav=side] #confirmDialog .dlg-body{padding-top:12px}
+ /* Calendario de Movimientos: la cuadrícula y el día elegido en tarjetas, como la lista y «Gastos por categoría». */
+ html[data-desktop-nav=side] #tab-movs #view-cal .grid-cal{gap:var(--section-card-gap)}
+ html[data-desktop-nav=side] #view-cal .grid-cal>.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift);padding:var(--section-card-pad)}
+ html[data-desktop-nav=side] #view-cal .grid-cal>.card>#calGrid{border-radius:calc(var(--radius-card) - var(--section-card-pad))}
+ html[data-desktop-nav=side] #calSummary{margin-top:var(--section-card-gap);background:var(--surface);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #calSummary>summary{padding:var(--section-card-pad)}
+ /* Ajustes: la cabecera de PC no es fija; el menú de secciones bajaba 52 px para cumplir un «top» de 130 px pensado para la barra superior. */
+ html[data-desktop-nav=side] .settings-nav{top:var(--section-card-pad)}
+}
+/* Barra lateral con poca altura (teléfono apaisado o zoom alto): el menú se desplaza sin barra visible; un fundido abajo
+   avisa que hay más secciones y desaparece al llegar al final. Sin desplazamiento no hay línea de tiempo ni fundido. */
+@property --side-fade{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes side-fade{from{--side-fade:28px}to{--side-fade:0px}}
+@supports(animation-timeline:scroll()){
+ html[data-desktop-nav=side] .side-nav{mask-image:linear-gradient(to bottom,#000 calc(100% - var(--side-fade)),transparent);animation:side-fade linear both;animation-timeline:scroll(self)}
+}

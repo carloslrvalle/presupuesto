@@ -265,7 +265,9 @@ function renderSettingsStatus(){
  if (result.textContent && syncCheckScope !== syncScope()) result.textContent = '';
  const local=!account&&!$('#syncBadge').classList.contains('err');
  $('#settingsStatusTitle').textContent=account&&!sessionActive()?'Inicia sesión de nuevo':$('#syncBadge').classList.contains('err')?'Revisa el guardado':local?'Guardado en este dispositivo':sync.pending?'Cambios pendientes de sincronizar':sync.lastSync?'Nube conectada':'Esperando la primera sincronización';
- $('#settingsStatusInfo').textContent=local?'Iniciar sesión o gestionar respaldos':$('#syncInfo').textContent;renderSettingsHome();
+ $('#settingsStatusInfo').textContent=local?'Iniciar sesión o gestionar respaldos':$('#syncInfo').textContent;
+ // La fila «Datos y sincronización» ya abre el mismo panel: la tarjeta solo aparece cuando hay algo que atender.
+ $('#settingsStatus').hidden=!((account&&!sessionActive())||$('#syncBadge').classList.contains('err')||sync.pending);renderSettingsHome();
 }
 function renderSettingsHome(){
  if(!$('#settingsHomeUsers'))return;

@@ -2064,7 +2064,7 @@ body.sel-on .toast{bottom:150px}
 .tx-category-editor[hidden],.tx-category-search[hidden]{display:none!important}
 .tx-category-editor .toolbar{justify-content:flex-end;margin:0}
 .fab:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
-#colorDialog{width:min(410px,calc(100% - 32px))!important}
+#colorDialog{width:min(400px,calc(100% - 32px))!important}
 .color-preview>span{grid-row:span 2;display:grid;place-items:center}
 .color-preview strong{font-size:19px;letter-spacing:.04em}
 #colorHex{width:100%;font-family:var(--font-body);letter-spacing:.08em;font-size:16px}
@@ -4652,7 +4652,8 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  /* Una sola fila: el avatar ya no abre una segunda fila vacía y el nombre queda centrado con él. */
  .side-account #profAv{grid-row:1}
  /* El nombre nunca se corta: con poco espacio pasa a una segunda línea equilibrada. */
- html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;text-wrap:balance;overflow-wrap:break-word;line-height:1.25}
+ /* Nombre en una línea: partido en dos se leía «Carlos · / demo» (1.10.263). */
+ html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
  .side-account .prof-mail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .side-account #syncBadge{top:24px}
  html:not([data-sidebar-rail]) .side-tools{gap:0;padding:0}
@@ -4819,9 +4820,9 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
    como los recuadros de racha de Actividad. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side]{--section-card-pad:16px;--section-card-gap:12px}
- html[data-desktop-nav=side] :is(#movementInsight,#budgetOverview,#tab-budget .bud-grid .card,#goalsGrid>.goals-grid,#tab-goals .goal-done-group,#expenseCategories,#incomeCategories,#analysisCategoryDetail),
+ html[data-desktop-nav=side] :is(#movementInsight,#budgetOverview,#tab-budget .bud-grid .card,#tab-goals .goal-done-group,#expenseCategories,#incomeCategories,#analysisCategoryDetail),
  html[data-desktop-nav=side] #view-list::before,html[data-desktop-nav=side] #tab-analysis.active::before{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
- html[data-desktop-nav=side] :is(#movementInsight,#budgetOverview,#tab-budget .bud-grid .card,#goalsGrid>.goals-grid,#tab-goals .goal-done-group,#expenseCategories,#incomeCategories){padding:var(--section-card-pad)}
+ html[data-desktop-nav=side] :is(#movementInsight,#budgetOverview,#tab-budget .bud-grid .card,#tab-goals .goal-done-group,#expenseCategories,#incomeCategories){padding:var(--section-card-pad)}
  /* Movimientos: una tarjeta para búsqueda y lista, otra para «Gastos por categoría». */
  html[data-desktop-nav=side] #tab-movs #view-list:not([hidden]){column-gap:var(--section-card-gap)}
  html[data-desktop-nav=side] #view-list::before{content:"";grid-column:1;grid-row:1/3;align-self:stretch}
@@ -4837,9 +4838,11 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  /* Presupuesto: cifras, tabla y tarjetas de ahorro. */
  html[data-desktop-nav=side] #budgetOverview{margin-bottom:var(--section-card-gap)}
  html[data-desktop-nav=side] #tab-budget :is(.bud-grid,.bud-side){gap:var(--section-card-gap)}
- /* Metas: activas en una tarjeta, logradas en otra; cada meta es un recuadro concéntrico dentro. */
+ /* Metas: cada meta activa es una tarjeta (1.10.263, antes recuadros dentro de otra tarjeta); las logradas siguen en su grupo. */
  html[data-desktop-nav=side] #goalsGrid{gap:var(--section-card-gap)}
  html[data-desktop-nav=side] #tab-goals .goal-card{border-radius:calc(var(--radius-card) - var(--section-card-pad))}
+ html[data-desktop-nav=side] #goalsGrid>.goals-grid{gap:var(--section-card-gap)}
+ html[data-desktop-nav=side] #goalsGrid>.goals-grid>.goal-card{border-radius:var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-goals .goal-done-group>summary{min-height:0;padding:0;border:0;border-radius:0;background:transparent}
  /* Categorías: gastos e ingresos en dos tarjetas, cada una con su altura. */
  html[data-desktop-nav=side] #tab-cats .category-groups{gap:var(--section-card-gap);align-items:start}
@@ -4878,6 +4881,21 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] #tab-dashboard :is(#activityTitle,#dashboardActivityTitle,#dashboardEvolutionTitle){padding-inline:0}
  /* Oscuro: el brillo interior de --card-lift dibujaba una línea donde la cabecera se une al contenido. */
  html[data-mode=dark][data-desktop-nav=side] main.wrap{box-shadow:0 1px 2px oklch(0 0 0 / .5),0 16px 36px -12px oklch(0 0 0 / .7)}
+ /* 1.10.263: bordes comunes. Detalle por categoría al borde de su título (antes 18 px de cuerpo y 7 px de celda). */
+ html[data-desktop-nav=side] #tab-analysis .analysis-detail-body{padding:16px}
+ html[data-desktop-nav=side] #tab-analysis .year-table :is(th,td):first-child{padding-inline-start:0}
+ html[data-desktop-nav=side] #tab-analysis .year-table :is(th,td):last-child{padding-inline-end:0}
+ /* Total de Ingresos bajo las cifras del plan (campo sin caja: 8 px de celda + 4 px de campo). */
+ html[data-desktop-nav=side] #tab-budget .bud-table .bud-total td:nth-child(2){padding-inline-end:12px}
+ /* «Cuenta como ahorro»: dos opciones no ocupan todo el ancho de la tarjeta. */
+ html[data-desktop-nav=side] #tab-budget #budSave .sv-seg{align-items:start}
+ html[data-desktop-nav=side] #tab-budget #budSave .sv-seg .seg{width:min(100%,360px);border-radius:var(--radius-pill)}
+ html[data-desktop-nav=side] #tab-budget #budSave .sv-seg .seg button{border-radius:var(--radius-pill)}
+ /* Calendario: días en caja de oración, como las demás tablas de PC. */
+ html[data-desktop-nav=side] #tab-movs .cal-h{text-transform:none;letter-spacing:0;font-size:var(--type-meta);font-weight:500}
+ /* Nuevo movimiento: enlaces de texto y opciones al mismo borde y peso que «Ver más». */
+ html[data-desktop-nav=side] #txDialog .tx-text-button{margin-inline-end:-8px;font-weight:500}
+ html[data-desktop-nav=side] #txDialog .chips{margin-inline:-2px}
 }
 
 /* Lista de compras (1.10.255): cifras como Inicio, filas de 52 px como «Movimientos recientes» y el resalte común de 1.10.240. */
@@ -5156,3 +5174,58 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
 }
 /* Teléfono: el título de la sección sube a 24 px 700, con aire antes de lo que encabeza. */
 @media(max-width:600px){.tab>.mobile-view-heading{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-block:4px 16px}}
+/* 1.10.263 · Diálogos de PC unificados. Dos anchos (400 px avisos y formularios breves, 480 px formularios), una cabecera
+   (20 px arriba, 24 px a los lados), un cuerpo (16 px entre campos), un pie con filo y botones a la derecha, campos de
+   40 px y el importe como cifra grande subrayada. Lo opcional se pliega para que el formulario quepa sin desplazarse. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]{--dialog-sm:400px;--dialog-md:480px}
+ html[data-desktop-nav=side] dialog:not(.mobile-more){width:min(var(--dialog-md),calc(100% - 48px));max-height:calc(100dvh - 48px)}
+ html[data-desktop-nav=side] :is(#confirmDialog,#periodDialog,#closeDialog,#shopListDialog,#wdDialog,#colorDialog,.sync-tab-dialog){width:min(var(--dialog-sm),calc(100% - 48px))}
+ html[data-desktop-nav=side] dialog .dlg-head{min-height:0;padding:20px 24px 0;gap:12px;border:0}
+ html[data-desktop-nav=side] dialog .dlg-head>.iconbtn{margin-block:-8px;margin-inline-end:-8px}
+ html[data-desktop-nav=side] dialog .dlg-head h3{font-size:var(--type-section);line-height:1.3}
+ html[data-desktop-nav=side] dialog .dlg-body{padding:16px 24px 20px;gap:16px}
+ html[data-desktop-nav=side] #confirmDialog .dlg-body{padding:24px 24px 20px}
+ html[data-desktop-nav=side] dialog .dlg-foot{flex-shrink:0;gap:8px;padding:16px 24px 20px;border-top:1px solid var(--border);background:var(--surface);box-shadow:none}
+ html[data-desktop-nav=side] dialog .field{gap:6px}
+ html[data-desktop-nav=side] dialog .row2{gap:12px}
+ html[data-desktop-nav=side] dialog :is(input:is([type=text],[type=number],[type=date],[type=search],[type=url],[type=email],[type=password]),select,.dp-trigger,.fsel-btn):not(.amount-input){box-sizing:border-box;height:var(--control-height);min-height:var(--control-height);padding-block:0}
+ html[data-desktop-nav=side] dialog textarea{min-height:64px}
+ html[data-desktop-nav=side] :is(#txDialog,#goalDialog) .row2>.field>:is(input:not(.dp-native),.dp-trigger){min-height:var(--control-height)}
+ html[data-desktop-nav=side] #txDialog{width:min(var(--dialog-md),calc(100% - 48px))}
+ html[data-desktop-nav=side] #txDialog .dlg-head{padding:20px 24px 0}
+ html[data-desktop-nav=side] #txDialog .dlg-body{padding:16px 24px 20px;gap:16px}
+ html[data-desktop-nav=side] #txDialog .dlg-foot{padding:16px 24px 20px}
+ /* Selector de dos o más opciones: la píldora de Período y de Análisis. */
+ html[data-desktop-nav=side] :is(dialog .seg,#txDialog #txSeg){min-height:var(--control-height);padding:3px;border-radius:var(--radius-pill)}
+ html[data-desktop-nav=side] :is(dialog .seg,#txDialog #txSeg) button{min-height:0;padding-block:6px;border-radius:var(--radius-pill)}
+ /* Importe: la misma cifra en Nuevo movimiento y en Retirar. */
+ html[data-desktop-nav=side] :is(dialog input.amount-input,#txDialog #fAmount,#wdDialog #wdAmount){box-sizing:border-box;width:100%;height:52px;min-height:52px;padding:0;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;box-shadow:none;font-size:32px;font-weight:600;letter-spacing:-.02em;text-align:start;color:var(--text)}
+ html[data-desktop-nav=side] :is(dialog input.amount-input,#txDialog #fAmount,#wdDialog #wdAmount):focus{outline:0;border-bottom-color:var(--text);box-shadow:0 1px 0 var(--text)}
+ html[data-desktop-nav=side] #txDialog .tx-amount{margin:0;padding:0;border:0}
+ html[data-desktop-nav=side] #txDialog .tx-amount label{font-size:var(--type-control);letter-spacing:.01em}
+ /* Nuevo movimiento: frecuentes en una línea por tarjeta, opciones de 36 px y métodos que se ajustan a su texto. */
+ html[data-desktop-nav=side] #txQuick .quick-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ html[data-desktop-nav=side] #txQuick .q-chip{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:0;align-items:center;min-height:0;padding:8px 10px;border-radius:var(--radius)}
+ html[data-desktop-nav=side] #txQuick .q-chip .cico{grid-row:1/3}
+ html[data-desktop-nav=side] #txQuick .q-chip .q-copy{grid-column:2;grid-row:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.4}
+ html[data-desktop-nav=side] #txQuick .q-chip .q-copy small{display:none}
+ html[data-desktop-nav=side] #txQuick .q-chip b{grid-column:2;grid-row:2;max-width:none;text-align:start;color:var(--muted)}
+ html[data-desktop-nav=side] #txDialog #fCatChips .chip{min-height:36px;padding-block:6px}
+ html[data-desktop-nav=side] #txDialog #fMethodChips{display:flex;flex-wrap:wrap;gap:8px}
+ html[data-desktop-nav=side] #txDialog #fMethodChips .chip{width:auto;min-height:36px;padding:6px 14px;border-radius:var(--radius-pill);white-space:nowrap}
+ html[data-desktop-nav=side] #txDialog #fMethodChips [data-method=""]{grid-column:auto}
+ html[data-desktop-nav=side] #txDialog .tx-category-tools{min-height:0;margin-top:-4px}
+ html[data-desktop-nav=side] #txDialog :is(.tx-field-head .tx-text-button,.quick-head .quick-toggle){min-height:28px;padding-block:4px}
+ html[data-desktop-nav=side] #txDialog :is(.tx-field-head,.quick-head){min-height:0;margin-bottom:-2px}
+ html[data-desktop-nav=side] #txDialog .tx-category-tools .tx-text-button{min-height:28px;padding-block:4px}
+ /* Lo opcional plegado (Lista de compras: links, imagen y notas). */
+ html[data-desktop-nav=side] dialog .dlg-more>summary{display:flex;align-items:center;gap:8px;min-height:36px;cursor:pointer;list-style:none;font-size:var(--type-control);font-weight:500;color:var(--muted)}
+}
+/* Rótulos de grupo en caja de oración, como las tablas (antes en mayúsculas espaciadas). */
+:is(.dp-wd,.fsel-grp,.palette .pal-title,.pp-sub,.cd-lh){text-transform:none;letter-spacing:0}
+.dlg-more>summary::-webkit-details-marker{display:none}
+.dlg-more>summary::after{content:"";width:8px;height:8px;margin-inline-start:2px;border:solid currentColor;border-width:0 1.5px 1.5px 0;rotate:45deg;translate:0 -2px;transition:rotate var(--motion-fast) var(--motion-ease)}
+.dlg-more[open]>summary::after{rotate:225deg;translate:0 2px}
+.dlg-more>summary{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none;font-size:var(--type-control);font-weight:500;color:var(--muted)}
+.dlg-more-body{display:grid;gap:12px;padding-top:4px}

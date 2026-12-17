@@ -433,9 +433,11 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
         <div class="field"><label for="sCost">Costo estimado (S/)</label><input type="number" id="sCost" min="0" step="0.01" placeholder="0.00"></div>
       </div>
       <div class="shop-cat-sugs" id="shopCatSugs" role="group" aria-label="Categorías usadas" hidden></div>
-      <div class="field"><label for="sLinks">Links (uno por línea)</label><textarea id="sLinks" rows="3" placeholder="https://tienda…&#10;https://reseña…"></textarea></div>
-      <div class="field"><label for="sImg">Imagen (opcional)</label><input type="url" id="sImg" inputmode="url" placeholder="https://…/foto.jpg"><small class="muted">Pega el link de la foto (clic derecho → «Copiar dirección de la imagen»). Si uno de tus links ya es una imagen, se usa ese.</small></div>
-      <div class="field"><label for="sNotes">Notas</label><textarea id="sNotes" rows="3" maxlength="1000" placeholder="Ej. Esperar oferta; comparar con el modelo anterior"></textarea></div>
+      <details class="dlg-more" id="sMore"><summary>Links, imagen y notas</summary><div class="dlg-more-body">
+      <div class="field"><label for="sLinks">Links (uno por línea)</label><textarea id="sLinks" rows="2" placeholder="https://tienda…&#10;https://reseña…"></textarea></div>
+      <div class="field"><label for="sImg">Imagen</label><input type="url" id="sImg" inputmode="url" placeholder="https://…/foto.jpg"><small class="muted">Si uno de tus links ya es una imagen, se usa ese.</small></div>
+      <div class="field"><label for="sNotes">Notas</label><textarea id="sNotes" rows="2" maxlength="1000" placeholder="Ej. Esperar oferta; comparar con el modelo anterior"></textarea></div>
+      </div></details>
       <div class="field"><label class="check"><input type="checkbox" id="sDone"> <span>Ya lo compré</span></label></div>
     </div>
     <div class="dlg-foot">
@@ -447,7 +449,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 </dialog>
 
 <!-- Dialog: lista de compras (nombre y color) -->
-<dialog id="shopListDialog" aria-labelledby="shopListTitle" style="width:min(400px,calc(100% - 32px))">
+<dialog id="shopListDialog" aria-labelledby="shopListTitle">
   <form id="shopListForm">
     <div class="dlg-head"><h3 style="margin:0" id="shopListTitle">Nueva lista</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
@@ -463,7 +465,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 </dialog>
 
 <!-- Dialog: colores -->
-<dialog id="colorDialog" aria-labelledby="colorDialogTitle" style="width:min(360px,calc(100% - 32px))">
+<dialog id="colorDialog" aria-labelledby="colorDialogTitle">
   <div class="dlg-head"><h3 style="margin:0" id="colorDialogTitle">Elige un color</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
   <div class="dlg-body">
     <div class="color-preview" id="colorPreview"><span id="colorPreviewIcon"></span><strong id="colorPreviewValue"></strong><small>Vista previa</small></div>
@@ -475,7 +477,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 </dialog>
 
 <!-- Dialog: confirmación -->
-<dialog id="wdDialog" aria-labelledby="wdTitle" style="width:min(400px,calc(100% - 32px))">
+<dialog id="wdDialog" aria-labelledby="wdTitle">
   <form id="wdForm">
     <div class="dlg-head"><h3 style="margin:0" id="wdTitle">Retirar de la meta</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
@@ -492,7 +494,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
   <div class="dlg-body" id="clBody"></div>
   <div class="dlg-foot"><button type="button" class="btn" data-cl="an">Ver análisis</button><button type="button" class="btn primary" data-close>Listo</button></div>
 </dialog>
-<dialog id="confirmDialog" aria-labelledby="cfTitle" aria-describedby="cfMsg" style="width:min(380px,calc(100% - 32px))">
+<dialog id="confirmDialog" aria-labelledby="cfTitle" aria-describedby="cfMsg">
   <div class="dlg-body" style="padding-top:22px">
     <div class="confirm-ico" id="cfIco"></div>
     <h3 style="margin:4px 0 0" id="cfTitle"></h3>
@@ -503,6 +505,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 
 <div class="toast" id="toast" role="status" aria-live="polite"><span class="t-ic"></span><span class="t-msg"></span><button type="button" class="t-act" hidden></button><button type="button" class="t-close" aria-label="Cerrar aviso" hidden></button><span class="t-bar"></span></div>
 
+<script src="./app/i18n.js"></script>
 <script src="./app/bootstrap.js"></script>
 <script src="./vendor/number-flow.js"></script>
 <script src="./sync-core.js"></script>

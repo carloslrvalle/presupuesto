@@ -200,8 +200,8 @@ function syncMobileTxUI(){
   const room=Math.max(120,amountBox.clientWidth-130);
   amountField.style.fontSize=amountBox.clientWidth?Math.round(Math.max(26,Math.min(60,room/(characters*.62))))+'px':'';
   const date=$('#fDate').value;
-  const shortDate=date?Number(date.slice(8,10))+' '+MONTHS_ES[Number(date.slice(5,7))-1].toLowerCase()+(date.slice(0,4)===todayISO().slice(0,4)?'':' '+date.slice(0,4)):'';
-  const dateLabel=date===todayISO()?'Hoy, '+shortDate:shortDate,trigger=$('#fDateField .dp-trigger');
+  const shortDate=date?Number(date.slice(8,10))+' '+L(MONTHS_ES[Number(date.slice(5,7))-1].toLowerCase(),MONTHS_ES[Number(date.slice(5,7))-1])+(date.slice(0,4)===todayISO().slice(0,4)?'':' '+date.slice(0,4)):'';
+  const dateLabel=date===todayISO()?L('Hoy, ','Today, ')+shortDate:shortDate,trigger=$('#fDateField .dp-trigger');
   if(trigger.querySelector('.dp-l')?.textContent!==dateLabel)trigger.innerHTML=ic('calendar')+`<span class="dp-l">${esc(dateLabel)}</span>`;
   mobileTxNote.hidden=txDialog.classList.contains('note-open');
 }

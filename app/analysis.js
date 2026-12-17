@@ -2,7 +2,7 @@
 /* ---------- Análisis ---------- */
 let chYear, analysisData, analysisSelectedMonth='', analysisDetailPeriod='', analysisChartMode='month', analysisMetric='income';
 const mobileAnalysis=()=>matchMedia('(max-width:700px)').matches;
-const MONTHS_ES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MONTHS_ES = MONTHS_SHORT;
 const tableAmount = new Intl.NumberFormat('es-PE',{maximumFractionDigits:2});
 const fmt0 = n => n ? tableAmount.format(n) : '–';
 const ANALYSIS_METRICS={
@@ -162,7 +162,7 @@ function renderAnalysisChart(){
   if (!loadChartFor($('#yearWrap'))) return;
   chartTheme();
   const dataset={
-    label:cumulative?ANALYSIS_ACCUMULATED[analysisMetric].title:metric.label,
+    label:tr(cumulative?ANALYSIS_ACCUMULATED[analysisMetric].title:metric.label),
     unit:percentage?'pct':'money',
     data:indices.map(i=>values[i]),
     borderColor:color,

@@ -83,7 +83,7 @@ function openShop(x){
   shopEdit = x?.id || null;
   $('#shopTitle').textContent = x ? 'Editar ítem' : 'Nuevo ítem';
   $('#sName').value = x?.name || ''; $('#sCat').value = x?.cat || ''; $('#sCost').value = x?.cost ?? '';
-  $('#sLinks').value = (x?.links || []).join('\n'); $('#sNotes').value = x?.notes || ''; $('#sImg').value = x?.img || ''; $('#sDone').checked = !!x?.done;
+  $('#sLinks').value = (x?.links || []).join('\n'); $('#sNotes').value = x?.notes || ''; $('#sImg').value = x?.img || ''; $('#sDone').checked = !!x?.done; $('#sMore').open = !!(x?.links?.length || x?.img || x?.notes);
   $('#shopDelete').hidden = !x;
   const listId = x ? shopListOf(x).id : shopFilter || shopLists()[0].id;
   $('#sList').innerHTML = shopLists().map(l => `<option value="${esc(l.id)}"${l.id === listId ? ' selected' : ''}>${esc(l.name)}</option>`).join('');

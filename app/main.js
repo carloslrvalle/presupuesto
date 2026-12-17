@@ -18,7 +18,7 @@ function enhanceAccessibility(){
   const charts={chBars:'Ingresos y gastos. '+$('#dashboardEvolutionPeriod').textContent+'.',chYear:$('#analysisChartTitle').textContent+'.',chBoth:'Evolución de gastos de ambos usuarios.'};
   Object.entries(charts).forEach(([id,name])=>{const c=document.getElementById(id);if(c){
     const chart=typeof Chart!=='undefined'?Chart.getChart(c):null;
-    const values=chart?(chart.data.labels||[]).map((label,i)=>String(label)+': '+chart.data.datasets.map(d=>(d.label?d.label+' ':'')+(d.data[i] == null ? 'sin datos' : d.unit==='pct'?analysisPercent(Number(d.data[i])):fmt(Number(d.data[i])||0))).join(', ')).join('; '):'';
+    const values=chart?(chart.data.labels||[]).map((label,i)=>String(label)+': '+chart.data.datasets.map(d=>(d.label?tr(d.label)+' ':'')+(d.data[i] == null ? tr('sin datos') : d.unit==='pct'?analysisPercent(Number(d.data[i])):fmt(Number(d.data[i])||0))).join(', ')).join('; '):'';
     c.setAttribute('role','img');c.setAttribute('aria-label',name+(values?' '+values:''));
   }});
 }

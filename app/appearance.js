@@ -273,8 +273,8 @@ nameInput.addEventListener('change', () => {
 });
 
 /* ---------- Selector de período y fecha ---------- */
-const DP_M = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-const DP_W = ['L','M','M','J','V','S','D'];
+const DP_M = MONTHS_SHORT;
+const DP_W = L(['L','M','M','J','V','S','D'], ['M','T','W','T','F','S','S']);
 const dpEl = document.createElement('div'); dpEl.id = 'budgetDatePicker'; dpEl.className = 'dp'; dpEl.setAttribute('role', 'dialog');
 if ('popover' in HTMLElement.prototype) dpEl.setAttribute('popover', 'manual');
 document.body.appendChild(dpEl);
@@ -440,7 +440,7 @@ function dpField(input, opts = {}){
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'dp-trigger';
   input.classList.add('dp-native'); input.tabIndex = -1; input.after(btn);
   const label = () => { const v = input.value;
-    btn.innerHTML = `${ic('calendar')}<span class="dp-l${v ? '' : ' ph'}">${v ? (() => { const [y, m, d] = v.split('-').map(Number); const s = new Date(y, m - 1, d).toLocaleDateString('es-PE', {weekday:'short', day:'numeric', month:'short', year:'numeric'}).replace(/\./g, ''); return s[0].toUpperCase() + s.slice(1); })() : (opts.placeholder || 'Elegir fecha')}</span>`; };
+    btn.innerHTML = `${ic('calendar')}<span class="dp-l${v ? '' : ' ph'}">${v ? (() => { const [y, m, d] = v.split('-').map(Number); const s = new Date(y, m - 1, d).toLocaleDateString(LOCALE, {weekday:'short', day:'numeric', month:'short', year:'numeric'}).replace(/\./g, ''); return s[0].toUpperCase() + s.slice(1); })() : (opts.placeholder || 'Elegir fecha')}</span>`; };
   const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   Object.defineProperty(input, 'value', {get(){ return desc.get.call(this); }, set(v){ desc.set.call(this, v); label(); }, configurable:true});
   btn.addEventListener('click', () => dpOpen(btn, {mode:'date', value:input.value, max:input.max, clearable:opts.clearable,

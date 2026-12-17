@@ -63,7 +63,7 @@ function updateSyncInfo(err, phase){
  const status=localTabChanged?'Otra pestaña cambió los datos. Carga la copia más reciente para continuar.':localSaveFailed?'No se pudo guardar en este dispositivo. Mantén la app abierta.':conflict?'Hay cambios de dos dispositivos que necesitan revisión. Tu copia local se conserva.':!syncOn()?'Guardado solo en este dispositivo.':sync.pending?'Guardado en este dispositivo. Pendiente de confirmación en la nube.':sync.lastSync?'Datos confirmados con la nube.':'Guardado en este dispositivo. Sin confirmación de la nube.';
  const issue = syncOn() && !conflict && !localSaveFailed && !localTabChanged ? currentSyncIssue() : null;
  const detail = issue ? (issue.phase === 'save' ? ' Falló el envío a la nube. ' : ' Falló la carga desde la nube. ') + issue.message : '';
- $('#syncInfo').textContent=status+detail+(syncOn()&&sync.lastSync?' Última confirmación: '+new Date(sync.lastSync).toLocaleString('es-PE'):'');
+ $('#syncInfo').textContent=status+detail+(syncOn()&&sync.lastSync?' Última confirmación: '+new Date(sync.lastSync).toLocaleString(LOCALE):'');
  const button=$('#syncReview');if(button)button.hidden=!conflict;renderAccount();
 }
 function renderAccount(){

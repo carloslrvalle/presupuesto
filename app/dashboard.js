@@ -350,12 +350,12 @@ function renderCharts(txs,previous){
   renderMetricTrend('kExpense', expense, 'expense', labels);
   renderMetricTrend('kBalance', series.map(p=>p.items.length ? planBalance(p.month).total : null), 'balance', labels);
   renderMetricTrend('kSavings', series.map(p=>p.items.length ? planSavings(p.month).rate : null), 'savings', labels);
-  const values = [{label:'Ingresos',data:income}, {label:'Gastos',data:expense}];
+  const values = [{label:tr('Ingresos'),data:income}, {label:tr('Gastos'),data:expense}];
   renderDesktopChartValues($('#dashboardEvolutionValues'), cycleView() ? months.map(month=>cycleLabel(month)) : labels, values, first >= 0);
   const start = months[0], end = months.at(-1);
   const startLabel = start.slice(0,4) === end.slice(0,4) ? monthLong(start).split(' ')[0] : labels[0];
   $('#dashboardEvolutionPeriod').textContent = months.length === 1 ? planLabel(m) :
-    `${startLabel} – ${labels.at(-1).toLocaleLowerCase('es-PE')}${cycleView() ? ' · Ciclos' : ''}`;
+    `${startLabel} – ${L(labels.at(-1).toLocaleLowerCase('es-PE'), labels.at(-1))}${cycleView() ? ' · Ciclos' : ''}`;
   const wrap = $('#barsWrap');
   if (first < 0) {
     chBars?.destroy();
@@ -450,14 +450,12 @@ const scaleSteps = chart => {
   return out;
 };
 const insideScale = {id:'insideScale',
-  beforeDatasetsDraw(chart) {
+  // La guía va sobre el relleno: debajo, el degradado la tapaba y la etiqueta quedaba suelta.
+  afterDatasetsDraw(chart) {
     const {ctx, chartArea:{left, right}} = chart;
     ctx.save(); ctx.strokeStyle = cssVar('--border'); ctx.setLineDash([2, 4]);
     scaleSteps(chart).forEach(([, py]) => { ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); });
     ctx.restore();
-  },
-  afterDatasetsDraw(chart) {
-    const {ctx, chartArea:{left}} = chart;
     ctx.save(); ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
     scaleSteps(chart).forEach(([v, py]) => {
       const text = compactS(v), w = ctx.measureText(text).width + 12;
@@ -524,7 +522,7 @@ $('#barsWrap').addEventListener('focusout', () => {
 // al cambiar el ancho se recuentan los totales. Las rachas cuentan días seguidos con al menos un registro.
 const ACT = {min:10, max:12, gap:3, label:28, weeks:53}; // 10 a 12 px (1.10.223: gráfico más bajo en Inicio); la rejilla llena el ancho exacto del gráfico.
 const actOffset = (iso, n) => BudgetFinance.dateOffset(iso, n);
-const actShort = iso => fmtDateLong(iso).replace(/\s+\d{4}$/, '');
+const actShort = iso => fmtDateLong(iso).replace(/,?\s+\d{4}$/, '');
 function activityCounts(){
   const today = todayISO(), counts = new Map();
   for (const t of state.transactions) if (!(t.date > today)) counts.set(t.date, (counts.get(t.date) || 0) + 1);
@@ -545,7 +543,7 @@ function activityStats(counts, start, end){
   while (d >= start && counts.get(d)) { current++; d = actOffset(d, -1); }
   return {total, best, bestFrom, bestTo, current, currentFrom: current ? actOffset(d, 1) : ''};
 }
-const ACT_MONTHS = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const ACT_MONTHS = MONTHS_SHORT;
 function renderActivity(animate){
   const card = $('#activityCard');
   if (!card || mobileLayout.matches) return;
@@ -594,10 +592,10 @@ function renderActivity(animate){
   // Desde 1.10.236 sin tarjeta «Registros»: repetía el total de arriba.
   roll(tiles[0].querySelector('.act-n'), stats.best);
   tiles[0].querySelector('.act-u').textContent = days(stats.best);
-  tiles[0].querySelector('small').textContent = stats.best ? (stats.best === 1 ? actShort(stats.bestFrom) : `${actShort(stats.bestFrom)} al ${actShort(stats.bestTo)}`) : 'Sin registros';
+  tiles[0].querySelector('small').textContent = stats.best ? (stats.best === 1 ? actShort(stats.bestFrom) : `${actShort(stats.bestFrom)}${L(' al ', ' – ')}${actShort(stats.bestTo)}`) : 'Sin registros';
   roll(tiles[1].querySelector('.act-n'), stats.current);
   tiles[1].querySelector('.act-u').textContent = days(stats.current);
-  tiles[1].querySelector('small').textContent = stats.current ? `Desde el ${actShort(stats.currentFrom)}` : 'Sin racha activa';
+  tiles[1].querySelector('small').textContent = stats.current ? L('Desde el ', 'Since ') + actShort(stats.currentFrom) : 'Sin racha activa';
   if ((animate || initial) && activeTab() === 'dashboard') requestAnimationFrame(() => revealActivity(card));
 }
 // Ola diagonal: cada cuadro entra con resorte según su columna y fila.

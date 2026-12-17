@@ -143,7 +143,7 @@ function renderMovs(refreshFilters = true){
   const pl = list.filter(isPlanned);
   const real = list.filter(t => !isPlanned(t)); // los programados se cuentan aparte, igual que en el Resumen
   const inc = sum(real.filter(t => t.type === 'income')), exp = spendSum(real), saved = saveSum(real);
-  $('#movSummary').innerHTML='<span class="mov-count">'+plural(list.length,'movimiento')+' '+(scope==='all'?'en total':'en '+(scope==='year'?y:scope==='cycle'?cycleLabel(currentMonth):monthLong(currentMonth).toLocaleLowerCase('es')))+'</span>'+(ft!=='expense'?'<span class="mov-total"><span>Ingresos</span><b class="pos">'+fmt(inc)+'</b></span>':'')+(ft!=='income'?'<span class="mov-total"><span>Gastos</span><b class="xp">'+fmt(exp)+'</b></span>':'')+(saved?'<span class="mov-total"><span>Ahorro</span><b class="sv">'+fmt(saved)+'</b></span>':'')+(pl.length?'<span class="mov-planned-total">'+plural(pl.length,'programado')+' · '+fmt(sum(pl))+'</span>':'');
+  $('#movSummary').innerHTML='<span class="mov-count">'+plural(list.length,'movimiento')+' '+(scope==='all'?'en total':'en '+(scope==='year'?y:scope==='cycle'?cycleLabel(currentMonth):L(monthLong(currentMonth).toLocaleLowerCase('es'), monthLong(currentMonth))))+'</span>'+(ft!=='expense'?'<span class="mov-total"><span>Ingresos</span><b class="pos">'+fmt(inc)+'</b></span>':'')+(ft!=='income'?'<span class="mov-total"><span>Gastos</span><b class="xp">'+fmt(exp)+'</b></span>':'')+(saved?'<span class="mov-total"><span>Ahorro</span><b class="sv">'+fmt(saved)+'</b></span>':'')+(pl.length?'<span class="mov-planned-total">'+plural(pl.length,'programado')+' · '+fmt(sum(pl))+'</span>':'');
 
   renderMovementPage(movPage);
   planningHeader();
@@ -212,7 +212,7 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
   const day = key => Number(key.slice(8));
   const label = key => daily ? `${day(key)}–${day(spans.get(key))}` : yearly ? key : monthShort(key).slice(0,3);
   const longLabel = key => daily ? `${day(key)}–${day(spans.get(key))} ${monthAbbr(spans.get(key))}` : yearly ? key : monthShort(key);
-  const short = v => !v ? '—' : v >= 10000 ? Math.round(v/1000)+' mil' : v >= 1000 ? (v/1000).toFixed(1).replace(/\.0$/,'')+' mil' : String(Math.round(v));
+  const short = v => !v ? '—' : v >= 10000 ? Math.round(v/1000)+L(' mil','k') : v >= 1000 ? (v/1000).toFixed(1).replace(/\.0$/,'')+L(' mil','k') : String(Math.round(v));
   const title = `${name} por ${daily ? 'semana' : yearly ? 'año' : 'mes'}`;
   const readout = ([key,value])=>`${longLabel(key)} · ${fmt(value)}`;
   const values = entries.length <= 6;
@@ -356,7 +356,7 @@ const movementLoader = new IntersectionObserver(([entry])=>{
   if(entry.isIntersecting && document.activeElement !== movMore)loadMoreMovements();
 },{rootMargin:'0px 0px 240px'});
 movementLoader.observe(movMore);
-const movementWeekday = new Intl.DateTimeFormat('es-PE', {weekday:'long'});
+const movementWeekday = new Intl.DateTimeFormat(LOCALE, {weekday:'long'});
 ['#fltType','#fltCat'].forEach(s => $(s).addEventListener('change', () => renderMovs(false)));
 
 /* ---------- Desplegables con el estilo de la app ---------- */
@@ -579,7 +579,7 @@ function renderCalendar(){
   const daysPassed = m < tm ? dim : m === tm ? today : 0;
   // El promedio diario solo cuenta lo ya ocurrido (no los gastos con fecha futura)
   const avg = daysPassed ? exps.reduce((sum,value)=>sum+value,0) / daysPassed : 0;
-  let html = ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map((d, i) => `<div class="cal-h${i > 4 ? ' we' : ''}">${d}</div>`).join('');
+  let html = WEEKDAYS_SHORT.map((d, i) => `<div class="cal-h${i > 4 ? ' we' : ''}">${d}</div>`).join('');
   let col = 0, week = 0, idx = 0, weekStart = 1;
   const weeks = [];
   const closeWeek = end => { weeks.push({start:weekStart,end,total:week});weekStart=end+1;week=0;col=0; };
@@ -608,7 +608,7 @@ function renderCalendar(){
   // Estadísticas del mes
   const top = Object.entries(byDay).sort((a, b) => b[1].exp - a[1].exp)[0];
   const zero = daysPassed ? Array.from({length:daysPassed}, (_, i) => i + 1).filter(d => !byDay[d] || !byDay[d].exp).length : 0;
-  const wd = d => new Date(y, mo - 1, d).toLocaleDateString('es-PE', {weekday:'short'}).replace('.', '');
+  const wd = d => new Date(y, mo - 1, d).toLocaleDateString(LOCALE, {weekday:'short'}).replace('.', '');
   const bExp = planSpendTotal(m, false), daily = bExp ? bExp / dim : 0;
   $('#calStats').innerHTML = [
     ['Promedio por día', daysPassed ? fmt(avg) : '—', daily ? (avg <= daily ? `<span class="pos">dentro de ${fmt(daily)}/día</span>` : `<span class="neg">sobre ${fmt(daily)}/día</span>`) : ''],
@@ -624,7 +624,7 @@ function renderCalDay(){
   const real = list.filter(t => !isPlanned(t));
   const exp = spendSum(real), inc = sum(real.filter(t => t.type === 'income')), saved = saveSum(real);
   const vsAvg = calAvg && exp ? exp / calAvg : 0;
-  const [y, mo, d] = iso.split('-').map(Number), label = new Date(y, mo - 1, d).toLocaleDateString('es-PE', {weekday:'long', day:'numeric', month:'long'});
+  const [y, mo, d] = iso.split('-').map(Number), label = new Date(y, mo - 1, d).toLocaleDateString(LOCALE, {weekday:'long', day:'numeric', month:'long'});
   $('#calDay').innerHTML = `<header class="cal-day-head">
       <div class="cal-day-summary">
         <h2 id="calDayTitle" class="section-title"><time datetime="${iso}">${label[0].toUpperCase() + label.slice(1)}</time></h2>

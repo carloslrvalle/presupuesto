@@ -78,7 +78,7 @@ const saveMode = () => state.settings.saveMode === 'set' ? 'set' : 'left';
 const savePctOf = m => { const o = (state.settings.savePctM || {})[m]; return Number(o != null ? o : state.settings.savePct) || 0; };
 function savingsOf(m){const txs=txOfMonth(m);return BudgetFinance.savings(txs,{savingIds:savingCategoryIds(),mode:saveMode(),pct:savePctOf(m),incomeBudget:sum(txs.filter(t=>t.type==='income'))>0?0:totalBudget(m,'income')});}
 // ---- Días de pago por categoría de ingreso: "25-fin", "15, 26-fin", "30" ----
-const MES_L = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'];
+const MES_L = L(['enero','febrero','marzo','abril','mayo','junio','julio','agosto','setiembre','octubre','noviembre','diciembre'], ['January','February','March','April','May','June','July','August','September','October','November','December']);
 function payWindows(str){
   str = String(str || ''); if (str.startsWith('#')) return [];
   return str.split('@')[0].toLowerCase().split(/[,;]+/).map(x => x.trim()).filter(Boolean).map(x => {
@@ -99,25 +99,26 @@ function payEncode(cfg){
   if (cfg.mode === 'months' && cfg.months.length) return (d ? d + ' ' : '') + '@' + cfg.months.join(',');
   return d;
 }
-const listY = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' y ' + arr[arr.length - 1] : arr[0] || '';
-const dateLong = iso => { const [y, m, d] = iso.split('-').map(Number); return `${d} de ${MES_L[m - 1]}${y !== new Date().getFullYear() ? ' de ' + y : ''}`; };
-const daysTxt = w => listY(w.map(([a, b]) => a === b ? (a >= 31 ? 'a fin de mes' : `el ${a}`) : b >= 31 ? (a === 1 ? 'durante el mes' : `del ${a} a fin de mes`) : `del ${a} al ${b}`));
-const payShort = w => w.map(([a, b]) => a === b ? (a >= 31 ? (w.length > 1 ? 'fin' : 'Fin de mes') : (w.length > 1 ? String(a) : 'Día ' + a)) : `${a} – ${b >= 31 ? 'fin' : b}`).join(' · ');
+const listY = arr => arr.length > 1 ? arr.slice(0, -1).join(', ') + L(' y ', ' and ') + arr[arr.length - 1] : arr[0] || '';
+const dateLong = iso => { const [y, m, d] = iso.split('-').map(Number), other = y !== new Date().getFullYear(); return L(`${d} de ${MES_L[m - 1]}${other ? ' de ' + y : ''}`, `${MES_L[m - 1]} ${d}${other ? ', ' + y : ''}`); };
+const dayRange = (a, b, end) => a === b ? (a >= end ? L('a fin de mes', 'at month end') : L(`el ${a}`, `on the ${a}`)) : b >= end ? (a === 1 ? L('durante el mes', 'during the month') : L(`del ${a} a fin de mes`, `from the ${a} to month end`)) : L(`del ${a} al ${b}`, `from the ${a} to the ${b}`);
+const daysTxt = w => listY(w.map(([a, b]) => dayRange(a, b, 31)));
+const payShort = w => w.map(([a, b]) => a === b ? (a >= 31 ? (w.length > 1 ? L('fin', 'end') : L('Fin de mes', 'End of month')) : (w.length > 1 ? String(a) : L('Día ', 'Day ') + a)) : `${a} – ${b >= 31 ? L('fin', 'end') : b}`).join(' · ');
 function payLabel(str){ // texto corto del botón
   const c = payCfg(str);
-  if (c.mode === 'dates') return c.dates.length === 1 ? (([y, m, d]) => `${d} ${MONTHS_ES[m - 1].toLowerCase()} ${String(y).slice(2)}`)(c.dates[0].split('-').map(Number)) : `${c.dates.length} fechas`;
+  if (c.mode === 'dates') return c.dates.length === 1 ? (([y, m, d]) => `${d} ${MONTHS_ES[m - 1].toLowerCase()} ${String(y).slice(2)}`)(c.dates[0].split('-').map(Number)) : `${c.dates.length} ${L('fechas', 'dates')}`;
   const ms = c.months.map(n => MONTHS_ES[n - 1].toLowerCase()).join(', ');
   if (c.mode === 'months') return (c.w.length && !(c.w.length === 1 && c.w[0][0] === 1 && c.w[0][1] >= 31) ? payShort(c.w) + ' · ' : '') + ms;
   return payShort(c.w);
 }
 function payHumanCfg(c){ // frase completa
-  if (c.mode === 'dates') return c.dates.length ? 'Llega el ' + listY(c.dates.map(dateLong)) : 'Sin fechas elegidas';
+  if (c.mode === 'dates') return c.dates.length ? L('Llega el ', 'Arrives on ') + listY(c.dates.map(dateLong)) : L('Sin fechas elegidas', 'No dates chosen');
   const full = c.w.length === 1 && c.w[0][0] === 1 && c.w[0][1] >= 31, d = c.w.length && !(full && c.mode === 'months') ? daysTxt(c.w) : '';
-  if (c.mode === 'months') return c.months.length ? `Llega ${d ? d + ' ' : ''}en ${listY(c.months.map(n => MES_L[n - 1]))}` : 'Elige en qué meses llega';
-  return d ? 'Llega ' + d + ', todos los meses' : 'Sin día de pago';
+  if (c.mode === 'months') return c.months.length ? L(`Llega ${d ? d + ' ' : ''}en `, `Arrives ${d ? d + ' ' : ''}in `) + listY(c.months.map(n => MES_L[n - 1])) : L('Elige en qué meses llega', 'Choose which months it arrives');
+  return d ? L('Llega ', 'Arrives ') + d + L(', todos los meses', ', every month') : L('Sin día de pago', 'No payday');
 }
 const payText = w => w.map(([a, b]) => a === b ? String(a) : `${a}-${b >= 31 ? 'fin' : b}`).join(', ');
-const payRange = (a, b, m) => { const dim = daysIn(m), B = Math.min(b, dim), A = Math.min(a, dim); return A === B ? `el ${A}` : A === 1 && B === dim ? 'este mes' : B === dim && b >= 28 ? `del ${A} a fin de mes` : `del ${A} al ${B}`; };
+const payRange = (a, b, m) => { const dim = daysIn(m), B = Math.min(b, dim), A = Math.min(a, dim); return A === B ? L(`el ${A}`, `on the ${A}`) : A === 1 && B === dim ? L('este mes', 'this month') : B === dim && b >= 28 ? L(`del ${A} a fin de mes`, `from the ${A} to month end`) : L(`del ${A} al ${B}`, `from the ${A} to the ${B}`); };
 // Ingresos que aún deben llegar en el mes según su día de pago (si ya hay un ingreso de esa categoría en la ventana, cuenta como recibido)
 function pendingPays(m){
   const out = [], today = m === thisMonth() ? new Date().getDate() : m < thisMonth() ? 99 : 0, dim = daysIn(m), mo = Number(m.slice(5, 7));

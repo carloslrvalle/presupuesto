@@ -5046,11 +5046,24 @@ html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{padding-top:16px}
 /* 1.10.257: filas de la lista de compras sin línea entre ellas; el espacio y el resalte al pasar las separan. */
 #tab-shop .shop-row{border-top:0;padding-block:10px}
 html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
-/* Foto del ítem: 44 px a la izquierda del nombre, recortada al centro y con el contorno sutil de las fotos de la app. */
-#tab-shop .shop-copy:has(>.shop-thumb){grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
+/* Foto del ítem a la izquierda del nombre (--thumb: 56 px en PC, 40 px en móvil), recortada al centro con el contorno sutil de las fotos.
+   «Fotos» en la barra de listas la pliega: la columna y la foto se cierran a 0 en 240 ms y el texto ocupa su lugar sin saltos. */
+#shopBody{--thumb:56px;--thumb-gap:12px;--thumb-radius:12px}
+#shopBody[data-photos=off]{--thumb:0px;--thumb-gap:0px}
+#tab-shop .shop-copy:has(>.shop-thumb){grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:var(--thumb-gap)}
 .shop-copy-text{display:grid;gap:2px;min-width:0}
-.shop-thumb{width:44px;height:44px;flex:none;border-radius:10px;object-fit:cover;background:var(--surface-2);outline:1px solid color-mix(in srgb,var(--text) 8%,transparent);outline-offset:-1px}
+.shop-thumb{width:var(--thumb);height:var(--thumb);flex:none;border-radius:var(--thumb-radius);object-fit:cover;background:var(--surface-2);outline:1px solid color-mix(in srgb,var(--text) 8%,transparent);outline-offset:-1px}
 .shop-row[data-done] .shop-thumb{opacity:.55}
+#shopBody[data-photos=off] .shop-thumb{opacity:0;transform:scale(.6);outline-color:transparent}
+.shop-row:has(.shop-thumb) .shop-links{padding-inline-start:calc(var(--thumb) + var(--thumb-gap))}
+@media(prefers-reduced-motion:no-preference){
+ #tab-shop .shop-copy,.shop-row .shop-links{transition:column-gap 240ms var(--motion-ease),padding-inline-start 240ms var(--motion-ease)}
+ .shop-thumb{transition:width 240ms var(--motion-ease),height 240ms var(--motion-ease),opacity 180ms var(--motion-ease),transform 240ms var(--motion-ease),outline-color 180ms}
+}
+/* Interruptor «Fotos» junto al título «Por comprar», cerca de las fotos que pliega; solo aparece si alguna fila tiene foto. */
+#tab-shop .shop-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+#tab-shop .shop-list-head>.section-title{margin:0}
+#tab-shop .shop-photos{flex:none;margin:0;min-height:32px;font-size:var(--type-control,13px);color:var(--muted);white-space:nowrap}
 #budSave .sv-amt b.neg{color:var(--expense)}
 /* Diálogo de compras: categorías usadas como pastillas, y «Más colores» al final de las muestras. */
 .shop-cat-sugs{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
@@ -5063,3 +5076,12 @@ html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
 .shop-swatch-more .vi{width:14px;height:14px}
 @media(hover:hover) and (pointer:fine){.shop-swatch-more:hover{color:var(--text)}.shop-swatch-more:hover::before{border-color:var(--text)}}
 @media(max-width:600px){#slColors .shop-swatch{width:44px;height:44px}.shop-cat-sugs .shop-chip{min-height:44px}}
+/* En pantallas anchas la lista pasa a dos columnas para que el costo quede cerca del nombre. */
+#shopLists{container:shoplists / inline-size}
+@container shoplists (min-width:860px){
+ #tab-shop section.shop-list,#tab-shop .shop-done>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-content:start}
+ #tab-shop section.shop-list>:not(.shop-row){grid-column:1/-1}
+ /* La primera fila de la segunda columna tampoco lleva línea arriba. */
+ #tab-shop .shop-row{border-top:0}
+}
+@media(max-width:600px){#shopBody:not([data-photos=off]){--thumb:40px;--thumb-gap:10px}#shopBody{--thumb-radius:10px}.shop-row:has(.shop-thumb) .shop-links{padding-inline-start:0}#tab-shop .shop-photos{min-height:44px}}

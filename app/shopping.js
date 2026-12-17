@@ -8,6 +8,8 @@ const shopBadImg = new Set(); // links de imagen que no cargaron en esta sesión
 const shopImg = x => [x.img, ...(x.links || [])].find(u => u && !shopBadImg.has(u) && shopUrl(u) && (u === x.img || /\.(jpe?g|png|webp|gif|avif)([?#]|$)/i.test(new URL(u).pathname)));
 const shopHost = u => new URL(u).hostname.replace(/^www\./, '');
 const shopDialog = $('#shopDialog'), shopListDialog = $('#shopListDialog'); let shopEdit = null, shopListEdit = null, shopFilter = '';
+const SHOP_PHOTOS_KEY = 'budgetPlanner.shopPhotos'; let shopPhotos = true;
+try { shopPhotos = localData.readText(SHOP_PHOTOS_KEY) !== 'off'; } catch(e) { /* Sin preferencia guardada: fotos visibles. */ }
 // Tonos apagados para distinguir listas sin competir con ingresos (verde) y gastos (rojo).
 const SHOP_COLORS = ['#7c8b98', '#7f9c88', '#6f93b5', '#b39a6c', '#c0806a', '#b58392', '#5f9e9a', '#8fa35f', '#c49a4f', '#a8756a', '#9a8f7e', '#6b7280'];
 // Sin listas guardadas se usa «General» (solo en memoria hasta el primer guardado); un ítem sin listId es de la primera lista.
@@ -26,6 +28,7 @@ function renderShopping(){
   $('#shopFilter').innerHTML = chip('', 'Todas') + lists.map(l => chip(l.id, l.name, shopColor(l.color))).join('')
     + (active ? `<button type="button" class="iconbtn" data-shop-list="edit" aria-label="Editar la lista ${esc(active.name)}" title="Editar lista">${ic('pencil')}</button>` : '')
     + `<button type="button" class="shop-chip shop-chip-new" data-shop-list="new">${ic('plus')}Nueva lista</button>`;
+  body.dataset.photos = shopPhotos ? 'on' : 'off';
   const main = $('#shopMain');
   main.style.removeProperty('--list'); if (active) main.style.setProperty('--list', shopColor(active.color));
   if (!items.length){ main.innerHTML = `<div class="card shop-list">${emptyBox('shopping-cart', active ? `«${esc(active.name)}» está vacía. Anota lo que piensas comprar.` : 'Anota lo que piensas comprar: monitor, teclado, parlantes…', 'shop', 'Nuevo ítem')}</div>`; return; }
@@ -58,7 +61,7 @@ function renderShopping(){
   const bar = sum.querySelector('.shop-sum-bar');
   bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', pct); bar.style.setProperty('--p', pct / 100);
   sum.querySelector('.shop-sum-note').textContent = `${done.length} de ${items.length} comprados · ${pct}% del total` + (noCost ? ` · ${noCost} sin costo` : '');
-  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
+  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(shopImg) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
     ${done.length ? `<details class="shop-list shop-done" id="shopDone"${wasOpen ? ' open' : ''}><summary class="section-title">Comprados · ${done.length}${ic('chevron-down')}</summary><div>${done.map(row).join('')}</div></details>` : ''}`;
 }
 
@@ -89,6 +92,11 @@ function openShop(x){
 document.addEventListener('click', e => { if (e.target.closest('[data-empty="shop"]')) openShop(); });
 
 // Una imagen que no carga (link roto o sitio que la bloquea) se quita y la fila queda como sin foto.
+$('#shopBody').addEventListener('change', e => {
+  if (!e.target.matches('[data-shop-photos]')) return;
+  shopPhotos = e.target.checked; $('#shopBody').dataset.photos = shopPhotos ? 'on' : 'off';
+  try { localData.writeText(SHOP_PHOTOS_KEY, shopPhotos ? 'on' : 'off'); } catch(err) { /* Se aplica aunque no se pueda recordar. */ }
+});
 $('#shopBody').addEventListener('error', e => { if (e.target.matches?.('.shop-thumb')){ shopBadImg.add(e.target.getAttribute('src')); e.target.remove(); } }, true);
 
 $('#shopBody').addEventListener('click', e => {

@@ -11,7 +11,8 @@ function syncPlanningNavigation(name){
 function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
- $('#monthLabel').closest('.month-nav').hidden=!compact&&['analysis','cats','settings'].includes(activeTab());
+ // La lista de compras no depende del mes: tampoco muestra el período en el teléfono.
+ $('#monthLabel').closest('.month-nav').hidden=activeTab()==='shop'||!compact&&['analysis','cats','settings'].includes(activeTab());
  const cy=cycleView(),headerCycle=displayedCycle(),cycleWord=headerCycle&&!(cy&&!compact); // En PC el selector de período ya dice «Ciclo · día N»: el mes no lo repite.
  const monthLabel=$('#monthLabel');
  monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):cycleWord?'Ciclo · '+monthShort(currentMonth):compact?monthShort(currentMonth):monthLong(currentMonth);
@@ -104,7 +105,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-plan-mode]
 document.addEventListener('change',e=>{if(e.target.matches('[data-cycle-day]'))setPlanningMode(true,Number(e.target.value));});
 function renderCycleSaveCard(){
  const m=currentMonth,sv=cycleSavings(m),own=(state.settings.savePctM||{})[cycleBudgetKey(m)]!=null,mode=saveMode();
- $('#budSave').innerHTML=`<h2 class="section-title">Meta de ahorro del ciclo</h2><div class="sv-form"><label class="sv-l" for="svPct">Meta</label><div class="sv-c"><span class="sv-in"><input type="number" id="svPct" min="0" max="100" step="1" value="${sv.pct||''}" placeholder="20"><i>%</i></span></div><span class="sv-l">Aplica a</span><label class="check sv-c"><input type="checkbox" id="svAll"${own?'':' checked'}><span>Meta general${own?' · excepción en este ciclo':''}</span></label><span class="sv-l">Cuenta como ahorro</span><div class="seg sv-c"><button type="button" data-svmode="set" class="${mode==='set'?'active':''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode==='left'?'active':''}">Lo que sobra</button></div></div><div class="sv-tip"><b>${fmt(sv.saved)}</b> ${sv.pct?'de '+fmt(sv.target):'ahorrados en el ciclo'}${sv.rate!=null?' · '+sv.rate.toFixed(1)+'%':''}</div>`;
+ // Como la Meta de ahorro mensual: primero la cifra contra la meta, después los ajustes.
+ const done=sv.pct&&sv.saved>=sv.target-.005,w=sv.pct&&sv.target>0?Math.max(0,Math.min(100,sv.saved/sv.target*100)):0,rate=sv.rate!=null?`Ahorras el ${sv.rate.toFixed(1)}% de tus ingresos.`:'';
+ const status=`<div class="sv-prog${done?' done':''}"><div class="sv-amt"><b${sv.saved<0?' class="neg"':''}>${fmt(sv.saved)}</b><span class="muted">${sv.pct?'de '+fmt(sv.target):'ahorrados en el ciclo'}</span>${done?'<span class="sv-badge">Cumplida</span>':''}</div>${sv.pct?`<div class="bar"><span style="width:${w}%"></span></div>`:''}${rate?`<div class="sv-tip">${rate}</div>`:''}</div>`;
+ $('#budSave').innerHTML=`<h2 class="section-title">Meta de ahorro del ciclo</h2>${status}<div class="sv-form"><label class="sv-l" for="svPct">Meta</label><div class="sv-c"><span class="sv-in"><input type="number" id="svPct" min="0" max="100" step="1" value="${sv.pct||''}" placeholder="20"><i>%</i></span></div><span class="sv-l">Aplica a</span><label class="check sv-c"><input type="checkbox" id="svAll"${own?'':' checked'}><span>Meta general${own?' · excepción en este ciclo':''}</span></label><span class="sv-l">Cuenta como ahorro</span><div class="seg sv-c"><button type="button" data-svmode="set" class="${mode==='set'?'active':''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode==='left'?'active':''}">Lo que sobra</button></div></div>`;
 }
 
 const hexLum = hex => { const h = String(hex || '').replace('#',''); if (h.length !== 6) return .4;

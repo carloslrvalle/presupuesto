@@ -267,10 +267,11 @@ function renderMobileYearDetail(){
   if(d.first<0){el.innerHTML=emptyBox('list',`Aún no hay registros en ${y}.`,null,'',true);return;}
   if(analysisDetailPeriod!=='year'&&!months.includes(analysisDetailPeriod))analysisDetailPeriod=analysisSelectedMonth;
   const all=analysisDetailPeriod==='year',index=months.indexOf(analysisDetailPeriod),amount=values=>all?values.reduce((a,b)=>a+(b||0),0):values[index];
-  const selector=`<label class="analysis-period-label" for="analysisDetailPeriod">Ver importes de</label><select id="analysisDetailPeriod"><option value="year"${all?' selected':''}>Todo ${y}</option>${months.map(m=>`<option value="${m}"${m===analysisDetailPeriod?' selected':''}>${esc(monthLong(m))}</option>`).join('')}</select>`;
+  const selector=`<label class="analysis-period-label" for="analysisDetailPeriod">Ver importes de</label><select id="analysisDetailPeriod" aria-label="Ver importes de"><option value="year"${all?' selected':''}>Todo ${y}</option>${months.map(m=>`<option value="${m}"${m===analysisDetailPeriod?' selected':''}>${esc(monthLong(m))}</option>`).join('')}</select>`;
   const type=analysisMetric,total=amount(tot.map(t=>type==='income'?t.inc:t.exp));
   const list=catsOf(type).map(c=>({c,values:grid[type+':'+c.id]})).concat([{c:getCat(null),values:grid[type+':@none']}]).filter(x=>x.values&&amount(x.values));
   el.innerHTML=selector+`<div class="mobile-year-section"><h4>${ANALYSIS_METRICS[type].label}<span data-year-detail="${type}">${fmt(total)}</span></h4>${list.sort((a,b)=>amount(b.values)-amount(a.values)).map(({c,values})=>`<div class="mobile-year-item${Math.abs(amount(values))>=100000?' large-value':''}"><span class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span>${esc(c.name)}</span><b data-category-amount="${esc(c.id)}">${fmt(amount(values))}</b></div>`).join('')||'<p class="small muted">Sin movimientos registrados.</p>'}</div>`;
+  enhanceSelect(el.querySelector('#analysisDetailPeriod'));
 }
 function renderAnalysisDetails(){
   const d=analysisData;if(!d)return;const {grid,tot,months}=d,y=months[0].slice(0,4),metric=ANALYSIS_METRICS[analysisMetric];
@@ -313,11 +314,11 @@ $('#yearChartModes').addEventListener('click', e => {
 document.addEventListener('change',e=>{
   if(e.target.id==='yearReadoutMonth'){const focused=document.activeElement===e.target||!!document.activeElement?.closest('.analysis-month-picker');selectAnalysisMonth(e.target.value);if(focused)$('#analysisMonthTrigger').focus({preventScroll:true});revealContent($('#yearReadout'));return;}
   if(e.target.id==='analysisDetailPeriod'){
-    const focused=document.activeElement===e.target;
+    const focused=!!document.activeElement?.closest('.fsel')?.contains(e.target);
     analysisDetailPeriod=e.target.value;
     if(analysisDetailPeriod==='year') renderAnalysisDetails();
     else selectAnalysisMonth(analysisDetailPeriod);
-    if(focused)$('#analysisDetailPeriod').focus({preventScroll:true});
+    if(focused)$('#analysisDetailPeriod')?.closest('.fsel')?.querySelector('.fsel-btn').focus({preventScroll:true});
   }
 });
 

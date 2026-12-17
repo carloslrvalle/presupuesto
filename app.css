@@ -5017,3 +5017,49 @@ html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{padding-top:16px}
 .act-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}
 .act-chip[data-dir=up]{background:var(--income-soft);color:var(--income)}
 .act-chip[data-dir=down]{background:var(--expense-soft);color:var(--expense)}
+
+/* 1.10.257: varias listas de compras. Cada lista tiene un tono apagado (--list) que solo aparece en un punto de 8 px
+   y en un velo del 8 % sobre el resumen cuando se filtra; nada más se colorea. */
+#tab-shop .shop-filter{display:flex;align-items:center;gap:6px;margin-bottom:var(--section-card-gap,12px);overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
+#tab-shop .shop-filter::-webkit-scrollbar{display:none}
+.shop-chip{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:36px;padding:0 14px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--muted);font:inherit;font-size:var(--type-control,13px);font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+.shop-chip>i,.shop-tag>i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--list)}
+.shop-chip[aria-pressed=true]{background:var(--surface-2);color:var(--text)}
+.shop-chip .vi{width:14px;height:14px}
+.shop-chip-new{color:var(--text)}
+#tab-shop .shop-filter>.iconbtn{flex:none;width:36px;height:36px}
+@media(hover:hover) and (pointer:fine){.shop-chip[aria-pressed=false]:hover,.shop-chip-new:hover{background:color-mix(in srgb,var(--surface-2) 55%,var(--surface));color:var(--text)}}
+.shop-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+#tab-shop #shopMain[style*="--list"] .shop-summary{background:color-mix(in oklab,var(--list) 8%,var(--surface-2))}
+#tab-shop #shopMain[style*="--list"] .shop-sum-bar>i{background:color-mix(in oklab,var(--list) 70%,var(--text))}
+.shop-tag{display:inline-flex;align-items:center;gap:5px}
+.shop-swatches{border:0;margin:0;padding:0;min-width:0}
+.shop-swatches legend{padding:0;margin-bottom:8px;font-size:var(--type-meta);font-weight:600;color:var(--text)}
+#slColors{display:flex;flex-wrap:wrap;gap:8px}
+.shop-swatch{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;cursor:pointer}
+.shop-swatch input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.shop-swatch>i{width:24px;height:24px;border-radius:50%;background:var(--list);box-shadow:0 0 0 2px var(--surface),0 0 0 4px transparent;transition:box-shadow var(--motion-fast) var(--motion-ease)}
+.shop-swatch input:checked+i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+.shop-swatch input:focus-visible+i{outline:2px solid var(--ring);outline-offset:4px}
+@media(max-width:600px){.shop-chip,#tab-shop .shop-filter>.iconbtn{min-height:44px}#tab-shop .shop-filter>.iconbtn{width:44px;height:44px}}
+
+/* 1.10.257: filas de la lista de compras sin línea entre ellas; el espacio y el resalte al pasar las separan. */
+#tab-shop .shop-row{border-top:0;padding-block:10px}
+html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
+/* Foto del ítem: 44 px a la izquierda del nombre, recortada al centro y con el contorno sutil de las fotos de la app. */
+#tab-shop .shop-copy:has(>.shop-thumb){grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:12px}
+.shop-copy-text{display:grid;gap:2px;min-width:0}
+.shop-thumb{width:44px;height:44px;flex:none;border-radius:10px;object-fit:cover;background:var(--surface-2);outline:1px solid color-mix(in srgb,var(--text) 8%,transparent);outline-offset:-1px}
+.shop-row[data-done] .shop-thumb{opacity:.55}
+#budSave .sv-amt b.neg{color:var(--expense)}
+/* Diálogo de compras: categorías usadas como pastillas, y «Más colores» al final de las muestras. */
+.shop-cat-sugs{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px}
+.shop-cat-sugs .shop-chip{min-height:32px;padding:0 12px;background:var(--surface-2);color:var(--text)}
+@media(hover:hover) and (pointer:fine){.shop-cat-sugs .shop-chip:hover{background:color-mix(in srgb,var(--text) 9%,var(--surface))}}
+#slColors{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:4px;justify-items:center}
+#slColors .shop-swatch{width:40px;height:40px}
+.shop-swatch-more{border:0;padding:0;background:transparent;color:var(--muted);cursor:pointer}
+.shop-swatch-more::before{content:"";position:absolute;inset:8px;border-radius:50%;border:1.5px dashed color-mix(in srgb,var(--text) 30%,transparent)}
+.shop-swatch-more .vi{width:14px;height:14px}
+@media(hover:hover) and (pointer:fine){.shop-swatch-more:hover{color:var(--text)}.shop-swatch-more:hover::before{border-color:var(--text)}}
+@media(max-width:600px){#slColors .shop-swatch{width:44px;height:44px}.shop-cat-sugs .shop-chip{min-height:44px}}

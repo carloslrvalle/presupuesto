@@ -444,13 +444,13 @@ function enhanceSelect(sel){
     else if (e.key === 'Escape' && isOpen){ e.preventDefault(); close(); }
     else if (e.key === 'Tab') close();
   });
-  document.addEventListener('pointerdown', e => { if (!w.contains(e.target)) close(); });
   new MutationObserver(sync).observe(sel, {childList:true, subtree:true});
   sel.addEventListener('change', sync);
   const desc = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
   Object.defineProperty(sel, 'value', {get(){ return desc.get.call(this); }, set(v){ desc.set.call(this, v); sync(); }});
   sync(); return w;
 }
+document.addEventListener('pointerdown', e => document.querySelectorAll('.fsel.open').forEach(w => { if (!w.contains(e.target)) w._close(); }));
 ['#fltScope','#fltType','#fltCat','#fltMethod'].forEach(s => enhanceSelect($(s)));
 ['#fltScope','#fltMethod'].forEach(s => $(s).addEventListener('change', () => renderMovs(false)));
 
@@ -1217,6 +1217,6 @@ function updateCreationControls(){
   if(focused)button.focus({preventScroll:true});
  }
  // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
- button.hidden=bothMode||tab==='settings'||(tab==='cats'&&!side)||(tab==='goals'&&!$('#btnNewGoal').hidden);
+ button.hidden=bothMode||tab==='settings'||(tab==='cats'&&!side)||(tab==='goals'&&!side&&!$('#btnNewGoal').hidden);
  button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);
 }

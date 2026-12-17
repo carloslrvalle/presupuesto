@@ -427,16 +427,35 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     <div class="dlg-head"><h3 style="margin:0" id="shopTitle">Nuevo ítem</h3><button type="button" class="iconbtn" data-close><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
       <div class="field"><label for="sName">Nombre</label><input type="text" id="sName" maxlength="80" placeholder="Ej. Monitor 27″"></div>
+      <div class="field" id="sListField"><label for="sList">Lista</label><select id="sList" aria-label="Lista"></select></div>
       <div class="row2">
-        <div class="field"><label for="sCat">Categoría (opcional)</label><input type="text" id="sCat" list="shopCats" maxlength="40" placeholder="Ej. Periféricos"><datalist id="shopCats"></datalist></div>
+        <div class="field"><label for="sCat">Categoría (opcional)</label><input type="text" id="sCat" maxlength="40" placeholder="Ej. Periféricos" autocomplete="off"></div>
         <div class="field"><label for="sCost">Costo estimado (S/)</label><input type="number" id="sCost" min="0" step="0.01" placeholder="0.00"></div>
       </div>
+      <div class="shop-cat-sugs" id="shopCatSugs" role="group" aria-label="Categorías usadas" hidden></div>
       <div class="field"><label for="sLinks">Links (uno por línea)</label><textarea id="sLinks" rows="3" placeholder="https://tienda…&#10;https://reseña…"></textarea></div>
+      <div class="field"><label for="sImg">Imagen (opcional)</label><input type="url" id="sImg" inputmode="url" placeholder="https://…/foto.jpg"><small class="muted">Pega el link de la foto (clic derecho → «Copiar dirección de la imagen»). Si uno de tus links ya es una imagen, se usa ese.</small></div>
       <div class="field"><label for="sNotes">Notas</label><textarea id="sNotes" rows="3" maxlength="1000" placeholder="Ej. Esperar oferta; comparar con el modelo anterior"></textarea></div>
       <div class="field"><label class="check"><input type="checkbox" id="sDone"> <span>Ya lo compré</span></label></div>
     </div>
     <div class="dlg-foot">
       <button type="button" class="btn danger" id="shopDelete" style="margin-right:auto">Eliminar</button>
+      <button type="button" class="btn" data-close>Cancelar</button>
+      <button type="submit" class="btn primary">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Dialog: lista de compras (nombre y color) -->
+<dialog id="shopListDialog" aria-labelledby="shopListTitle" style="width:min(400px,calc(100% - 32px))">
+  <form id="shopListForm">
+    <div class="dlg-head"><h3 style="margin:0" id="shopListTitle">Nueva lista</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="field"><label for="slName">Nombre</label><input type="text" id="slName" maxlength="40" placeholder="Ej. Casa, Viaje a Cusco"></div>
+      <fieldset class="field shop-swatches"><legend>Color</legend><div id="slColors"></div></fieldset>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="shopListDelete" style="margin-right:auto">Eliminar</button>
       <button type="button" class="btn" data-close>Cancelar</button>
       <button type="submit" class="btn primary">Guardar</button>
     </div>

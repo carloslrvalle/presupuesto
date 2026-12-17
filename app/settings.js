@@ -130,9 +130,10 @@ function setupSettings(){
  financeForm.innerHTML='<p class="small muted">Personaliza las series y las cifras destacadas de este dispositivo.</p>'+
    '<div class="finance-color-fields">'+FINANCE_COLOR_ROLES.map(([role,label],index)=>
      '<input type="hidden" name="'+role+'"><button type="button" class="finance-color-option" data-finance-color="'+role+'" aria-description="Personalizar color" aria-haspopup="dialog"><span class="finance-color-icon">'+ic(['arrow-down','arrow-up','piggy-bank','scale'][index])+'</span><span class="finance-color-copy"><b>'+label+'</b><small data-finance-hex></small></span><span class="finance-color-value">S/ 1,250.00</span>'+ic('chevron-right')+'</button>').join('')+
-   '</div><label class="finance-tone">Intensidad <select name="tone"><option value="soft">Suave</option><option value="standard">Equilibrada</option><option value="strong">Intensa</option></select></label>'+
+   '</div><label class="finance-tone">Intensidad <select name="tone" id="financeTone" aria-label="Intensidad de los colores"><option value="soft">Suave</option><option value="standard">Equilibrada</option><option value="strong">Intensa</option></select></label>'+
    '<div class="finance-color-actions"><button type="submit" class="btn primary" data-retry-colors hidden>Reintentar guardado</button><button type="button" class="btn" data-reset-colors>Restablecer</button></div><p class="small" role="status" hidden></p>';
  const financePanel=disclosure('Colores de gráficos y cifras',financeForm);
+ enhanceSelect(financeForm.querySelector('#financeTone'));
  const fields=financeForm.elements, status=financeForm.querySelector('[role=status]');
  let startingColors={};
  function renderFinancePreview(){

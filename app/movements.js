@@ -1101,6 +1101,7 @@ $('#txForm').addEventListener('submit', e => {
   const mov = displayedCycle()?cycleMonthForDate(data.date):data.date.slice(0,7);
   if (mov !== currentMonth){ currentMonth = mov; monthInput.value = mov; }
   renderAll(); toast(editingId ? 'Movimiento actualizado ✅' : 'Movimiento registrado ✅');
+  if (!editingId) playSound('add');
   requestAnimationFrame(() => highlightSaved(savedId));
 });
 // En el celular, Eliminar y Duplicar quedan como íconos para que quepan los cuatro botones
@@ -1114,7 +1115,7 @@ $('#txDup').onclick = () => {
 $('#txDelete').onclick = () => {
   if (delTxUndo(editingId)) txDialog.close();
 };
-$('#fab').onclick = () => activeTab()==='cats'?$('#tab-cats .category-toolbar [data-addcat]').click():activeTab()==='goals'?openGoal():openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
+$('#fab').onclick = () => activeTab()==='cats'?$('#tab-cats .category-toolbar [data-addcat]').click():activeTab()==='goals'?openGoal():activeTab()==='shop'?openShop():openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
 // En la barra táctil, el botón se desvanece al desplazar y vuelve de inmediato al enfocarlo con el teclado.
 const fabDock=matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px) and (pointer:coarse)');
 const fabTouch=matchMedia('(pointer:coarse)');
@@ -1206,5 +1207,5 @@ function updateCreationControls(){
  }
  // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
  button.hidden=bothMode||tab==='settings'||(tab==='cats'&&!side)||(tab==='goals'&&!$('#btnNewGoal').hidden);
- button.title=tab==='goals'?'Nueva meta':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);
+ button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);
 }

@@ -15,7 +15,7 @@ const mobileMore = document.createElement('dialog');
 mobileMore.id = 'mobileMore';
 mobileMore.className = 'mobile-more';
 mobileMore.setAttribute('aria-labelledby', 'mobileMoreTitle');
-const mobileDestinations = [['analysis','Análisis','chart-column'],['both','Ambos','users'],['cats','Categorías','tags'],['settings','Ajustes','settings']];
+const mobileDestinations = [['shop','Lista de compras','shopping-cart'],['analysis','Análisis','chart-column'],['both','Ambos','users'],['cats','Categorías','tags'],['settings','Ajustes','settings']];
 mobileMore.innerHTML = `<div class="dlg-head"><h2 id="mobileMoreTitle">Más opciones</h2><button type="button" class="iconbtn" aria-label="Cerrar opciones">${ic('x')}</button></div><div class="mobile-more-list">`
   + mobileDestinations.map(([tab,label,icon]) => `<button type="button" data-mobile-destination="${tab}">${ic(icon)}<span>${label}${tab==='both'?'<small>Resumen de los dos perfiles</small>':''}</span>${ic('chevron-right')}</button>`).join('') + '</div>';
 document.body.append(mobileMore);
@@ -40,7 +40,7 @@ function updateMobileNavigation() {
   });
   const add = $('#mobileNew');
   add.disabled = bothMode;
-  add.title = bothMode ? 'Elige un perfil para registrar movimientos' : current === 'goals' ? 'Nueva meta' : 'Nuevo movimiento';
+  add.title = bothMode ? 'Elige un perfil para registrar movimientos' : current === 'goals' ? 'Nueva meta' : current === 'shop' ? 'Nuevo ítem' : 'Nuevo movimiento';
   add.setAttribute('aria-label',add.title);
 }
 
@@ -281,6 +281,7 @@ mobileLayout.addEventListener('change',({matches})=>{$('#fltType').value=matches
 $('#mobileNew').onclick = () => {
   if (bothMode) return;
   if (activeTab() === 'goals') return openGoal();
+  if (activeTab() === 'shop') return openShop();
   openTx(null, movementsVisible() && movView==='cal' && calSel ? {date:calSel} : {});
 };
 $('#mobileMoreButton').onclick = () => {

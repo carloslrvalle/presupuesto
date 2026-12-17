@@ -197,7 +197,8 @@ function setupSettings(){
    submitFinanceColors({tone:fields.namedItem('tone').value,colors},'Colores aplicados.');
  });
  financeForm.querySelector('[data-reset-colors]').onclick=()=>submitFinanceColors({tone:'standard',colors:{}},'Colores originales restaurados.');
- panel('appearance').append(themeDetails,financePanel,fontField);
+ const soundField=document.createElement('label');soundField.className='check settings-sound';soundField.innerHTML='<input type="checkbox" id="soundToggle"> <span>Sonidos al registrar y marcar</span>';soundField.querySelector('input').checked=soundOn;
+ panel('appearance').append(themeDetails,financePanel,fontField,soundField);
  for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
  methods.querySelector('p').textContent='Agrega tus métodos de pago. Toca un nombre para editarlo.';

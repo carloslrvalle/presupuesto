@@ -1878,9 +1878,6 @@ h3,.section-title{font-size:var(--type-section)}
 .neg{color:var(--expense)}
 button.catcell:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
 button.catcell{width:100%;margin:0;padding:0;border:0;border-radius:var(--radius);background:transparent;font-weight:600;text-align:start}
-@media(hover:hover) and (pointer:fine){
- button.catcell:hover .cname{text-decoration:underline;text-underline-offset:3px}
-}
 /* Medidor del presupuesto: 10 píldoras de 8 px sobre Niebla, tinta neutra y rojo solo si hay exceso. */
 .dashboard-plan-track{display:flex;gap:6px;height:8px;margin-block:10px}
 .dashboard-plan-track>i{position:relative;flex:1;overflow:hidden;border-radius:var(--radius-pill);background:var(--data-track)}
@@ -4911,7 +4908,6 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
 .shop-check .vi{width:16px;height:16px}
 .shop-check:active{transform:scale(.92);transition-duration:0ms}
 .shop-row[data-done] .shop-check{background:var(--text);border-color:var(--text);color:var(--bg)}
-@media(hover:hover){.shop-row:not([data-done]) .shop-check:hover{border-color:var(--text);color:color-mix(in srgb,var(--text) 35%,transparent)}}
 .shop-copy{display:grid;gap:2px;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:start;line-height:1.4;overflow-wrap:anywhere;cursor:pointer}
 .shop-copy b{font-size:var(--type-item);font-weight:600}
 .shop-copy small{color:var(--muted);font-size:var(--type-meta);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -4944,3 +4940,80 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #tab-shop .shop-list{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift);padding:var(--section-card-pad)}
 }
+
+/* ==================== 1.10.256: correcciones de las capturas del usuario ==================== */
+/* Movimientos, «Gastos por categoría»: sin líneas entre filas ni bajo el gráfico; el espacio separa. El gráfico va por semanas,
+   con la cifra sobre cada barra y el rango debajo; la semana elegida en tinta llena y las demás en un tono claro de la serie. */
+.movement-timeline{margin:4px 0 12px;padding:0;border:0}
+.timeline-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;height:auto;align-items:end;border:0}
+.timeline-col{display:grid;grid-template-rows:auto 72px auto;justify-items:stretch;gap:4px;min-width:0;text-align:center}
+.timeline-col>b{font-size:var(--type-meta);font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color var(--motion-fast) var(--motion-ease)}
+.timeline-col>i{align-self:end;height:max(3px,calc(100% * var(--bar-level)));border-radius:6px;background:color-mix(in srgb,var(--timeline-ink) 32%,transparent);-webkit-mask-image:none;mask-image:none;opacity:1;transition:background-color var(--motion-fast) var(--motion-ease)}
+.timeline-col>small{font-size:var(--type-meta);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.timeline-col.current>i{background:var(--timeline-ink)}
+.timeline-col.current>b,.timeline-col.current>small{color:var(--text)}
+.timeline-plot input[type=range]{cursor:pointer}
+.insight-category,.insight-categories summary,html[data-desktop-nav=side] .insight-category{border-bottom:0}
+.insight-categories details{border:0}
+/* El nombre tiene toda la primera línea junto al importe; el % pasa al final de la barra, así un nombre largo no se parte. */
+.insight-category,html[data-desktop-nav=side] .insight-category{grid-template-columns:var(--list-ico-cell,28px) minmax(0,1fr) auto}
+.insight-category .insight-cat-name{overflow-wrap:break-word}
+.insight-category b{grid-column:3;grid-row:1}
+.insight-category small{grid-column:3;grid-row:2;line-height:1}
+.insight-cat-bar{grid-column:2;grid-row:2;align-self:center}
+@media(forced-colors:active){.timeline-col>i{background:Highlight;forced-color-adjust:none}}
+
+/* Presupuesto: títulos sin icono; el encabezado de tabla es una banda suave y redondeada, no un rectángulo gris de borde a borde. */
+#tab-budget .bud-table thead th{--head-band:color-mix(in srgb,var(--text) 3.5%,var(--surface));background:var(--head-band);color:var(--muted);font-weight:500;letter-spacing:0;border:0;padding-block:8px}
+/* La banda sobresale 12 px por lado (como el resalte de fila) y el texto queda en la línea de las filas. */
+#tab-budget .bud-table thead th:first-child{border-start-start-radius:10px;border-end-start-radius:10px;padding-inline-start:0;box-shadow:-12px 0 0 var(--head-band)}
+#tab-budget .bud-table thead th:last-child{border-start-end-radius:10px;border-end-end-radius:10px;padding-inline-end:0;box-shadow:12px 0 0 var(--head-band)}
+html[data-mode=dark] #tab-budget .bud-table thead th{--head-band:color-mix(in srgb,var(--text) 7%,var(--surface))}
+html[dir=rtl] #tab-budget .bud-table thead th:first-child{box-shadow:12px 0 0 var(--head-band)}
+html[dir=rtl] #tab-budget .bud-table thead th:last-child{box-shadow:-12px 0 0 var(--head-band)}
+
+/* Meta de ahorro: la cifra primero, en un recuadro de Niebla; los ajustes debajo, separados por espacio y sin líneas. */
+#budSave .sv-prog,#budSave>.sv-tip{margin:0 0 16px;padding:16px;border:0;border-radius:calc(var(--radius-card) - 12px);background:var(--surface-2)}
+#budSave .sv-amt{align-items:baseline;gap:8px}
+#budSave .sv-amt b{font-size:clamp(1.5rem,2.2vw,1.875rem);font-weight:600;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
+#budSave .sv-amt .muted{font-size:var(--type-meta)}
+.sv-badge{margin-inline-start:auto;align-self:center;padding:3px 10px;border-radius:999px;background:var(--income-soft,color-mix(in srgb,var(--income) 14%,transparent));color:var(--income);font-size:var(--type-meta);font-weight:600}
+#budSave .sv-prog .bar{background:color-mix(in srgb,var(--text) 10%,transparent)}
+#budSave .sv-prog .bar>span{display:block;height:100%;border-radius:inherit;background:var(--text)}
+#budSave .sv-prog.done .bar>span{background:var(--income-chart,var(--income))}
+#budSave .sv-tip{font-size:var(--type-meta)}
+
+/* Lista de compras: la casilla no cambia de borde ni asoma una marca al pasar; la fila ya se resalta. Solo un fondo suave. */
+@media(hover:hover){.shop-row:not([data-done]) .shop-check:hover{background:color-mix(in srgb,var(--text) 5%,var(--surface))}}
+.shop-check{outline-offset:2px}
+
+/* 1.10.256 (segunda ronda): Análisis sin líneas ni iconos y pastilla de Actividad con la forma común. */
+/* Análisis: el espacio separa cabecera, indicadores, gráfico y lectura; la selección es un fondo Niebla, sin borde ni marca. */
+.analysis-toolbar{border-bottom:0}
+@container analysis (min-width:880px){
+ html:not([data-large-text]) .analysis-metrics{padding-inline-end:0;border-inline-end:0}
+ html:not([data-large-text]) .analysis-explorer{grid-template-columns:15rem minmax(0,1fr);gap:calc(var(--report-gap) + 16px)}
+ /* El rótulo ocupa la altura de la cabecera del gráfico (46 px con el selector), así la primera cifra y el gráfico empiezan en la misma línea. */
+ html:not([data-large-text]) .analysis-metrics-label{display:flex;align-items:center;min-height:46px}
+}
+html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{padding-top:16px}
+.analysis-metrics-label{margin-bottom:8px;font-weight:500}
+#anKpis{gap:2px}
+#anKpis .analysis-metric{gap:4px;padding:12px;border:0;border-radius:calc(var(--radius-card) - 12px)}
+#anKpis .analysis-metric.selected{background:var(--surface-2)}
+#anKpis .analysis-metric .label{color:var(--muted);font-size:var(--type-meta);font-weight:500}
+#anKpis .analysis-metric.selected .label{color:var(--text)}
+@media(hover:hover) and (pointer:fine){
+ #anKpis .analysis-metric:not(.selected):hover{background:color-mix(in srgb,var(--surface-2) 55%,var(--surface))}
+}
+/* Lectura del mes: una banda Niebla con tres columnas alineadas (mes, valor, mes anterior), sin filetes. */
+#yearReadout{padding:16px;border-top:0;border-radius:calc(var(--radius-card) - 12px);background:var(--surface-2)}
+#yearReadout dl>div+div{padding-inline-start:0;border-inline-start:0}
+.analysis-month-picker>summary{border-color:transparent;background:var(--surface)}
+.analysis-change{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-pill);background:var(--surface);font-weight:600;font-variant-numeric:tabular-nums}
+.analysis-change[data-tone=good]{background:var(--income-soft)}
+.analysis-change[data-tone=bad]{background:var(--expense-soft)}
+/* Pastilla de variación de Actividad: la misma que las cifras de Inicio. */
+.act-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}
+.act-chip[data-dir=up]{background:var(--income-soft);color:var(--income)}
+.act-chip[data-dir=down]{background:var(--expense-soft);color:var(--expense)}

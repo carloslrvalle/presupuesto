@@ -183,17 +183,25 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
   const scope = $('#fltScope').value, daily = scope === 'month' || scope === 'cycle';
   const years = [...new Set(items.map(t=>t.date.slice(0,4)))].sort();
   const yearly = scope === 'all' && years.length > 1;
-  const buckets = new Map();
+  // Un mes se lee por semanas (1–7, 8–14…): 30 barras finas sin cifras no se podían leer.
+  const buckets = new Map(), spans = new Map();
+  let keyOf;
   if (daily) {
     const period = scope === 'cycle' ? cyclePeriod(currentMonth) : {start:currentMonth+'-01',end:dateFor(currentMonth,daysIn(currentMonth))};
-    for (let day = period.start; day <= period.end; day = dateOffset(day,1)) buckets.set(day,0);
+    for (let start = period.start; start <= period.end; start = dateOffset(start,7)) {
+      const end = dateOffset(start,6) < period.end ? dateOffset(start,6) : period.end;
+      buckets.set(start,0); spans.set(start,end);
+    }
+    const starts = [...buckets.keys()];
+    keyOf = date => starts.findLast(start => start <= date) ?? '';
   } else if (yearly) {
     for (const year of years) buckets.set(year,0);
+    keyOf = date => date.slice(0,4);
   } else {
     const year = scope === 'year' ? currentMonth.slice(0,4) : years[0];
     for (let i=0;i<12;i++) buckets.set(shiftMonth(year+'-01',i),0);
+    keyOf = date => date.slice(0,7);
   }
-  const keyOf = date => date.slice(0,daily ? 10 : yearly ? 4 : 7);
   for (const t of items) {
     const key = keyOf(t.date);
     if (buckets.has(key)) buckets.set(key,buckets.get(key)+Number(t.amount||0));
@@ -201,15 +209,18 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
   const entries = [...buckets], max = Math.max(1,...buckets.values());
   const index = selectedDate ? entries.findIndex(([key])=>key===keyOf(selectedDate)) : entries.findLastIndex(([,v])=>v>0);
   const current = Math.max(0,index);
-  const label = key => daily ? `${Number(key.slice(8))} ${monthAbbr(key)}` : yearly ? key : monthShort(key);
-  const title = `${name} por ${daily ? 'día' : yearly ? 'año' : 'mes'}`;
-  const readout = ([key,value])=>`${label(key)} · ${fmt(value)}`;
-  const bars = entries.map(([key,value],i)=>`<i data-timeline-value="${esc(readout([key,value]))}"${i===current?' class="current"':''} style="--bar-level:${value/max}"></i>`).join('');
+  const day = key => Number(key.slice(8));
+  const label = key => daily ? `${day(key)}–${day(spans.get(key))}` : yearly ? key : monthShort(key).slice(0,3);
+  const longLabel = key => daily ? `${day(key)}–${day(spans.get(key))} ${monthAbbr(spans.get(key))}` : yearly ? key : monthShort(key);
+  const short = v => !v ? '—' : v >= 10000 ? Math.round(v/1000)+' mil' : v >= 1000 ? (v/1000).toFixed(1).replace(/\.0$/,'')+' mil' : String(Math.round(v));
+  const title = `${name} por ${daily ? 'semana' : yearly ? 'año' : 'mes'}`;
+  const readout = ([key,value])=>`${longLabel(key)} · ${fmt(value)}`;
+  const values = entries.length <= 6;
+  const bars = entries.map(([key,value],i)=>`<span class="timeline-col${i===current?' current':''}" data-timeline-value="${esc(readout([key,value]))}">${values?`<b>${short(value)}</b>`:''}<i style="--bar-level:${value/max}"></i><small>${esc(label(key))}</small></span>`).join('');
   return `<div class="movement-timeline" data-kind="${kind}">
     <div class="timeline-heading"><span>${title}</span><output for="movementTime">${readout(entries[current])}</output></div>
     <div class="timeline-plot"><div class="timeline-bars" aria-hidden="true">${bars}</div>
     <input id="movementTime" type="range" min="0" max="${entries.length-1}" value="${current}" data-rest="${current}" step="1" aria-label="${title}" aria-valuetext="${esc(readout(entries[current]))}"></div>
-    <div class="timeline-dates" aria-hidden="true"><span>${label(entries[0][0])}</span><span>${label(entries.at(-1)[0])}</span></div>
   </div>`;
 }
 

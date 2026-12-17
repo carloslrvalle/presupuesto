@@ -96,7 +96,7 @@ function renderYearReadout(){
     <div class="year-readout-month">
       <div class="analysis-month-caption" id="analysisMonthCaption">Mes seleccionado${inProgress?'<span class="analysis-period-state">En curso</span>':''}</div>
       <details class="analysis-month-picker">
-        <summary id="analysisMonthTrigger" aria-labelledby="analysisMonthCaption analysisMonthName"><span class="analysis-month-icon" aria-hidden="true">${ic('calendar')}</span><span id="analysisMonthName">${esc(monthLong(month))}</span>${CHEV}</summary>
+        <summary id="analysisMonthTrigger" aria-labelledby="analysisMonthCaption analysisMonthName"><span id="analysisMonthName">${esc(monthLong(month))}</span>${CHEV}</summary>
         <div class="analysis-month-menu">
           <div class="analysis-month-year">${month.slice(0,4)}<span>Elegir mes</span></div>
           <div class="analysis-month-options">${months.map(m=>`<button type="button" data-analysis-month="${m}" aria-pressed="${m===month}"><span>${esc(monthLong(m).replace(/ \d{4}$/,''))}</span>${m===month?CHECK:''}</button>`).join('')}</div>
@@ -110,7 +110,7 @@ function renderYearReadout(){
         <div><dt>${analysisPreviousLabel(month)}</dt><dd data-analysis-value="previous">${analysisFormat(previous)}</dd></div>
       </dl>
       <div class="analysis-readout-notes">
-        <span class="analysis-change" data-tone="${tone}" data-analysis-value="change" title="${changeHelp}">${change}${changeContext}</span>
+        <span class="analysis-change" data-tone="${tone}" data-analysis-value="change" title="${changeHelp}">${change}</span>${changeContext?`<span>${changeContext.trim()}</span>`:''}
         ${range?`<p class="analysis-range">${range}</p>`:''}
         ${cumulative?`<span class="analysis-accumulated">${label} del mes <b>${analysisFormat(analysisMonthlyValue(month))}</b></span>`:''}
       </div>
@@ -387,13 +387,13 @@ function renderAnalysis(){
   // KPIs del año (el ahorro se mide igual que en el Resumen: lo que separo o lo que sobra)
   const savings = months.map(savingsOf);
   const ySv = savings.reduce((a, v, i) => { a.saved += v.saved; if (v.pct && v.inc && months[i] <= tm){ a.goalMonths++; if (v.saved >= v.target-.005) a.hit++; } return a; }, {saved:0, goalMonths:0, hit:0});
-  const kpi=(id,icon,value,sub,cls='')=>{const metric=ANALYSIS_METRICS[id],on=analysisMetric===id;return `<button type="button" class="kpi analysis-metric ${metric.className}${on?' selected':''}" data-analysis-metric="${id}" aria-pressed="${on}" aria-controls="yearChartCard"><span class="label"><span class="dot" aria-hidden="true">${ic(icon)}</span>${metric.label}<span class="metric-selection" aria-hidden="true">${ic('check')}</span></span><span class="value ${cls}" data-k="an:${id}" data-num="${typeof value==='number'?value:''}" data-kind="${id==='rate'?'pct':'money'}">${typeof value==='number'?'':value}</span><span class="small muted">${sub}</span></button>`;};
+  const kpi=(id,value,sub,cls='')=>{const metric=ANALYSIS_METRICS[id],on=analysisMetric===id;return `<button type="button" class="kpi analysis-metric ${metric.className}${on?' selected':''}" data-analysis-metric="${id}" aria-pressed="${on}" aria-controls="yearChartCard"><span class="label">${metric.label}</span><span class="value ${cls}" data-k="an:${id}" data-num="${typeof value==='number'?value:''}" data-kind="${id==='rate'?'pct':'money'}">${typeof value==='number'?'':value}</span><span class="small muted">${sub}</span></button>`;};
   const savingsCaption = saveMode() === 'set' ? 'Dinero apartado' : 'Incluye aportes';
   $('#anKpis').innerHTML =
-    kpi('income','arrow-down',yInc,`${fmt(yInc/withData)} al mes`) +
-    kpi('expense','arrow-up',yExp,`${fmt(yExp/withData)} al mes`) +
-    kpi('savings','piggy-bank',ySv.saved,savingsCaption,ySv.saved<0?'neg':'') +
-    kpi('rate','chart-pie',yInc?ySv.saved/yInc*100:'—',ySv.goalMonths?`Meta cumplida en ${ySv.hit} de ${ySv.goalMonths} meses`:yInc?'Sin meta de ahorro':'Sin ingresos registrados');
+    kpi('income',yInc,`${fmt(yInc/withData)} al mes`) +
+    kpi('expense',yExp,`${fmt(yExp/withData)} al mes`) +
+    kpi('savings',ySv.saved,savingsCaption,ySv.saved<0?'neg':'') +
+    kpi('rate',yInc?ySv.saved/yInc*100:'—',ySv.goalMonths?`Meta cumplida en ${ySv.hit} de ${ySv.goalMonths} meses`:yInc?'Sin meta de ahorro':'Sin ingresos registrados');
   $('#anKpis').querySelectorAll('[data-num]').forEach(el => { if (el.dataset.num !== '') countUp(el, Number(el.dataset.num), el.dataset.kind); });
 
   // Gráfico: ahorro mensual + acumulado

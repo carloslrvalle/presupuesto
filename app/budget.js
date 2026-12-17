@@ -13,7 +13,7 @@ function budgetTable(type){
     const incomeLabel = !b ? (r ? 'No previsto' : 'Sin plan') : diff > .005 ? 'Adicional' : diff < -.005 ? 'Por recibir' : 'Completo';
     const incomeDiff = diff > .005 ? `<b class="pos">+${fmt(diff)}</b>` : diff < -.005 ? `<span class="muted">−${fmt(-diff)}</span>` : `<span class="muted">${fmt(0)}</span>`;
     return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${String(b || 0).length}">
-      <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span><span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
+      <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
       <td class="num" data-mobile-label="Plan">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="number" inputmode="decimal" class="budget-input" min="0" step="0.01" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${b || ''}" placeholder="0"></label>` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
       <td class="num${r ? '' : ' muted'}" data-mobile-label="Real"><span class="budget-real">${fmt(r)}</span>${planned ? `<div class="plan-line">+ ${fmt(planned)} prog.</div>` : ''}</td>
       <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="pos">${diff > .005 ? '+' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}</td>
@@ -41,16 +41,18 @@ function renderSaveCard(){
     const miss = Math.max(0, sv.target - sv.saved), w = sv.target ? Math.max(0,Math.min(100, sv.saved / sv.target * 100)) : 0, done = sv.target > 0 && sv.saved >= sv.target-.005;
     let tip;
     if (!sv.inc) tip = sv.base ? `Aún no registras ingresos en ${mes}; la meta se calcula sobre lo que esperas recibir.` : 'Registra tus ingresos o define cuánto esperas recibir para calcular la meta.';
-    else if (done) tip = `<span class="pos">¡Meta cumplida!</span>${sv.saved - sv.target > .005 ? ` ${m < thisMonth() ? 'Ahorraste' : 'Llevas'} ${fmt(sv.saved - sv.target)} más de lo previsto.` : ''}`;
+    else if (done) tip = sv.saved - sv.target > .005 ? `${m < thisMonth() ? 'Ahorraste' : 'Llevas'} ${fmt(sv.saved - sv.target)} más de lo previsto.` : 'Justo lo previsto.';
     else if (m < thisMonth()) tip = mode === 'set' ? (sv.free >= miss ? `Faltaron ${fmt(miss)}. Te sobraron ${fmt(sv.free)} que no separaste como ahorro.` : `Faltaron ${fmt(miss)}; solo sobraron ${fmt(Math.max(0, sv.free))}.`)
       : `Faltaron ${fmt(miss)}: los gastos superaron lo que permitía la meta.`;
     else if (mode === 'set') tip = sv.free >= miss ? `Faltan ${fmt(miss)}. Tienes ${fmt(sv.free)} sin gastar: sepáralo en tu categoría de ahorro o en una meta.` : `Faltan ${fmt(miss)} y solo te quedan ${fmt(Math.max(0, sv.free))} sin gastar.`;
     else { const room = sv.inc - sv.target - sv.cons; tip = room >= 0 ? `Vas bien: puedes gastar hasta ${fmt(room)} más este mes y cumplir la meta.` : `Para cumplirla tendrías que gastar ${fmt(-room)} menos.`; }
-    status = `<div class="sv-prog"><div class="sv-amt"><b class="${done ? 'pos' : ''}">${fmt(sv.saved)}</b><span class="muted"> de ${fmt(sv.target)}</span><span class="sv-rate">${sv.rate != null ? sv.rate.toFixed(1) + '%' : '—'}</span></div>
-      <div class="bar"><span style="width:${w}%;background:${barFill(null, done ? 'income' : 'saving')}"></span></div>
-      <div class="sv-tip">${tip}</div></div>`;
+    // Primero la cifra: lo ahorrado contra la meta, una barra en tinta (verde al cumplirla) y una sola línea de lectura.
+    status = `<div class="sv-prog${done ? ' done' : ''}"><div class="sv-amt"><b>${fmt(sv.saved)}</b><span class="muted">de ${fmt(sv.target)}</span>${done ? '<span class="sv-badge">Cumplida</span>' : ''}</div>
+      <div class="bar"><span style="width:${w}%"></span></div>
+      <div class="sv-tip">${tip}${sv.rate != null ? ` Ahorras el ${sv.rate.toFixed(1)}% de tus ingresos.` : ''}</div></div>`;
   } else status = '<div class="sv-tip">Escribe qué porcentaje de tus ingresos quieres ahorrar y te diremos si vas bien.</div>';
-  $('#budSave').innerHTML = `<h2 class="section-title">${ic('piggy-bank')} Meta de ahorro</h2>
+  $('#budSave').innerHTML = `<h2 class="section-title">Meta de ahorro</h2>
+    ${status}
     <div class="sv-form">
       <span class="sv-l">Meta</span>
       <div class="sv-c"><span class="sv-in"><input type="number" id="svPct" aria-label="Meta de ahorro (%)" min="0" max="100" step="1" inputmode="numeric" value="${sv.pct || ''}" placeholder="20"><i>%</i></span><span class="sv-hint">de tus ingresos</span></div>
@@ -59,8 +61,7 @@ function renderSaveCard(){
       <span class="sv-l">Cuenta como ahorro</span>
       <div class="sv-c sv-seg"><div class="seg"><button type="button" data-svmode="set" class="${mode === 'set' ? 'active' : ''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode === 'left' ? 'active' : ''}">Lo que sobra</button></div>
         <span class="sv-hint">${mode === 'set' ? 'Gastos en tu categoría de ahorro y aportes a metas.' : 'Ingresos menos gastos; lo que separas también cuenta.'}</span></div>
-    </div>
-    ${status}`;
+    </div>`;
 }
 document.addEventListener('change', e => {
   if (e.target.id === 'svPct' || e.target.id === 'svAll'){

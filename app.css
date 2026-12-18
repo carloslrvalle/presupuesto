@@ -5062,6 +5062,10 @@ html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
 .shop-copy-text{display:grid;gap:2px;min-width:0}
 .shop-thumb{width:var(--thumb);height:var(--thumb);flex:none;border-radius:var(--thumb-radius);object-fit:cover;background:var(--surface-2);outline:1px solid color-mix(in srgb,var(--text) 8%,transparent);outline-offset:-1px}
 .shop-row[data-done] .shop-thumb{opacity:.55}
+/* La foto que no cargó se avisa con un ícono apagado en su lugar. */
+.shop-no-photo{display:grid;place-items:center;overflow:hidden;color:var(--muted)}
+.shop-no-photo svg{width:20px;height:20px}
+.shop-photo-try{--thumb:56px;--thumb-radius:8px;display:flex;align-items:center;gap:12px}
 #shopBody[data-photos=off] .shop-thumb{opacity:0;transform:scale(.6);outline-color:transparent}
 .shop-row:has(.shop-thumb) .shop-links{padding-inline-start:calc(var(--thumb) + var(--thumb-gap))}
 @media(prefers-reduced-motion:no-preference){

@@ -5,7 +5,21 @@ const shopTotals = items => items.reduce((t, x) => { const c = Number(x.cost) ||
 const shopUrl = u => { try { return /^https?:$/.test(new URL(u).protocol); } catch(e) { return false; } };
 // La foto del ítem: el link de imagen que escribas o, si no hay, el primer link que ya sea una imagen.
 const shopBadImg = new Set(); // links de imagen que no cargaron en esta sesión: no se vuelven a pedir en cada dibujo
-const shopImg = x => [x.img, ...(x.links || [])].find(u => u && !shopBadImg.has(u) && shopUrl(u) && (u === x.img || /\.(jpe?g|png|webp|gif|avif)([?#]|$)/i.test(new URL(u).pathname)));
+// La extensión puede ir en medio del link: «foto.jpg_960x960», «/image?url=…foto.jpg&w=640».
+const SHOP_IMG_EXT = /\.(jpe?g|jfif|png|webp|gif|avif|svg|bmp)(?![a-z0-9])/i;
+// Links que llevan a una página con la foto: se cambia por el de la foto (resultado de Google o Bing Imágenes, Drive y Dropbox).
+const shopPhotoUrl = u => {
+  if (!shopUrl(u)) return u;
+  const url = new URL(u), host = shopHost(u), found = url.searchParams.get('imgurl') || url.searchParams.get('mediaurl');
+  if (found && shopUrl(found)) return found;
+  const id = host === 'drive.google.com' && (url.pathname.match(/\/d\/([\w-]+)/)?.[1] || url.searchParams.get('id'));
+  if (id) return `https://drive.google.com/thumbnail?id=${id}&sz=w400`;
+  if (host === 'dropbox.com'){ url.searchParams.delete('dl'); url.searchParams.set('raw', '1'); return url.href; }
+  return u;
+};
+const shopImgs = x => [x.img, ...(x.links || []).filter(u => { try { return shopPhotoUrl(u) !== u && shopHost(u) !== 'dropbox.com' || SHOP_IMG_EXT.test(new URL(u).pathname + new URL(u).search); } catch(e) { return false; } })].filter(u => u && shopUrl(u)).map(shopPhotoUrl);
+const shopImg = x => shopImgs(x).find(u => !shopBadImg.has(u));
+const shopNoPhoto = () => `<span class="shop-thumb shop-no-photo" role="img" aria-label="La foto no cargó" title="La foto no cargó. Abre el ítem para cambiar el link.">${ic('camera')}</span>`;
 const shopHost = u => new URL(u).hostname.replace(/^www\./, '');
 const shopDialog = $('#shopDialog'), shopListDialog = $('#shopListDialog'); let shopEdit = null, shopListEdit = null, shopFilter = '';
 const SHOP_PHOTOS_KEY = 'budgetPlanner.shopPhotos'; let shopPhotos = true, shopOrdering = false; // En el teléfono las flechas solo aparecen al ordenar.
@@ -40,7 +54,7 @@ function renderShopping(){
     const l = shopListOf(x), tag = many && !active ? `<span class="shop-tag" style="--list:${shopColor(l.color)}"><i aria-hidden="true"></i>${esc(l.name)}</span>` : '';
     return `<div class="shop-row" data-shop="${esc(x.id)}"${x.done ? ' data-done' : ''}>
       <button type="button" class="shop-check" data-shop-act="done" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Desmarcar' : 'Marcar'} ${esc(x.name)} como comprado">${ic('check')}</button>
-      <button type="button" class="shop-copy" data-shop-act="edit" title="Editar ítem">${img ? `<img class="shop-thumb" src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : ''}<span class="shop-copy-text"><b>${esc(x.name)}</b>${meta || tag ? `<small>${tag}${tag && meta ? ' · ' : ''}${meta}</small>` : ''}</span></button>
+      <button type="button" class="shop-copy" data-shop-act="edit" title="Editar ítem">${img ? `<img class="shop-thumb" src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : shopImgs(x).length ? shopNoPhoto() : ''}<span class="shop-copy-text"><b>${esc(x.name)}</b>${meta || tag ? `<small>${tag}${tag && meta ? ' · ' : ''}${meta}</small>` : ''}</span></button>
       <span class="shop-move"><button type="button" class="iconbtn" data-shop-act="up" aria-label="Subir ${esc(x.name)}"${k ? '' : ' disabled'}>${ic('arrow-up')}</button><button type="button" class="iconbtn" data-shop-act="down" aria-label="Bajar ${esc(x.name)}"${k < list.length - 1 ? '' : ' disabled'}>${ic('arrow-down')}</button></span>
       <span class="shop-amt">${Number(x.cost) > 0 ? fmt(x.cost) : '—'}</span>
       ${links.length ? `<span class="shop-links">${links.map(u => `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(shopHost(u))}</a>`).join('')}</span>` : ''}
@@ -64,7 +78,7 @@ function renderShopping(){
   const bar = sum.querySelector('.shop-sum-bar');
   bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', pct); bar.style.setProperty('--p', pct / 100);
   sum.querySelector('.shop-sum-note').textContent = `${done.length} de ${items.length} comprados · ${pct}% del total` + (noCost ? ` · ${noCost} sin costo` : '');
-  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(shopImg) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}${items.length > 1 ? `<button type="button" class="chip shop-order" data-shop-order aria-pressed="${shopOrdering}">${shopOrdering ? 'Listo' : 'Ordenar'}</button>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
+  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(x => shopImgs(x).length) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}${items.length > 1 ? `<button type="button" class="chip shop-order" data-shop-order aria-pressed="${shopOrdering}">${shopOrdering ? 'Listo' : 'Ordenar'}</button>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
     ${done.length ? `<details class="shop-list shop-done" id="shopDone"${wasOpen ? ' open' : ''}><summary class="section-title">Comprados · ${done.length}${ic('chevron-down')}</summary><div>${done.map(row).join('')}</div></details>` : ''}`;
 }
 
@@ -88,13 +102,32 @@ function openShop(x){
   const listId = x ? shopListOf(x).id : shopFilter || shopLists()[0].id;
   $('#sList').innerHTML = shopLists().map(l => `<option value="${esc(l.id)}"${l.id === listId ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
   $('#sListField').hidden = shopLists().length < 2;
-  renderShopCatSugs();
+  renderShopCatSugs(); previewShopPhoto();
   shopDialog.showModal(); $('#sName').focus();
 }
 
+// Al pegar un link se prueba la foto y se muestra; si no carga, se dice qué link copiar. Sin foto propia se prueban los links del ítem,
+// también los que no terminan en .jpg: el que resulte ser una foto se guarda como imagen.
+const loadsPhoto = u => new Promise(done => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => { shopBadImg.delete(u); done(true); }; i.onerror = () => done(false); i.src = u; });
+let shopPhotoTry = 0, shopPhotoFound = '';
+async function previewShopPhoto(){
+  const turn = ++shopPhotoTry, own = $('#sImg').value.trim(), box = $('#shopPhoto'), hint = $('#shopPhotoHint');
+  const urls = (own ? [own] : $('#sLinks').value.split(/\s+/)).filter(shopUrl).map(shopPhotoUrl);
+  shopPhotoFound = '';
+  let found = '';
+  for (const u of urls){ if (await loadsPhoto(u)){ found = u; break; } if (turn !== shopPhotoTry) return; }
+  if (turn !== shopPhotoTry) return;
+  shopPhotoFound = found;
+  box.hidden = !found; if (found) box.src = found; else box.removeAttribute('src');
+  hint.textContent = found ? 'Esta es la foto que se verá en la lista.'
+    : own && navigator.onLine ? 'Este link no carga como foto: puede ser el de la página o de una tienda que no permite usar sus fotos. Abre la foto, elige «Copiar dirección de imagen» y pega ese link.'
+    : 'Si uno de tus links ya es una imagen, se usa ese.';
+}
+let shopPhotoTimer;
+for (const id of ['#sImg', '#sLinks']) $(id).addEventListener('input', () => { clearTimeout(shopPhotoTimer); shopPhotoTimer = setTimeout(previewShopPhoto, 400); });
+
 document.addEventListener('click', e => { if (e.target.closest('[data-empty="shop"]')) openShop(); });
 
-// Una imagen que no carga (link roto o sitio que la bloquea) se quita y la fila queda como sin foto.
 function placeShopInd(previousRect){
   const on = $('#shopFilter .shop-seg [aria-pressed=true]'), ind = $('#shopFilter .shop-seg-ind');
   if (!on || !ind || !on.offsetWidth) return;
@@ -112,7 +145,14 @@ $('#shopBody').addEventListener('change', e => {
   shopPhotos = e.target.checked; $('#shopBody').dataset.photos = shopPhotos ? 'on' : 'off';
   try { localData.writeText(SHOP_PHOTOS_KEY, shopPhotos ? 'on' : 'off'); } catch(err) { /* Se aplica aunque no se pueda recordar. */ }
 });
-$('#shopBody').addEventListener('error', e => { if (e.target.matches?.('.shop-thumb')){ shopBadImg.add(e.target.getAttribute('src')); e.target.remove(); } }, true);
+// Una foto que no carga prueba el siguiente link; si no queda ninguno, la fila lo avisa en lugar de ocultarlo. Sin conexión no se descarta.
+$('#shopBody').addEventListener('error', e => {
+  const el = e.target; if (!el.matches?.('img.shop-thumb')) return;
+  if (navigator.onLine) shopBadImg.add(el.getAttribute('src'));
+  const x = shopItems().find(i => i.id === el.closest('[data-shop]')?.dataset.shop), next = navigator.onLine && x && shopImg(x);
+  if (next) el.src = next; else el.outerHTML = shopNoPhoto();
+}, true);
+addEventListener('online', () => { shopBadImg.clear(); if ($('#shopBody .shop-thumb')) renderShopping(); });
 
 $('#shopBody').addEventListener('click', e => {
   if (e.target.closest('[data-shop-order]')){ shopOrdering = !shopOrdering; renderShopping(); $('[data-shop-order]')?.focus({preventScroll: true}); return; }
@@ -143,7 +183,7 @@ $('#shopForm').addEventListener('submit', e => {
   if (!name) return toast('Ponle un nombre al ítem');
   if (costText && !(cost >= 0)) return toast('Ingresa un costo válido');
   if (bad) return toast(`Revisa este link: ${bad}`);
-  const img = $('#sImg').value.trim();
+  const img = shopPhotoUrl($('#sImg').value.trim()) || (!shopImgs({links}).length && links.map(shopPhotoUrl).includes(shopPhotoFound) ? shopPhotoFound : '');
   if (img && !shopUrl(img)) return toast('La imagen debe ser un link que empiece con https://');
   const data = {listId:$('#sList').value || undefined, name, cat:$('#sCat').value.trim() || undefined, cost:costText ? cost : undefined, links, notes:$('#sNotes').value.trim() || undefined, img:img || undefined, done:$('#sDone').checked};
   const previous = shopEdit && shopItems().find(x => x.id === shopEdit);
@@ -206,5 +246,6 @@ $('#shopListDelete').onclick = async () => {
 };
 
 // Autocomprobación del total (dinero): corre una vez al cargar, sin tocar datos.
+console.assert(shopPhotoUrl('https://www.google.com/imgres?imgurl=https%3A%2F%2Fa.example%2Ff.jpg&x=1') === 'https://a.example/f.jpg' && shopPhotoUrl('https://drive.google.com/file/d/AbC-1/view') === 'https://drive.google.com/thumbnail?id=AbC-1&sz=w400' && shopImgs({links:['https://a.example/f.jpg_960x960', 'https://a.example/i?url=%2Ff.png&w=6', 'https://a.example/producto']}).length === 2, 'shopPhotoUrl');
 console.assert(shopImg({links:['https://a.example/p', 'https://a.example/f.webp?w=2']}) === 'https://a.example/f.webp?w=2' && !shopImg({links:['javascript:alert(1).png']}), 'shopImg');
 console.assert(JSON.stringify(shopTotals([{cost:10.5}, {cost:'4.5', done:true}, {}])) === '{"total":15,"bought":4.5,"left":10.5}', 'shopTotals');

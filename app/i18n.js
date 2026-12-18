@@ -121,7 +121,7 @@ function tr(s) {
 }
 // Traduce el DOM al pintar y en cada cambio. Nada que esté dentro de translate="no", campos editables o scripts.
 if (LANG === 'en') {
-  const ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'data-label'];
+  const ATTRS = ['aria-label', 'title', 'placeholder', 'alt', 'aria-description', 'aria-roledescription', 'aria-valuetext', 'data-label', 'data-mobile-label'];
   const skip = el => !el || el.closest('script,style,textarea,[contenteditable=""],[contenteditable=true],[translate=no]');
   const textNode = n => { if (skip(n.parentElement)) return; const v = n.nodeValue, t = tr(v); if (t !== v) n.nodeValue = t; };
   const attrs = el => { if (el.closest('[translate=no]')) return; for (const a of ATTRS) { const v = el.getAttribute(a); if (v) { const t = tr(v); if (t !== v) el.setAttribute(a, t); } } };

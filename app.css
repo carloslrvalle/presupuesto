@@ -1153,7 +1153,7 @@ html[data-large-text] #view-list .mov-extra-filters{grid-row:3}
  #tab-budget .bud-table td.av{white-space:nowrap}
  #tab-budget .bud-table td.av .av-pct{float:inline-end;width:58px;line-height:1.667;display:inline-flex;align-items:center;justify-content:flex-end;gap:3px}
  #tab-budget .bud-table td.av .av-pct .vi{width:13px;height:13px}
- #tab-budget .budget-row-progress{display:block;margin:7px 66px 7px 0;height:6px;border-radius:var(--radius-sm);background:var(--surface-2);overflow:hidden}
+ #tab-budget .budget-row-progress{display:block;margin-block:7px;margin-inline:0 66px;height:6px;border-radius:var(--radius-sm);background:var(--surface-2);overflow:hidden}
  #tab-budget .budget-row-progress i{display:block;height:100%;border-radius:inherit}
  /* S/ dentro del mismo campo que el monto. */
  #tab-budget .budget-plan-field{display:flex;align-items:center;gap:6px;width:100%;max-width:140px;height:var(--control-height-compact,32px);margin-inline-start:auto;padding:0 12px;box-sizing:border-box;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface-2)}
@@ -1212,37 +1212,35 @@ html[data-large-text] #view-list .mov-extra-filters{grid-row:3}
  #tab-budget .bud-table .bud-group-head{display:block;padding:16px 0 4px;border-bottom:0}
  #tab-budget .bud-table .bud-group-head th{display:block;padding:0}
  #tab-budget .bud-table tbody{display:grid}
- #tab-budget .bud-table tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 14px;padding:8px 0;border-bottom:1px solid var(--border)}
+ /* Misma columna de icono que las filas de Presupuestos (32 px + 10 px): cifras y barra van bajo el nombre. */
+ #tab-budget .bud-table tbody tr{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--border)}
  #tab-budget .bud-table tbody tr:last-child{border-bottom:0}
  #tab-budget .bud-table tbody td{display:block;min-width:0;padding:0;border:0;white-space:normal;overflow-wrap:anywhere}
  #tab-budget .bud-table tbody td:first-child{grid-column:1/-1}
- #tab-budget .bud-table .catcell{gap:8px}
- #tab-budget .bud-table .catcell .ico{width:26px;height:26px}
- #tab-budget .bud-table tbody :is(td:nth-child(2),td:nth-child(3)){display:grid;grid-template-rows:auto minmax(44px,auto);align-content:start;gap:0;text-align:end}
+ #tab-budget .bud-table .catcell{gap:10px}
+ #tab-budget .bud-table .catcell .ico{width:32px;height:32px;border-radius:var(--radius-lg)}
+ #tab-budget .bud-table tbody :is(td:nth-child(2),td:nth-child(3)){display:grid;grid-template-rows:auto minmax(44px,auto);align-content:start;gap:0;text-align:start}
+ #tab-budget .bud-table tbody td:nth-child(2){grid-column:2}
  #tab-budget .bud-table tbody :is(td:nth-child(2),td:nth-child(3))::before{content:attr(data-mobile-label);color:var(--muted);font-size:var(--type-meta);line-height:1.3}
- #tab-budget .budget-plan-field,#tab-budget .budget-real,#tab-budget .off-month{display:flex;align-items:center;justify-content:flex-end;min-width:0;min-height:44px}
+ #tab-budget .budget-plan-field,#tab-budget .budget-real,#tab-budget .off-month{display:flex;align-items:center;justify-content:flex-start;min-width:0;min-height:44px}
  #tab-budget .budget-plan-field{gap:4px;box-shadow:inset 0 -1px var(--border)}
  #tab-budget .budget-plan-field:focus-within{background:var(--surface-2);outline:2px solid var(--ring);outline-offset:-2px;border-radius:4px}
  #tab-budget .budget-currency{display:block;flex:none;color:var(--muted);font-size:var(--type-item)}
  #tab-budget .bud-table .budget-input{width:calc(var(--budget-plan-ch,4) * 1ch + 6px);max-width:calc(100% - 2em);min-width:24px;height:44px;margin:0;padding:0!important;background:transparent;border:0;border-radius:0;box-shadow:none}
  #tab-budget .bud-table .budget-input:focus{outline:none;box-shadow:none}
  #tab-budget .off-month{white-space:normal}
- #tab-budget .bud-table tbody td:nth-child(4){display:flex;grid-column:1/-1;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
+ #tab-budget .bud-table tbody td:nth-child(4){display:flex;grid-column:2/-1;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px}
  #tab-budget .bud-table tbody td:nth-child(4)::before{content:attr(data-mobile-label);color:var(--muted);font-size:var(--type-meta);margin-inline-end:auto}
  #tab-budget .bud-table .plan-line{font-size:var(--type-meta);white-space:normal}
  #tab-budget .bud-table tbody td:nth-child(4) .plan-line{flex-basis:100%;text-align:end}
- #tab-budget .bud-table tbody td.av{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+ #tab-budget .bud-table tbody td.av{display:grid;grid-column:2/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
  #tab-budget .av-pct{grid-column:2;grid-row:1;font-size:var(--type-meta);line-height:1.2;min-width:0}
  #tab-budget .budget-row-progress{display:block;grid-column:1;grid-row:1;height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
  #tab-budget .budget-row-progress i{display:block;height:100%;border-radius:inherit}
- #tab-budget .bud-table .large-amounts :is(td:nth-child(2),td:nth-child(3)),html[data-large-text] #tab-budget .bud-table tbody :is(td:nth-child(2),td:nth-child(3)){grid-column:1/-1}
+ #tab-budget .bud-table .large-amounts :is(td:nth-child(2),td:nth-child(3)),html[data-large-text] #tab-budget .bud-table tbody :is(td:nth-child(2),td:nth-child(3)){grid-column:2/-1}
  .budget-mobile-total>strong{grid-column:1/-1}
  .budget-mobile-total>div{display:grid;min-width:0}
  .budget-mobile-total b{white-space:nowrap}
-}
-@media(min-width:601px) and (max-width:700px){
- #tab-budget .bud-table tbody{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- #tab-budget .bud-table tbody tr,#tab-budget .bud-table tbody tr:last-child{align-content:start;padding:10px;border:1px solid var(--border);border-radius:var(--radius)}
 }
 @media(min-width:701px){
  html[data-large-text] #tab-budget .bud-table :is(th,td.num){white-space:normal;overflow-wrap:anywhere}
@@ -4785,7 +4783,8 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] #tab-budget .bud-table .catcell .ico{display:grid;place-items:center;margin-inline-end:4px;background:var(--icon-tile)!important}
  html[data-desktop-nav=side] #tab-budget .bud-table :is(.cname,td.num,.budget-input,.budget-currency,.budget-real){font-size:var(--list-title)}
  html[data-desktop-nav=side] #tab-budget .bud-table .cname{font-weight:600;line-height:1.4}
- html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{border:0;box-shadow:none}
+ /* El campo sobresale su propio relleno de 4 px: el monto queda bajo su encabezado y sobre el total. */
+ html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{border:0;box-shadow:none;margin-inline-end:-4px}
  html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field:focus-within{box-shadow:inset 0 -2px var(--ring)}
  /* Metas: el gris de la cabecera tenía esquinas rectas y salía del borde redondo de la tarjeta. Ahora la tarjeta entera
     responde como las cifras de Inicio: sube 2 px con la sombra de recientes. */
@@ -4875,8 +4874,7 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] #tab-analysis .analysis-detail-body{padding:16px}
  html[data-desktop-nav=side] #tab-analysis .year-table :is(th,td):first-child{padding-inline-start:0}
  html[data-desktop-nav=side] #tab-analysis .year-table :is(th,td):last-child{padding-inline-end:0}
- /* Total de Ingresos bajo las cifras del plan (campo sin caja: 8 px de celda + 4 px de campo). */
- html[data-desktop-nav=side] #tab-budget .bud-table .bud-total td:nth-child(2){padding-inline-end:12px}
+ html[data-desktop-nav=side] #tab-budget .bud-table .bud-total td:nth-child(2){padding-inline-end:8px}
  /* «Cuenta como ahorro»: dos opciones no ocupan todo el ancho de la tarjeta. */
  html[data-desktop-nav=side] #tab-budget #budSave .sv-seg{align-items:start}
  html[data-desktop-nav=side] #tab-budget #budSave .sv-seg .seg{width:min(100%,360px);border-radius:var(--radius-pill)}
@@ -5351,9 +5349,35 @@ html[data-desktop-nav=side] #budSave .sv-prog{padding:0;background:transparent;b
  html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table thead th:nth-child(3){border-start-end-radius:10px;border-end-end-radius:10px;box-shadow:12px 0 0 var(--head-band)}
  html[dir=rtl][data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table thead th:nth-child(3){box-shadow:-12px 0 0 var(--head-band)}
  /* Más ancho para Avance: con el reparto de una sola columna la barra quedaba en 9 px. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-plan{width:14%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-real{width:16%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-diff{width:18%!important}
+ /* Sin relleno al inicio, un importe de cinco cifras cabe entero y no se sale de su columna. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-table :is(th,td).num{padding-inline-start:0}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:20%!important}
+}
+/* Ventana de 601 a 700 px (barra lateral y filas apiladas): las celdas no llevan el alto de fila de la tabla. */
+@media(min-width:601px) and (max-width:700px){
+ html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head)>td{height:auto;padding-block:0}
+ html[data-desktop-nav=side] #tab-budget .bud-table tbody tr{grid-template-columns:34px repeat(2,minmax(0,1fr))}
+ html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{justify-content:flex-start;margin-inline:0;padding-inline:0}
+}
+/* Ventana angosta: el medidor baja a su propia línea (antes se salía de la tarjeta). */
+@media(max-width:860px){
+ html[data-desktop-nav=side] #budgetOverview{grid-template-columns:minmax(0,1fr);grid-template-areas:"main" "facts" "use";row-gap:12px}
+}
+/* Dos columnas en poco ancho: la barra medía 28 px; su sitio pasa al nombre y a los importes, y queda el porcentaje. */
+@media(min-width:1200px) and (max-width:1279px){
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table .budget-row-progress{display:none}
  html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-plan{width:16%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th:is(.c-real,.c-diff){width:18%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:24%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-real{width:18%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-diff{width:20%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:13%!important}
+}
+/* Con el icono, «Otros ingresos» necesita 40 px más para quedar en una línea; desde aquí Gastos los puede ceder. */
+@media(min-width:1340px){
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)).active{grid-template-columns:minmax(0,1fr) 380px}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table th:is(.c-plan,.c-real){width:27%!important}
 }
 html[data-desktop-nav=side] #tab-budget .budget-actions>.btn-row{gap:12px}
 /* «Ingresos y gastos» en PC: el selector no empuja el título (misma línea que «Actividad») y la muestra de las barras es redonda, como sus puntas. */

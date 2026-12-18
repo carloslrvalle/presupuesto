@@ -176,6 +176,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       
       <span class="spacer"></span>
       <div class="btn-row">
+      <button type="button" class="btn" id="btnNewBudget"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Nueva categoría</button>
       <button class="btn" id="btnCopyPrev"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copiar<span class="hide-m"> del</span> mes anterior</span></button>
       <button class="btn" id="btnSetDefault"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> Usar como base</button>
       </div>
@@ -347,31 +348,31 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 </dialog>
 <!-- Dialog: movimiento -->
 <dialog id="txDialog" aria-labelledby="txTitle">
-  <form id="txForm">
-    <div class="dlg-head"><h3 style="margin:0" id="txTitle">Nuevo movimiento</h3><button type="button" class="iconbtn" data-close><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <form id="txForm" novalidate>
+    <div class="dlg-head"><h3 style="margin:0" id="txTitle">Nuevo movimiento</h3><div class="seg" id="txSeg" role="group" aria-label="Tipo de movimiento"><button type="button" data-type="expense" class="active">Gasto</button><button type="button" data-type="income">Ingreso</button></div><button type="button" class="iconbtn" data-close><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
-      <div class="seg" id="txSeg" role="group" aria-label="Tipo de movimiento"><button type="button" data-type="expense" class="active">Gasto</button><button type="button" data-type="income">Ingreso</button></div>
       <p class="small" id="txContributionGoal" hidden></p>
+      <div class="field tx-amount"><label for="fAmount">Monto en soles</label><input type="number" id="fAmount" class="amount-input" inputmode="decimal" step="0.01" min="0.01" max="99999999.99" required placeholder="0.00" autofocus autocomplete="off" enterkeyhint="done"><span class="tx-saved" id="txSaved" role="status"></span></div>
       <div class="quick" id="txQuick" hidden></div>
-      <div class="field tx-amount"><label for="fAmount">Monto en soles</label><input type="number" id="fAmount" class="amount-input" inputmode="decimal" step="0.01" min="0.01" max="99999999.99" required placeholder="0.00" autofocus autocomplete="off" enterkeyhint="done"></div>
       <div class="field"><div class="tx-field-head"><label>Categoría</label><button type="button" class="tx-text-button" id="txAllCategories" aria-expanded="false" aria-controls="txCategorySearchBox">Ver todas</button></div>
         <div class="tx-category-search" id="txCategorySearchBox" hidden><input type="search" id="txCategorySearch" placeholder="Buscar categoría" aria-label="Buscar categoría" autocomplete="off"></div>
-        <div class="chips" id="fCatChips"></div>
-        <div class="tx-category-tools"><span class="tx-inline-note" id="txCategoryNote">Tus categorías más usadas</span><button type="button" class="tx-text-button" id="txNewCategory" aria-expanded="false" aria-controls="txCategoryEditor"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Nueva categoría</button></div>
+        <div class="chips" id="fCatChips" role="toolbar" aria-label="Categoría"></div>
+        <div class="tx-category-tools" id="txCategoryTools" hidden><span class="tx-inline-note" id="txCategoryNote"></span><button type="button" class="tx-text-button" id="txNewCategory" aria-expanded="false" aria-controls="txCategoryEditor"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Nueva categoría</button></div>
         <div class="tx-category-editor" id="txCategoryEditor" hidden><h4>Nueva categoría</h4><div class="field"><label for="txCategoryName">Nombre</label><input type="text" id="txCategoryName" maxlength="60" autocomplete="off" placeholder="Ej. Mascotas"></div>
           <div class="tx-category-style"><input type="hidden" id="txCategoryColor" value="#6366f1"><button class="btn category-personalize" type="button" id="txCategoryIcon" aria-label="Elegir ícono"></button></div>
           <div class="tx-category-error" id="txCategoryError" role="status"></div><div class="toolbar"><button type="button" class="btn sm" id="txCancelCategory">Cancelar</button><button type="button" class="btn sm primary" id="txCreateCategory">Crear y usar</button></div>
         </div>
       </div>
-      <div class="field"><label>Método de pago</label><div class="chips" id="fMethodChips"></div></div>
-      <div class="field" id="fGoalField" hidden><label>Meta de ahorro (opcional)</label><div class="chips" id="fGoalChips"></div></div>
+      <div class="field" id="fGoalField" hidden><label>Meta de ahorro (opcional)</label><div class="chips" id="fGoalChips" role="toolbar" aria-label="Meta de ahorro"></div></div>
       <div class="row2 tx-details" id="txDetails">
         <div class="field" id="fDateField"><label for="fDate">Fecha</label><input type="date" id="fDate"></div>
+        <div class="field" id="fMethodField"><label>Método de pago</label><select id="fMethod" aria-label="Método de pago"></select><div class="chips" id="fMethodChips"></div></div>
         <div class="field"><label for="fDesc">Nota <span class="muted">(opcional)</span></label><input type="text" id="fDesc" maxlength="120" placeholder="Escribe una nota"></div>
       </div>
     </div>
     <div class="dlg-foot">
       <button type="button" class="tx-more" id="txMore" aria-expanded="false" aria-controls="txDetails"><span class="tx-more-date" id="txMoreDate">Hoy</span><span class="tx-more-hint" id="txMoreHint">Fecha y descripción</span></button>
+      <button type="button" class="tx-text-button" id="txAgain" title="Ctrl + Enter">Guardar y agregar otro</button>
       <button type="button" class="btn danger" id="txDelete" style="margin-right:auto">Eliminar</button>
       <button type="button" class="btn" id="txDup" title="Crear uno igual con fecha de hoy">Duplicar</button>
       <button type="button" class="btn" data-close>Cancelar</button>
@@ -399,20 +400,20 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
   <div class="dlg-body" id="cdBody"></div>
 </dialog>
 <dialog id="goalDialog" aria-labelledby="goalTitle">
-  <form id="goalForm">
-    <div class="dlg-head"><h3 style="margin:0" id="goalTitle">Nueva meta</h3><button type="button" class="iconbtn" data-close><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <form id="goalForm" novalidate>
+    <div class="dlg-head"><h3 style="margin:0" id="goalTitle">Nueva meta</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
-      <div style="display:flex;gap:12px;align-items:flex-end">
-        <button type="button" class="goal-icon-btn" id="gIcon" title="Ícono"></button>
-        <div class="field" style="flex:1"><label>Nombre</label><input type="text" id="gName" placeholder="Ej. Fondo de emergencia"></div>
+      <div class="name-row">
+        <button type="button" class="goal-icon-btn" id="gIcon" aria-label="Elegir ícono" title="Ícono"></button>
+        <div class="field"><label for="gName">Nombre</label><input type="text" id="gName" maxlength="60" autocomplete="off" placeholder="Ej. Fondo de emergencia"></div>
       </div>
-      <div class="row2">
-        <div class="field"><label>Monto objetivo (S/)</label><input type="number" id="gTarget" min="1" step="0.01" placeholder="0.00"></div>
-        <div class="field"><label>Ya ahorrado (S/)</label><input type="number" id="gInitial" min="0" step="0.01" placeholder="0.00"></div>
-      </div>
-      <div class="field"><label>Fecha límite (opcional)</label><input type="date" id="gDeadline"></div>
-      <div class="field share-field"><label class="check"><input type="checkbox" id="gShared"> <span id="gSharedLbl">Compartir con el otro usuario</span></label><div class="small muted" id="gSharedHint">Ambos la verán en Metas y podrán aportar; se mostrará cuánto aportó cada uno.</div></div>
-      <div class="field"><label>Importancia</label><div class="seg prio-seg" id="gPrio"></div><div class="small muted" id="gPrioHint" style="margin-top:6px"></div></div>
+      <div class="field"><label for="gTarget">Monto objetivo</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="number" id="gTarget" class="amount-input" inputmode="decimal" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" autocomplete="off"></div></div>
+      <div class="field"><label for="gDeadline">Fecha límite (opcional)</label><input type="date" id="gDeadline"><output class="small muted" id="gPlan" for="gTarget gDeadline gInitial"></output></div>
+      <div class="field share-field"><label class="check"><input type="checkbox" id="gShared"> <span id="gSharedLbl">Compartir con el otro usuario</span></label></div>
+      <details class="dlg-more" id="gMore"><summary>Más opciones</summary><div class="dlg-more-body">
+      <div class="field"><label for="gInitial">Ya ahorrado (S/)</label><input type="number" id="gInitial" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="0.00" autocomplete="off"></div>
+      <div class="field"><label id="gPrioLabel">Importancia</label><div class="seg prio-seg" id="gPrio" role="group" aria-labelledby="gPrioLabel"></div><div class="small muted" id="gPrioHint"></div></div>
+      </div></details>
     </div>
     <div class="dlg-foot">
       <button type="button" class="btn danger" id="goalDelete" style="margin-right:auto">Eliminar</button>
@@ -423,7 +424,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 </dialog>
 
 <dialog id="shopDialog" aria-labelledby="shopTitle">
-  <form id="shopForm">
+  <form id="shopForm" novalidate>
     <div class="dlg-head"><h3 style="margin:0" id="shopTitle">Nuevo ítem</h3><button type="button" class="iconbtn" data-close><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
       <div class="field"><label for="sName">Nombre</label><input type="text" id="sName" maxlength="80" placeholder="Ej. Monitor 27″"></div>
@@ -477,12 +478,26 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 </dialog>
 
 <!-- Dialog: confirmación -->
+<dialog id="newCatDialog" aria-labelledby="newCatTitle">
+  <form id="newCatForm" novalidate>
+    <div class="dlg-head"><h3 style="margin:0" id="newCatTitle">Nueva categoría</h3><div class="seg" id="ncSeg" role="group" aria-label="Tipo de categoría"><button type="button" data-type="expense">Gasto</button><button type="button" data-type="income">Ingreso</button></div><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dlg-body">
+      <div class="name-row">
+        <button type="button" class="goal-icon-btn" id="ncIcon" aria-label="Elegir ícono" title="Ícono"></button>
+        <div class="field"><label for="ncName">Nombre</label><input type="text" id="ncName" maxlength="60" autocomplete="off" placeholder="Ej. Mascotas"></div>
+      </div>
+      <div class="field"><label for="ncAmount" id="ncAmountLabel">Presupuesto al mes (opcional)</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="number" id="ncAmount" class="amount-input" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="0.00" autocomplete="off"></div><small class="muted" id="ncFrom"></small></div>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
+  </form>
+</dialog>
+
 <dialog id="wdDialog" aria-labelledby="wdTitle">
-  <form id="wdForm">
+  <form id="wdForm" novalidate>
     <div class="dlg-head"><h3 style="margin:0" id="wdTitle">Retirar de la meta</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
       <p class="small muted" id="wdHint" style="margin:0"></p>
-      <div class="field"><label>Monto a retirar (S/)</label><input type="number" id="wdAmount" class="amount-input" step="0.01" min="0.01" placeholder="0.00"></div>
+      <div class="field"><label for="wdAmount">Monto a retirar</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="number" id="wdAmount" class="amount-input" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00"></div></div>
       <div class="field"><label>Fecha</label><input type="date" id="wdDate"></div>
       <div class="field"><label>Motivo (opcional)</label><input type="text" id="wdNote" placeholder="Ej. Emergencia médica"></div>
     </div>

@@ -106,6 +106,14 @@ const goalDialog = $('#goalDialog'); let goalEdit = null, gIcon = 'svg:target', 
 function paintPrio(){ $('#gPrio').innerHTML = Object.entries(PRIO).map(([k, v]) => `<button type="button" data-prio="${k}" class="${k === gPrio ? 'active' : ''}" style="--pc:${v.c}">${ic(v.i)}${v.n}</button>`).join(''); $('#gPrioHint').textContent = PRIO[gPrio].h; }
 $('#gPrio').addEventListener('click', e => { const b = e.target.closest('[data-prio]'); if (!b) return; gPrio = b.dataset.prio; paintPrio(); });
 function paintGoalIcon(){ const b = $('#gIcon'); b.innerHTML = iconHTML(gIcon, gColor); b.style.background = soft(gColor); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+// Cuánto ahorrar al mes con los datos del formulario; el mismo cálculo que «Ahorra al mes» en la tarjeta.
+function paintGoalPlan(){
+  const target = Number($('#gTarget').value) || 0, initial = Number($('#gInitial').value) || 0, date = $('#gDeadline').value, g = goalEdit && state.goals.find(x => x.id === goalEdit);
+  const left = target - initial - (g ? goalSaved(g) - (Number(g.initial) || 0) : 0), months = date && date >= todayISO() ? monthsBetween(thisMonth(), date.slice(0, 7)) + 1 : 0;
+  $('#gPlan').textContent = date && !months ? 'La fecha ya pasó.' : !(target > 0) || !date ? 'Con un monto y una fecha verás cuánto ahorrar al mes.'
+    : left <= 0 ? 'Ya tienes el monto completo.' : months === 1 ? `Ahorra ${fmt(left)} este mes.` : `Ahorra ${fmt(left / months)} al mes durante ${months} meses.`;
+}
+for (const type of ['input', 'change']) $('#goalForm').addEventListener(type, paintGoalPlan);
 function openGoal(id){
   const g = id ? state.goals.find(x => x.id === id) : null; goalEdit = g ? g.id : null;
   gIcon = g ? g.icon : 'svg:target'; gColor = g ? g.color : PALETTE[(state.goals.length + 2) % PALETTE.length];
@@ -113,7 +121,7 @@ function openGoal(id){
   $('#gName').value = g ? g.name : ''; $('#gTarget').value = amountField(g?.target);
   $('#gInitial').value = amountField(g?.initial); $('#gDeadline').value = (g && g.deadline) || '';
   $('#goalDelete').style.display = g ? '' : 'none';
-  gPrio = g ? prioOf(g) : 'norm'; paintPrio();
+  gPrio = g ? prioOf(g) : 'norm'; paintPrio(); $('#gMore').open = !!g?.initial || gPrio !== 'norm'; paintGoalPlan();
   $('#gShared').checked = !!(g && g.shared); $('#gShared').closest('.share-field').hidden = !hasPartner(); $('#gSharedLbl').textContent = 'Compartir con ' + profOf(otherProfile()).name;
   paintGoalIcon(); goalDialog.showModal(); setTimeout(() => $('#gName').focus(), 50);
 }
@@ -121,8 +129,10 @@ $('#gIcon').onclick = () => openIcon(ic => { gIcon = ic; paintGoalIcon(); }, {co
 $('#goalForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#gName').value.trim(), target = Math.round(parseFloat($('#gTarget').value) * 100) / 100;
-  if (!name) return toast('Ponle un nombre a la meta');
-  if (!(target > 0)) return toast('Ingresa el monto objetivo');
+  if (!name) return fieldError($('#gName'), 'Ponle un nombre a la meta');
+  const targetIssue = amountError($('#gTarget'), 'Ingresa el monto objetivo'), initialIssue = amountError($('#gInitial'), '');
+  if (targetIssue) return fieldError($('#gTarget'), targetIssue);
+  if (initialIssue) return fieldError($('#gInitial'), initialIssue);
   const data = {name, target, initial: Math.max(0, parseFloat($('#gInitial').value) || 0), deadline: $('#gDeadline').value || '', icon:gIcon, color:gColor, prio:gPrio, shared:$('#gShared').checked || undefined};
   const previous = goalEdit && state.goals.find(g => g.id === goalEdit);
   if (goalEdit && !previous) return toast('⚠️ La meta ya no está disponible.');
@@ -176,8 +186,9 @@ $('#wdForm').addEventListener('submit', e => {
   if (date > todayISO()) return toast('El retiro debe tener fecha de hoy o anterior');
   // Céntimos enteros: el saldo mostrado, el máximo del campo y esta validación coinciden.
   const cents = Math.round(parseFloat($('#wdAmount').value) * 100), haveCents = Math.round(goalSaved(g) * 100), a = cents / 100;
-  if (!(cents > 0)) return toast('Ingresa un monto válido');
-  if (cents > haveCents) return toast(`Solo tienes ${fmt(haveCents / 100)} en esta meta`);
+  const issue = cents > haveCents ? '' : amountError($('#wdAmount'));
+  if (issue) return fieldError($('#wdAmount'), issue);
+  if (cents > haveCents) return fieldError($('#wdAmount'), `Solo tienes ${fmt(haveCents / 100)} en esta meta`);
   const w = {id:uid(), d:date, a, n:$('#wdNote').value.trim()};
   if (!saveChange(() => { g.out = [...(g.out || []), w]; }, $('#wdDialog'))) return;
   $('#wdDialog').close(); renderAll();

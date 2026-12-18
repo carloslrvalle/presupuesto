@@ -405,12 +405,14 @@ function enhanceSelect(sel){
     document.querySelectorAll('.fsel.open').forEach(x => x !== w && x._close());
     build();
     const rect = btn.getBoundingClientRect(), dock = $('#mobileNav')?.getBoundingClientRect();
+    // Dentro de un diálogo, el menú cabe en su cuerpo desplazable.
+    const body = w.closest('.dlg-body')?.getBoundingClientRect();
     const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1;
     // En PC y móvil el menú toma el ancho de su opción más larga; si no cabe a la derecha, se alinea al borde derecho del selector.
     menu.style.setProperty('--filter-menu-width', (innerWidth - 24) / zoom + 'px');
     const menuW = menu.offsetWidth * zoom, shift = rect.left + menuW > innerWidth - 12 ? Math.min(0, Math.max(12 - rect.left, rect.width - menuW)) : 0;
     menu.style.setProperty('--filter-menu-shift', shift / zoom + 'px');
-    const above = rect.top - 12, below = (dock?.height ? dock.top : innerHeight) - rect.bottom - 12;
+    const above = rect.top - (body?.top || 0) - 12, below = (body?.bottom || (dock?.height ? dock.top : innerHeight)) - rect.bottom - 12;
     const up = below < menu.scrollHeight * zoom && above > below;
     w.classList.toggle('opens-up', up);
     menu.style.setProperty('--filter-menu-space', Math.max(72, (up ? above : below) / zoom) + 'px');
@@ -450,7 +452,7 @@ function enhanceSelect(sel){
   sync(); return w;
 }
 document.addEventListener('pointerdown', e => document.querySelectorAll('.fsel.open').forEach(w => { if (!w.contains(e.target)) w._close(); }));
-['#fltScope','#fltType','#fltCat','#fltMethod'].forEach(s => enhanceSelect($(s)));
+['#fltScope','#fltType','#fltCat','#fltMethod','#fMethod'].forEach(s => enhanceSelect($(s)));
 ['#fltScope','#fltMethod'].forEach(s => $(s).addEventListener('change', () => renderMovs(false)));
 
 /* ---------- Ir a Movimientos con filtros ---------- */
@@ -798,6 +800,9 @@ $('#movFilterClear').onclick = () => {
 /* ---------- Diálogo movimiento ---------- */
 const txDialog = $('#txDialog');
 let txType = 'expense', editingId = null, selCat = null, selMethod = null, txMethodExplicit = false, selGoal = null, contributionGoal = null;
+// Las más usadas a la vista; la elegida fuera de ellas ocupa el último lugar mientras el diálogo sigue abierto.
+const TX_CATEGORY_LIMIT=9;
+let txCategoryPinned=null,txCategoryFits=false;
 let txCategoryExpanded=false,txCategorySearchOpen=false,txNewCategoryIcon='svg:tag';
 function txCategoryOrder(cats){
  const count={};state.transactions.filter(t=>t.type===txType).forEach(t=>count[t.catId]=(count[t.catId]||0)+1);
@@ -807,18 +812,23 @@ function txCategoryMarkup(cats){
  const q=($('#txCategorySearch')?.value||'').trim().toLocaleLowerCase();
  let list=txCategoryOrder(cats);
  if(txCategoryExpanded&&q)list=list.filter(c=>c.name.toLocaleLowerCase().includes(q));
- if(!txCategoryExpanded){list=list.slice(0,4);const selected=cats.find(c=>c.id===selCat);if(selected&&!list.some(c=>c.id===selected.id)){if(list.length===4)list.pop();list.push(selected);}}
+ const fits=txCategoryFits=cats.length<=TX_CATEGORY_LIMIT;
+ if(!txCategoryExpanded&&!fits){
+  const rest=list.slice(TX_CATEGORY_LIMIT-1);list=list.slice(0,TX_CATEGORY_LIMIT-1);
+  if(rest.some(c=>c.id===selCat))txCategoryPinned=selCat;
+  list.push(rest.find(c=>c.id===txCategoryPinned)||rest[0]);
+ }
  // En el alta móvil la búsqueda aparece solo con la lupa, así la cuadrícula no baja.
  $('#txCategorySearchBox').hidden=!txCategoryExpanded||(txDialog.classList.contains('tx-mobile-simple')&&!txCategorySearchOpen&&!q);
- $('#txAllCategories').textContent=txCategoryExpanded?'Ver menos':`Ver todas (${cats.length})`;
+ $('#txAllCategories').textContent=txCategoryExpanded?'Ver menos':fits?'Nueva categoría':`Ver todas (${cats.length})`;
  $('#txAllCategories').setAttribute('aria-expanded',String(txCategoryExpanded));
- return list.map(c=>`<button type="button" class="chip${c.id===selCat?' active':''}" data-cat="${esc(c.id)}" aria-pressed="${c.id===selCat}" style="--chip-tint:${soft(c.color)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cn">${esc(c.name)}</span></button>`).join('')||'<span class="small muted">No hay categorías que coincidan.</span>';
+ return list.map(c=>`<button type="button" class="chip${c.id===selCat?' active':''}" data-cat="${esc(c.id)}" title="${esc(c.name)}" aria-pressed="${c.id===selCat}" tabindex="${c.id===selCat||!list.some(x=>x.id===selCat)&&c===list[0]?0:-1}" style="--chip-tint:${soft(c.color)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cn">${esc(c.name)}</span></button>`).join('')||'<span class="small muted">No hay categorías que coincidan.</span>';
 }
 function resetTxCategoryUI(){
- txCategoryExpanded=false;txCategorySearchOpen=false;$('#txCategorySearch').value='';$('#txCategoryEditor').hidden=true;$('#txNewCategory').setAttribute('aria-expanded','false');
+ txCategoryPinned=null;txCategoryExpanded=false;txCategorySearchOpen=false;$('#txCategorySearch').value='';$('#txCategoryEditor').hidden=true;$('#txNewCategory').setAttribute('aria-expanded','false');
 }
 function openTxCategoryEditor(){
- const box=$('#txCategoryEditor');box.hidden=false;$('#txNewCategory').setAttribute('aria-expanded','true');$('#txCategoryError').textContent='';
+ const box=$('#txCategoryEditor');motionResize($('#txForm .dlg-body'),()=>{box.hidden=false;});$('#txNewCategory').setAttribute('aria-expanded','true');$('#txCategoryError').textContent='';
  const hasAhorro = catsOf('expense').some(c => c.name.toLocaleLowerCase() === 'ahorro');
  $('#txCategoryName').value=contributionGoal ? (hasAhorro ? 'Aportes a metas' : 'Ahorro') : '';
  txNewCategoryIcon=contributionGoal ? 'svg:piggy-bank' : 'svg:tag';
@@ -847,10 +857,14 @@ function createTxCategory(){
  if(txDialog.classList.contains('tx-mobile-simple'))setMobileTxPanel(null);
  toast('Categoría creada y seleccionada',{icon:'check'});$('#fAmount').focus({preventScroll:true});
 }
-$('#txAllCategories').onclick=()=>{txCategoryExpanded=!txCategoryExpanded;$('#txCategorySearch').value='';renderTxChips();if(txCategoryExpanded&&!txPhone.matches)$('#txCategorySearch').focus();};
+$('#txAllCategories').onclick=()=>{
+ // Con todas a la vista, el enlace solo sirve para crear.
+ if(txCategoryFits&&!txCategoryExpanded){openTxCategoryEditor();return;}
+ txCategoryExpanded=!txCategoryExpanded;$('#txCategorySearch').value='';renderTxChips();if(txCategoryExpanded&&!txPhone.matches)$('#txCategorySearch').focus({preventScroll:true});
+};
 $('#txCategorySearch').addEventListener('input',renderTxChips);
 $('#txNewCategory').onclick=openTxCategoryEditor;
-$('#txCancelCategory').onclick=()=>{$('#txCategoryEditor').hidden=true;$('#txNewCategory').setAttribute('aria-expanded','false');$('#txNewCategory').focus();};
+$('#txCancelCategory').onclick=()=>{motionResize($('#txForm .dlg-body'),()=>{$('#txCategoryEditor').hidden=true;});$('#txNewCategory').setAttribute('aria-expanded','false');($('#txNewCategory').getClientRects().length?$('#txNewCategory'):$('#txAllCategories')).focus();};
 $('#txCreateCategory').onclick=createTxCategory;
 $('#txCategoryName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();createTxCategory();}});
 $('#txCategorySearch').addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
@@ -866,29 +880,37 @@ function suggestedTxMethod(catId,type){
   return previous?(previous.method||''):(methods[0]||'');
 }
 function renderTxChips(){
+  if (txDialog.open && !mobileLayout.matches) motionResize($('#txForm .dlg-body'), paintTxChips); else paintTxChips();
+}
+function paintTxChips(){
   const cats = contributionGoal ? activeSavingCats() : catsOf(txType).filter(c => !c.archived || c.id === selCat);
   // Sin categoría elegida se marca la más usada: la primera visible, nunca una oculta.
   if (!cats.some(c => c.id === selCat)) selCat = txCategoryOrder(cats.filter(c => !c.archived))[0]?.id || null;
   const gf = $('#fGoalField'), goals = myGoals().filter(g => !goalDone(g) || g.id === selGoal);
   gf.hidden = !!contributionGoal || !((txType === 'income' || isSavingCat(selCat) || (editingId && selGoal)) && goals.length);
-  if (!gf.hidden) $('#fGoalChips').innerHTML = `<button type="button" class="chip${!selGoal ? ' active' : ''}" aria-pressed="${!selGoal}" data-goal="">Ninguna</button>` +
-    goalsSorted().map(g => `<button type="button" class="chip${g.id === selGoal ? ' active' : ''}" aria-pressed="${g.id === selGoal}" data-goal="${esc(g.id)}"><span class="cico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</span>${esc(g.name)}</button>`).join('');
+  if (!gf.hidden) paintOptions($('#fGoalChips'), `<button type="button" class="chip${!selGoal ? ' active' : ''}" aria-pressed="${!selGoal}" tabindex="${selGoal ? -1 : 0}" data-goal="">Ninguna</button>` +
+    goalsSorted().map(g => `<button type="button" class="chip${g.id === selGoal ? ' active' : ''}" aria-pressed="${g.id === selGoal}" tabindex="${g.id === selGoal ? 0 : -1}" data-goal="${esc(g.id)}"><span class="cico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</span>${esc(g.name)}</button>`).join(''));
   const categoryMarkup = txCategoryMarkup(cats);
   const needsSavingCategory = contributionGoal && !cats.length;
   txDialog.classList.toggle('needs-saving-category', !!needsSavingCategory);
-  $('#fCatChips').innerHTML = needsSavingCategory ? '' : categoryMarkup;
+  paintOptions($('#fCatChips'), needsSavingCategory ? '' : categoryMarkup);
   $('#txAllCategories').hidden = !!needsSavingCategory;
-  $('#txCategoryNote').textContent = needsSavingCategory ? 'Crea una categoría de ahorro para aportar.' : contributionGoal ? 'Categorías de ahorro activas' : 'Tus categorías más usadas';
+  $('#txCategoryNote').textContent = needsSavingCategory ? 'Crea una categoría de ahorro para aportar.' : contributionGoal ? 'Categorías de ahorro activas' : '';
+  // «Nueva categoría» acompaña a la lista completa; las más usadas quedan solas.
+  $('#txCategoryTools').hidden = !needsSavingCategory && !txCategoryExpanded && cats.length > 0;
   if(selMethod==null)selMethod=suggestedTxMethod(selCat,txType);
   const ms=[...new Set([...(state.settings.methods||[]),...(selMethod?[selMethod]:[]),''])];
   $('#fMethodChips').innerHTML=ms.map(m=>`<button type="button" class="chip${(m||'')===(selMethod||'')?' active':''}" aria-pressed="${(m||'')===(selMethod||'')}" data-method="${esc(m)}">${esc(m||'Sin especificar')}</button>`).join('');
+  $('#fMethod').innerHTML=ms.map(m=>`<option value="${esc(m)}">${esc(m||'Sin especificar')}</option>`).join('');
+  $('#fMethod').value=selMethod||'';
   if(typeof syncMobileTxUI==='function')syncMobileTxUI();
 }
 function setTxType(type){
   if(txType!==type){quickExpanded=false;resetTxCategoryUI();if(!txMethodExplicit)selMethod=null;}
   txType = type;
   document.querySelectorAll('#txSeg button').forEach(b => {b.classList.toggle('active', b.dataset.type === type);b.setAttribute('aria-pressed',String(b.dataset.type===type));});
-  renderTxChips(); renderQuick();
+  const paint = () => { paintTxChips(); renderQuick(); };
+  if (txDialog.open && !mobileLayout.matches) motionResize($('#txForm .dlg-body'), paint); else paint();
 }
 $('#txSeg').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -921,6 +943,15 @@ $('#fGoalChips').addEventListener('click', e => {
   renderTxChips();
   if (restoreFocus) $('#fGoalChips .chip.active')?.focus({preventScroll:true});
 });
+$('#fMethod').addEventListener('change', e => { selMethod = e.target.value; txMethodExplicit = true; renderTxChips(); });
+arrowGroup($('#fCatChips'), '[data-cat]', true);
+arrowGroup($('#fGoalChips'), '[data-goal]', true);
+arrowGroup($('#txQuick'), '[data-quick]');
+// La categoría enfocada ya está elegida: Enter guarda, como en el monto.
+$('#fCatChips').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.ctrlKey || e.metaKey || mobileLayout.matches || e.target.dataset.cat !== selCat) return;
+  e.preventDefault(); $('#txForm').requestSubmit();
+});
 // preset: {type, catId, amount, method, desc, date, goalId, contribution}
 // Movimientos frecuentes de los últimos 4 meses (misma descripción, categoría y monto) para registrarlos con un toque
 function quickPicks(type){
@@ -941,8 +972,8 @@ function renderQuick(){
   const el = $('#txQuick'); if (!el) return;
   const list = quickOK ? quickPicks(txType) : [];
   el.hidden = !list.length;
-  el.innerHTML = list.length ? `<div class="quick-head"><span class="q-l">Frecuentes</span>${list.length>3?`<button type="button" class="quick-toggle" data-quick-toggle aria-controls="txQuickItems" aria-expanded="${quickExpanded}">${quickExpanded?'Ver menos':'Ver más'}</button>`:''}</div><div class="quick-items" id="txQuickItems">` + (quickExpanded?list:list.slice(0,3)).map(t => { const c = getCat(t.catId);
-    return `<button type="button" class="q-chip" data-quick="${esc(t.id)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span><span class="q-copy">${esc(t.desc || c.name)}<small>${esc(t.method||'Sin especificar')}</small></span><b>${fmt(t.amount)}</b></button>`; }).join('')+'</div>' : '';
+  el.innerHTML = list.length ? `<div class="quick-head"><span class="q-l">Frecuentes</span>${list.length>3?`<button type="button" class="quick-toggle" data-quick-toggle aria-controls="txQuickItems" aria-expanded="${quickExpanded}">${quickExpanded?'Ver menos':'Ver más'}</button>`:''}</div><div class="quick-items" id="txQuickItems">` + (quickExpanded?list:list.slice(0,3)).map((t, i) => { const c = getCat(t.catId);
+    return `<button type="button" class="q-chip" tabindex="${i ? -1 : 0}" data-quick="${esc(t.id)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span><span class="q-copy">${esc(t.desc || c.name)}<small>${esc(t.method||'Sin especificar')}</small></span><b>${fmt(t.amount)}</b></button>`; }).join('')+'</div>' : '';
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-quick-toggle]'))return;quickExpanded=!quickExpanded;renderQuick();$('#txQuick [data-quick-toggle]')?.focus({preventScroll:true});});
 
@@ -950,6 +981,7 @@ document.addEventListener('click', e => {
   const q = e.target.closest('[data-quick]'); if (!q) return;
   const t = state.transactions.find(x => x.id === q.dataset.quick); if (!t) return;
   $('#fAmount').value = amountField(t.amount); selCat = t.catId; selMethod = t.method || ''; txMethodExplicit=true; $('#fDesc').value = t.desc || '';
+  $('#fAmount').dispatchEvent(new Event('input', {bubbles:true}));
   renderTxChips(); q.classList.add('picked'); setTimeout(() => q.classList.remove('picked'), 400);
   if(txDialog.classList.contains('tx-mobile-simple')){
     txDialog.classList.toggle('note-open',!!$('#fDesc').value);syncMobileTxUI();setMobileTxPanel(null);
@@ -972,6 +1004,7 @@ function openTx(id, preset){
   $('#fAmount').value = amountField(p.amount);
   $('#fDate').value = p.date || todayISO();
   $('#fDesc').value = p.desc || '';
+  $('#txAgain').hidden = !!t || !!contributionGoal; $('#txSaved').textContent = '';
   $('#txDelete').style.display = t ? '' : 'none'; $('#txDup').style.display = t ? '' : 'none';
   setTxDetails(false);
   if(typeof prepareMobileTxUI==='function')prepareMobileTxUI();
@@ -1072,17 +1105,33 @@ function removeTransactions(ids){
     return true;
   };
 }
-// Mensajes de validación del monto en español, sin depender del idioma del navegador.
-$('#fAmount').addEventListener('invalid', e => { const v = e.target.validity; e.target.setCustomValidity(v.valueMissing ? 'Ingresa el monto.' : v.badInput ? 'Ingresa un número válido.' : v.rangeUnderflow ? 'El monto debe ser mayor que 0.' : v.stepMismatch ? 'Usa como máximo 2 decimales.' : ''); });
-// El mensaje propio se limpia antes de cada validación (clic o Enter sobre Guardar) para no bloquear un valor ya corregido.
-$('#fAmount').addEventListener('input', e => e.target.setCustomValidity(''));
-$('#txForm').addEventListener('click', e => { if (e.target.closest('[type=submit],button:not([type])')) $('#fAmount').setCustomValidity(''); }, true);
+$('#fAmount').addEventListener('input', () => { $('#txSaved').textContent = ''; });
+// «Guardar y agregar otro»: conserva fecha, categoría y método; vacía monto y nota.
+let txKeepOpen = false;
+function saveTxAndContinue(){
+  if ($('#txAgain').hidden || mobileLayout.matches) return;
+  txKeepOpen = true;
+  try { $('#txForm').requestSubmit(); } finally { txKeepOpen = false; }
+}
+$('#txAgain').onclick = saveTxAndContinue;
+$('#txForm').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.defaultPrevented) return;
+  e.preventDefault(); saveTxAndContinue();
+});
+// Lo guardado y, si la categoría tiene presupuesto, lo que queda en el período.
+function txSavedText(t){
+  const text = `${fmt(t.amount)} en ${getCat(t.catId).name}`;
+  const row = t.type === 'expense' && !isSavingTx(t) && budgetRows(currentMonth, 'expense', displayedCycle()).find(r => r.c.id === t.catId);
+  if (!row?.budget) return text;
+  const left = Math.round((row.budget - row.real) * 100) / 100;
+  return `${text} · ${left < 0 ? fmt(-left) + ' de exceso' : 'Quedan ' + fmt(left)}`;
+}
 $('#txForm').addEventListener('submit', e => {
   e.preventDefault();
   if(localTabChanged)return toast('⚠️ Recarga para incorporar los cambios de otra pestaña.');
-  if(!$('#txCategoryEditor').hidden){$('#txCategoryName').focus();return toast('Crea la categoría o cancela su edición antes de guardar.');}
-  const amount = Math.round(parseFloat($('#fAmount').value) * 100) / 100;
-  if (!Number.isFinite(amount) || amount <= 0) return toast('Ingresa un monto válido');
+  if(!$('#txCategoryEditor').hidden){$('#txCategoryName').focus();$('#txCategoryError').textContent='Crea la categoría o cancela su edición antes de guardar.';return;}
+  const amount = Math.round(parseFloat($('#fAmount').value) * 100) / 100, amountIssue = amountError($('#fAmount'));
+  if (amountIssue) return fieldError($('#fAmount'), amountIssue);
   if (contributionGoal){
     if (!myGoals().some(g => g.id === contributionGoal.id)) return toast('⚠️ La meta ya no está disponible.');
     if (!activeSavingCats().some(c => c.id === selCat)){
@@ -1094,7 +1143,7 @@ $('#txForm').addEventListener('submit', e => {
   }
   if (!selCat){
     if(txDialog.classList.contains('tx-mobile-simple')&&!txDialog.classList.contains('category-open')) $('#mobileTxCategory').click();
-    return toast('Elige una categoría');
+    return fieldError($('#txAllCategories'), 'Elige una categoría');
   }
   const desc = $('#fDesc').value.trim();
   if (!BudgetFinance.validDate($('#fDate').value)) return toast('Elige una fecha válida');
@@ -1107,11 +1156,25 @@ $('#txForm').addEventListener('submit', e => {
     if (transaction) Object.assign(transaction, data);
     else state.transactions.push({id:savedId, created:Date.now(), ...data});
   }, txDialog)) return;
-  txDialog.close();
+  if (!txKeepOpen) txDialog.close();
   const mov = displayedCycle()?cycleMonthForDate(data.date):data.date.slice(0,7);
   if (mov !== currentMonth){ currentMonth = mov; monthInput.value = mov; }
-  renderAll(); toast(editingId ? 'Movimiento actualizado ✅' : 'Movimiento registrado ✅');
+  renderAll();
   if (!editingId) playSound('add');
+  if (txKeepOpen){
+    txDialog.querySelector('.dialog-save-error')?.remove();
+    $('#fAmount').value = ''; $('#fDesc').value = ''; txDialog._draft = false;
+    $('#txSaved').innerHTML = ic('check') + `<span>${esc(`${fmt(amount)} en ${getCat(selCat).name}`)}</span>`;
+    motionAnimate($('#txSaved'), [{opacity:0, transform:'translateY(4px)'}, {opacity:1, transform:'none'}]);
+    $('#fAmount').focus({preventScroll:true});
+    return;
+  }
+  const profile = activeProfile;
+  if (editingId) toast('Movimiento actualizado', {saved:true});
+  else toast(txSavedText(data), {saved:true, timed:true, action:'Deshacer', onAction: () => {
+    if (activeProfile !== profile || !saveChange(() => !!removeTransactions([savedId]))) return;
+    renderAll(); toast('Registro deshecho', {icon:'undo-2'});
+  }});
   requestAnimationFrame(() => highlightSaved(savedId));
 });
 // En el celular, Eliminar y Duplicar quedan como íconos para que quepan los cuatro botones
@@ -1126,6 +1189,12 @@ $('#txDelete').onclick = () => {
   if (delTxUndo(editingId)) txDialog.close();
 };
 $('#fab').onclick = () => activeTab()==='cats'?$('#tab-cats .category-toolbar [data-addcat]').click():activeTab()==='goals'?openGoal():activeTab()==='shop'?openShop():openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
+// N abre el alta de la sección a la vista, salvo al escribir o con un diálogo abierto.
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
+  if ($('#fab').hidden || document.querySelector('dialog[open]') || dpS || ppS || e.target.closest?.('input,textarea,select,[contenteditable],[role=combobox]')) return;
+  e.preventDefault(); $('#fab').click();
+});
 // En la barra táctil, el botón se desvanece al desplazar y vuelve de inmediato al enfocarlo con el teclado.
 const fabDock=matchMedia('(max-width:600px), (max-width:960px) and (max-height:500px) and (pointer:coarse)');
 const fabTouch=matchMedia('(pointer:coarse)');
@@ -1217,5 +1286,5 @@ function updateCreationControls(){
  }
  // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
  button.hidden=bothMode||tab==='settings'||(tab==='cats'&&!side)||(tab==='goals'&&!side&&!$('#btnNewGoal').hidden);
- button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);
+ button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');
 }

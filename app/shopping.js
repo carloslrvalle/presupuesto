@@ -187,11 +187,11 @@ $('#shopForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#sName').value.trim(), costText = $('#sCost').value, cost = Math.round(parseFloat(costText) * 100) / 100;
   const links = $('#sLinks').value.split(/\s+/).filter(Boolean), bad = links.find(u => !shopUrl(u));
-  if (!name) return toast('Ponle un nombre al ítem');
-  if (costText && !(cost >= 0)) return toast('Ingresa un costo válido');
+  if (!name) return fieldError($('#sName'), 'Ponle un nombre al ítem');
+  if (costText && !(cost >= 0)) return fieldError($('#sCost'), 'Ingresa un costo válido');
   if (bad) return toast(`Revisa este link: ${bad}`);
   const img = shopPhotoUrl($('#sImg').value.trim()) || (!shopImgs({links}).length && links.map(shopPhotoUrl).includes(shopPhotoFound) ? shopPhotoFound : '');
-  if (img && !shopUrl(img)) return toast('La imagen debe ser un link que empiece con https://');
+  if (img && !shopUrl(img)) return fieldError($('#sImg'), 'La imagen debe ser un link que empiece con https://');
   const data = {listId:$('#sList').value || undefined, name, cat:$('#sCat').value.trim() || undefined, cost:costText ? cost : undefined, links, notes:$('#sNotes').value.trim() || undefined, img:img || undefined, done:$('#sDone').checked};
   const previous = shopEdit && shopItems().find(x => x.id === shopEdit);
   if (shopEdit && !previous) return toast('⚠️ El ítem ya no está disponible.');
@@ -235,8 +235,8 @@ function openShopList(l){
 $('#shopListForm').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#slName').value.trim(), color = $('#shopListForm').elements.slColor.value || SHOP_COLORS[0];
-  if (!name) return toast('Ponle un nombre a la lista');
-  if (shopLists().some(l => l.id !== shopListEdit && l.name.toLowerCase() === name.toLowerCase())) return toast('Ya tienes una lista con ese nombre');
+  if (!name) return fieldError($('#slName'), 'Ponle un nombre a la lista');
+  if (shopLists().some(l => l.id !== shopListEdit && l.name.toLowerCase() === name.toLowerCase())) return fieldError($('#slName'), 'Ya tienes una lista con ese nombre');
   const id = shopListEdit || uid();
   if (!saveChange(() => { const ls = ensureShopLists(), l = ls.find(x => x.id === id); if (l) Object.assign(l, {name, color}); else ls.push({id, name, color}); }, shopListDialog)) return;
   shopListDialog.close(); shopFilter = id; renderShopping(); toast(shopListEdit ? 'Lista actualizada' : 'Lista creada');

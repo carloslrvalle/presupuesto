@@ -2,6 +2,8 @@
 /* ---------- Presupuesto ---------- */
 function budgetTable(type){
   const m = currentMonth, rows = budgetRows(m,type), isE = type === 'expense';
+  // Sin plan, se ofrece lo registrado el período anterior.
+  const before = new Map(budgetRows(shiftMonth(m,-1),type).map(r => [r.c.id, r.real]));
   let tb = 0, tr = 0;
   const row = ({c,budget:b,real:r,planned,saving:sav}) => {
     if (!sav){ tb += b; tr += r; }
@@ -14,7 +16,7 @@ function budgetTable(type){
     const incomeDiff = diff > .005 ? `<b class="pos">+ ${fmt(diff)}</b>` : diff < -.005 ? `<span class="muted">− ${fmt(-diff)}</span>` : `<span class="muted">${fmt(0)}</span>`;
     return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${amountField(b).length || 1}">
       <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
-      <td class="num" data-mobile-label="Plan">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="number" inputmode="decimal" class="budget-input" min="0" step="0.01" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountField(b)}" placeholder="0"></label>` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
+      <td class="num" data-mobile-label="Plan">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="number" inputmode="decimal" class="budget-input" min="0" step="0.01" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountField(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
       <td class="num${r ? '' : ' muted'}" data-mobile-label="Real"><span class="budget-real">${fmt(r)}</span>${planned ? `<div class="plan-line">+ ${fmt(planned)} prog.</div>` : ''}</td>
       <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="pos">${diff > .005 ? '+ ' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}</td>
       <td class="av"><span class="av-pct ${alert}${sav && raw >= 100 ? ' good' : ''}"${usageHint}>${alert === 'over' ? ic('triangle-alert') : ''}${b > 0 ? pctTxt(raw) : '—'}</span><span class="budget-row-progress" aria-hidden="true"><i style="width:${pct}%;background:${barFill(null,sav?(raw>=100?'income':'saving'):isE?alert:'income')}"></i></span></td>
@@ -135,6 +137,13 @@ $('#tab-budget').addEventListener('change', e => {
     return;
   }
   keepFocus(() => tickChanges($('#tab-budget'), 'td.num:not([data-mobile-label="Plan"]),td.av,#budSave .sv-tip b', () => { renderBudget(); renderDashboard(); }));
+});
+$('#tab-budget').addEventListener('click', e => {
+  const use = e.target.closest('[data-use-prev]'); if (!use) return;
+  const id = use.dataset.usePrev;
+  if (!saveBudgetAmount(id, use.dataset.amount)) return toast('No se pudo guardar el presupuesto');
+  renderBudget(); renderDashboard();
+  const input = $(`[data-bud="${CSS.escape(id)}"]`); input?.focus({preventScroll:true}); markSaved(input?.closest('tr'));
 });
 $('#tab-budget').addEventListener('input', e => {
   const inp = e.target.closest('.budget-input'); if (!inp) return;
@@ -404,16 +413,7 @@ $('#tab-cats').addEventListener('click', async e => {
     return; }
   const add = e.target.closest('[data-addcat]');
   if (add){
-    const type = add.dataset.addcat;
-    const nc = {id:uid(), name:'Nueva categoría', icon:'svg:tag', type, color:PALETTE[state.categories.length % PALETTE.length], defaultBudget:0};
-    if(!saveChange(() => {
-      state.categories.push(nc);
-      if(type==='expense')(state.settings.savingCategories??={})[nc.id]=false;
-      if(curTheme())nc.color=curThemeColorCat(nc);
-    }))return;
-    renderAll();
-    const inputs = document.querySelectorAll(`#${type==='income'?'catsIncome':'catsExpense'} input[data-act=name]`);
-    const last = inputs[inputs.length-1]; if (last){ last.focus(); last.select(); markSaved(last.closest('.cat-row')); }
+    openNewCategory(add.dataset.addcat);
     return;
   }
   const btn = e.target.closest('[data-act]'); if (!btn) return;
@@ -462,6 +462,45 @@ $('#tab-cats').addEventListener('toggle',e=>{
 },true);
 document.addEventListener('click', e => { document.querySelectorAll('#tab-cats .cat-actions[open]').forEach(menu => { if (!menu.contains(e.target)) setMenuDisclosure(menu,false); }); });
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const menu = document.querySelector('#tab-cats.active .cat-actions[open]:not([data-menu-closing])'); if (menu){ setMenuDisclosure(menu,false); menu.querySelector('summary').focus({preventScroll:true}); e.preventDefault(); } });
+
+/* ---------- Nueva categoría, con su presupuesto ---------- */
+const newCatDialog = $('#newCatDialog'); let ncType = 'expense', ncIcon = 'svg:tag', ncColor = PALETTE[0];
+// El presupuesto rige desde el período a la vista (o el actual): los meses cerrados conservan su plan.
+const ncFrom = () => { const now = cycleEnabled() ? cycleMonthForDate() : thisMonth(); return currentMonth < now ? currentMonth : now; };
+function paintNewCategory(){
+  const income = ncType === 'income';
+  for (const b of $('#ncSeg').children){ b.classList.toggle('active', b.dataset.type === ncType); b.setAttribute('aria-pressed', String(b.dataset.type === ncType)); }
+  $('#ncAmountLabel').textContent = income ? 'Ingreso esperado al mes (opcional)' : 'Presupuesto al mes (opcional)';
+  $('#ncFrom').textContent = `Se aplica desde ${monthLong(ncFrom())}. Puedes cambiarlo cada mes en Presupuesto.`;
+  const icon = $('#ncIcon'); icon.innerHTML = iconHTML(ncIcon, ncColor); icon.style.background = soft(ncColor);
+}
+function openNewCategory(type){
+  ncType = type; ncIcon = 'svg:tag'; ncColor = PALETTE[state.categories.length % PALETTE.length];
+  $('#ncName').value = ''; $('#ncAmount').value = '';
+  paintNewCategory(); newCatDialog.showModal(); $('#ncName').focus();
+}
+$('#btnNewBudget').onclick = () => openNewCategory('expense');
+$('#ncSeg').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (b){ ncType = b.dataset.type; paintNewCategory(); } });
+$('#ncIcon').onclick = () => openIcon(icon => { ncIcon = icon; paintNewCategory(); }, {color:ncColor, soft:true, onColor: color => { ncColor = color; paintNewCategory(); }}, ncIcon);
+$('#newCatForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#ncName').value.trim(), issue = amountError($('#ncAmount'), ''), amount = Math.round((Number($('#ncAmount').value) || 0) * 100) / 100;
+  if (!name) return fieldError($('#ncName'), 'Escribe un nombre para la categoría.');
+  if (catsOf(ncType).some(c => c.name.toLocaleLowerCase() === name.toLocaleLowerCase())) return fieldError($('#ncName'), 'Ya existe una categoría con ese nombre, incluso si está archivada.');
+  if (issue) return fieldError($('#ncAmount'), issue);
+  const c = {id:uid(), name, icon:ncIcon, type:ncType, color:ncColor, defaultBudget:amount}, from = ncFrom();
+  if (!saveChange(() => {
+    state.categories.push(c);
+    if (c.type === 'expense') (state.settings.savingCategories ??= {})[c.id] = roleOf(c) === 'save';
+    if (curTheme()) c.color = curThemeColorCat(c);
+    if (!amount) return;
+    for (const m of new Set([...Object.keys(state.budgets), ...state.transactions.map(t => t.date.slice(0, 7))])) if (m < from) (state.budgets[m] ??= {})[c.id] = 0;
+    if (cycleEnabled()) (state.budgets[from] ??= {})[cycleBudgetKey(c.id)] = amount;
+  }, newCatDialog)) return;
+  newCatDialog.close(); renderAll(); playSound('add'); toast('Categoría creada');
+  const row = [...document.querySelectorAll(`.cat-row[data-id="${CSS.escape(c.id)}"],[data-bud="${CSS.escape(c.id)}"],[data-mobile-budget-edit="${CSS.escape(c.id)}"]`)].find(el => el.getClientRects().length)?.closest('tr,.cat-row,.mobile-budget-tile');
+  if (row){ markSaved(row); row.scrollIntoView({block:'center', behavior:reduceMotion() ? 'instant' : 'smooth'}); }
+});
 
 /* ---------- Selector de íconos ---------- */
 // frame = {color, soft, onColor}: soft=true usa el tono suave (categorías), soft=false el color sólido (logo)

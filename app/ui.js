@@ -329,6 +329,8 @@ document.addEventListener('click',event=>{
  backdropPress=null;
  if(!dialog?.open||!event.detail||!outsideDialog(event,dialog))return;
  event.preventDefault();
+ // Con algo escrito, el clic fuera no descarta el borrador: se cierra con Cancelar, la ✕ o Escape.
+ if(dialog._draft){motionAnimate(dialog,[{scale:1},{scale:1.012},{scale:1}]);return;}
  if(dialog.requestClose)dialog.requestClose();
  else if(dialog.dispatchEvent(new Event('cancel',{cancelable:true})))dialog.close();
 },true);
@@ -383,9 +385,55 @@ function holdUntilPainted(animation){
  requestAnimationFrame(tick);
  return animation;
 }
+/* ---------- Errores junto al campo y borradores ---------- */
+// El aviso va bajo el campo, dentro del diálogo: un toast quedaría detrás del velo. Se retira al corregir.
+function fieldError(input,message){
+ const field=input.closest('.field'),id=input.id+'Error';
+ let note=document.getElementById(id);
+ if(!note){note=document.createElement('p');note.id=id;note.className='field-error';note.setAttribute('role','alert');motionResize(input.closest('.dlg-body')||field,()=>{note.textContent='\u00a0';field.append(note);});}
+ if(note.textContent!==message){note.textContent=message;motionAnimate(note,[{opacity:0,transform:'translateY(-4px)'},{opacity:1,transform:'none'}]);}
+ input.setAttribute('aria-invalid','true');input.setAttribute('aria-describedby',id);
+ input.closest('details:not([open])')?.setAttribute('open','');
+ input.focus();
+}
+function clearFieldErrors(root){
+ for(const note of root.querySelectorAll('.field-error'))note.remove();
+ for(const input of root.querySelectorAll('[aria-invalid]')){input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby');}
+}
+// Mensaje para un importe no válido, o '' si es correcto. empty: aviso si falta ('' = opcional).
+function amountError(input,empty='Ingresa el monto.'){
+ const v=input.validity;
+ if(v.badInput)return 'Ingresa un número válido.';
+ if(!input.value)return empty;
+ if(v.stepMismatch)return 'Usa como máximo 2 decimales.';
+ if(v.rangeOverflow)return 'El monto es demasiado alto.';
+ return Number(input.value)<Number(input.min)||empty&&!(Number(input.value)>0)?(empty?'El monto debe ser mayor que 0.':'El monto no puede ser negativo.'):'';
+}
+for(const type of ['input','change'])document.addEventListener(type,event=>{
+ const dialog=event.target.closest?.('dialog');
+ if(!dialog?.querySelector('form'))return;
+ const field=event.target.closest('.field');if(field?.querySelector('.field-error'))motionResize(field.closest('.dlg-body')||field,()=>clearFieldErrors(field));
+ if(event.target.type!=='search')dialog._draft=true;
+},true);
+// Un grupo de opciones es una sola parada de Tab y se recorre con las flechas; con select, la flecha también elige.
+function arrowGroup(box,item,select=false){
+ box.addEventListener('keydown',event=>{
+  const items=[...box.querySelectorAll(item)],index=items.indexOf(event.target.closest(item));
+  if(index<0||event.ctrlKey||event.metaKey||event.altKey)return;
+  const columns=Math.max(1,items.findIndex(x=>x.offsetTop>items[0].offsetTop));
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:columns,ArrowUp:-columns}[event.key];
+  if(!step)return;
+  event.preventDefault();
+  const next=items[index+step];if(!next)return;
+  for(const x of items)x.tabIndex=x===next?0:-1;
+  next.focus();if(select)next.click();
+ });
+}
+
 // Lo mismo para la entrada de hojas y diálogos (transiciones CSS de [open] y ::backdrop).
 const nativeShowModal=HTMLDialogElement.prototype.showModal;
 HTMLDialogElement.prototype.showModal=function(){
+ this._draft=false;clearFieldErrors(this);
  nativeShowModal.call(this);
  queueMicrotask(()=>{if(this.open)for(const a of document.getAnimations())if(a instanceof CSSTransition&&a.effect?.target===this&&a.transitionProperty!=='visibility')holdUntilPainted(a);}); // visible ya: su primer pintado ocurre antes del recorrido
 };
@@ -432,6 +480,31 @@ function markSaved(target){
 }
 function motionHeight(el){
  return el.getBoundingClientRect().height/(Number(getComputedStyle(document.documentElement).zoom)||1);
+}
+// Un bloque que cambia de contenido pasa de un alto al otro; un cambio a medio camino sigue desde el alto visible.
+function motionResize(el,change){
+ const from=motionHeight(el);
+ change();
+ el._resize?.cancel();el._resize=null;
+ const to=motionHeight(el);
+ if(reduceMotion()||!from||Math.abs(from-to)<1)return;
+ const animation=el.animate([{height:from+'px'},{height:to+'px'}],{duration:MOTION.panel,easing:MOTION.ease});
+ el._resize=animation;animation.onfinish=()=>{if(el._resize===animation)el._resize=null;};
+}
+// Opciones que solo cambian de elegida conservan sus botones: así el color se funde y el clic no se corta.
+function paintOptions(box,html){
+ const base=html.replace(/ active(?=")| aria-pressed="\w+"| tabindex="-?\d"/g,'');
+ if(box._options===base&&box.children.length){
+  const next=document.createElement('template');next.innerHTML=html;
+  [...next.content.children].forEach((option,i)=>{
+   const button=box.children[i];button.className=option.className;
+   for(const name of ['aria-pressed','tabindex'])if(option.hasAttribute(name))button.setAttribute(name,option.getAttribute(name));
+  });
+  return;
+ }
+ const key=button=>Object.values(button.dataset)[0],before=new Set([...box.children].map(key));
+ box.innerHTML=html;box._options=base;
+ if(before.size&&box.closest('dialog[open]'))for(const button of box.children)if(!before.has(key(button)))motionAnimate(button,[{opacity:0},{opacity:1}],'panel');
 }
 // Desplegables: la altura y el contenido acompañan la apertura y el cierre; invertir parte del estado visible.
 // Restaurado en 1.10.156 (se había retirado en 22d1c2e). Movimiento reducido y teclado cambian al instante.
@@ -560,11 +633,11 @@ const fadeOut = el => {
 
 const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B06}\u{2B07}\u{FE0F}\u{200D}]/gu;
 function toast(msg, opt = {}){
-  const t = $('#toast'), failed=localSaveFailed&&!/^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(String(msg)), raw = failed?'No se pudo guardar en este dispositivo. Mantén la app abierta y vuelve a intentar.':String(msg)+(/^Movimiento (registrado|actualizado)/.test(String(msg))?(syncOn()?(sync.pending?' · Guardado aquí; pendiente de la nube.':' · Confirmado en la nube.'):' · Guardado en este dispositivo.'):'') , err = /^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(raw);
+  const t = $('#toast'), failed=localSaveFailed&&!/^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(String(msg)), raw = failed?'No se pudo guardar en este dispositivo. Mantén la app abierta y vuelve a intentar.':String(msg)+(opt.saved&&!opt.timed?(syncOn()?(sync.pending?' · Guardado aquí; pendiente de la nube.':' · Confirmado en la nube.'):' · Guardado en este dispositivo.'):'') , err = !opt.saved&&/^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(raw);
   const text = raw.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim();
   if(failed)opt={};
-  // Errores y avisos con acción quedan hasta cerrarlos (WCAG 2.2.1); el resto se va solo.
-  const sticky = err || !!opt.action, dur = Math.min(5000, 2200 + text.length * 25);
+  // Errores y avisos con acción quedan hasta cerrarlos (WCAG 2.2.1); el resto se va solo. timed: la acción también está en la lista, así que no hace falta retener el aviso.
+  const sticky = err || !!opt.action && !opt.timed, dur = opt.timed ? 8000 : Math.min(5000, 2200 + text.length * 25);
   t.querySelector('.t-msg').textContent = text;
   t.querySelector('.t-ic').innerHTML = ic(err ? 'circle-alert' : opt.icon || 'circle-check');
   const act = t.querySelector('.t-act'); act.hidden = !opt.action; act.inert = !opt.action; act.textContent = opt.action || '';

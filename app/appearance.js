@@ -443,14 +443,15 @@ function dpField(input, opts = {}){
   const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'dp-trigger';
   input.classList.add('dp-native'); input.tabIndex = -1; input.after(btn);
   const label = () => { const v = input.value;
-    btn.innerHTML = `${ic('calendar')}<span class="dp-l${v ? '' : ' ph'}">${v ? (() => { const [y, m, d] = v.split('-').map(Number); const s = new Date(y, m - 1, d).toLocaleDateString(LOCALE, {weekday:'short', day:'numeric', month:'short', year:'numeric'}).replace(/\./g, ''); return s[0].toUpperCase() + s.slice(1); })() : (opts.placeholder || 'Elegir fecha')}</span>`; };
+    btn.innerHTML = `${ic('calendar')}<span class="dp-l${v ? '' : ' ph'}">${v ? (() => { const [y, m, d] = v.split('-').map(Number); if (opts.short && v === todayISO()) return L('Hoy', 'Today'); if (opts.short && v === BudgetFinance.dateOffset(todayISO(), -1)) return L('Ayer', 'Yesterday');
+      const s = new Date(y, m - 1, d).toLocaleDateString(LOCALE, opts.short ? {day:'numeric', month:'short', ...(y === new Date().getFullYear() ? {} : {year:'numeric'})} : {weekday:'short', day:'numeric', month:'short', year:'numeric'}).replace(/\./g, ''); return s[0].toUpperCase() + s.slice(1); })() : (opts.placeholder || 'Elegir fecha')}</span>`; };
   const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   Object.defineProperty(input, 'value', {get(){ return desc.get.call(this); }, set(v){ desc.set.call(this, v); label(); }, configurable:true});
   btn.addEventListener('click', () => dpOpen(btn, {mode:'date', value:input.value, max:input.max, clearable:opts.clearable,
     onPick: v => { input.value = v; input.dispatchEvent(new Event('change', {bubbles:true})); btn.focus(); }}));
   label();
 }
-dpField($('#fDate'));
+dpField($('#fDate'), {short:true});
 dpField($('#gDeadline'), {clearable:true, placeholder:'Sin fecha límite'});
 dpField($('#wdDate'));
 $('#monthLabel').onclick = () => dpOpen($('#monthLabel'), {

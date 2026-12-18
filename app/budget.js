@@ -14,9 +14,9 @@ function budgetTable(type){
     const largeAmounts = Math.max(Math.abs(b), Math.abs(r)) >= 100000;
     const incomeLabel = !b ? (r ? 'No previsto' : 'Sin plan') : diff > .005 ? 'Adicional' : diff < -.005 ? 'Por recibir' : 'Completo';
     const incomeDiff = diff > .005 ? `<b class="pos">+ ${fmt(diff)}</b>` : diff < -.005 ? `<span class="muted">− ${fmt(-diff)}</span>` : `<span class="muted">${fmt(0)}</span>`;
-    return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${amountField(b).length || 1}">
+    return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${amountCh(amountGrouped(b))}">
       <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
-      <td class="num" data-mobile-label="Plan">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="number" inputmode="decimal" class="budget-input" min="0" step="0.01" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountField(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
+      <td class="num" data-mobile-label="Plan">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" class="budget-input" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountGrouped(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
       <td class="num${r ? '' : ' muted'}" data-mobile-label="Real"><span class="budget-real">${fmt(r)}</span>${planned ? `<div class="plan-line">+ ${fmt(planned)} prog.</div>` : ''}</td>
       <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="pos">${diff > .005 ? '+ ' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}</td>
       <td class="av"><span class="av-pct ${alert}${sav && raw >= 100 ? ' good' : ''}"${usageHint}>${alert === 'over' ? ic('triangle-alert') : ''}${b > 0 ? pctTxt(raw) : '—'}</span><span class="budget-row-progress" aria-hidden="true"><i style="width:${pct}%;background:${barFill(null,sav?(raw>=100?'income':'saving'):isE?alert:'income')}"></i></span></td>
@@ -119,9 +119,10 @@ function saveBudgetAmount(id, value, dialog){
 $('#tab-budget').addEventListener('change', e => {
   const inp = e.target.closest('[data-bud]'); if (!inp) return;
   const id = inp.dataset.bud;
-  if (!inp.validity.valid){inp.reportValidity();return;}
-  if (!saveBudgetAmount(id, inp.value)){
-    inp.value = planBudget(currentMonth,id) || '';
+  const amount = parseAmount(inp.value);
+  if (Number.isNaN(amount)){inp.setCustomValidity(tr('Escribe un monto válido, como 5200 o 114.30.'));inp.reportValidity();return;}
+  if (!saveBudgetAmount(id, amount)){
+    inp.value = amountGrouped(planBudget(currentMonth,id));
     inp.dispatchEvent(new Event('input',{bubbles:true}));
     const cell = inp.closest('td');
     let error = cell.querySelector('.budget-save-error');
@@ -147,7 +148,21 @@ $('#tab-budget').addEventListener('click', e => {
 });
 $('#tab-budget').addEventListener('input', e => {
   const inp = e.target.closest('.budget-input'); if (!inp) return;
-  inp.closest('tr').style.setProperty('--budget-plan-ch',(inp.value || '0').length);
+  inp.setCustomValidity('');
+  inp.closest('tr').style.setProperty('--budget-plan-ch',amountCh(inp.value));
+});
+// Al editar, el monto va sin comas; en reposo, con separador de miles.
+$('#tab-budget').addEventListener('focusin', e => {
+  const inp = e.target.closest('.budget-input'); if (!inp || !inp.value.includes(',')) return;
+  const all = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
+  inp.value = inp.value.replaceAll(',', '');
+  if (all) inp.select();
+});
+$('#tab-budget').addEventListener('focusout', e => {
+  const inp = e.target.closest('.budget-input'), amount = inp ? parseAmount(inp.value) : NaN;
+  if (Number.isNaN(amount)) return;
+  inp.value = amountGrouped(amount);
+  inp.closest('tr').style.setProperty('--budget-plan-ch',amountCh(inp.value));
 });
 $('#btnCopyPrev').onclick = async () => {
   const m = currentMonth, prev = shiftMonth(m,-1), cycle = cycleView(), profile = activeProfile;

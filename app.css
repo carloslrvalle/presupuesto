@@ -3884,7 +3884,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #view-list>.card.movement-ledger{box-shadow:none}
 
  #tab-movs{container:movements / inline-size}
- #tab-movs #movementToolbar{margin:0 0 12px;border-bottom:1px solid var(--border);padding:0}
+ #tab-movs #movementToolbar{margin:0 0 12px;padding:0}
  #tab-movs #movView{padding:0;border:0;border-radius:0;gap:4px;background:transparent;box-shadow:none}
  #tab-movs #movView .vseg-ind{top:auto;bottom:-1px;height:2px;border:0;border-radius:0;box-shadow:none;background:var(--text)}
  #tab-movs #movView button{min-height:36px;padding:5px 12px;background:none;box-shadow:none;font-size:var(--metric-title-size)}
@@ -3958,7 +3958,6 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  .insight-cat-bar>i{border-radius:inherit;background:var(--data-ink)}
  .insight-category small{grid-column:3;grid-row:1;color:var(--muted);font-size:var(--type-meta);font-variant-numeric:tabular-nums;text-align:end}
  .insight-category b{grid-column:4;grid-row:1;font-variant-numeric:tabular-nums}
- .insight-total{font-size:var(--metric-title-size);font-variant-numeric:tabular-nums}
  @media(forced-colors:active){.insight-cat-bar{border:1px solid CanvasText}.insight-cat-bar>i{background:Highlight;forced-color-adjust:none}}
  .insight-category span,.insight-category b,.insight-facts dd{overflow-wrap:anywhere}
  .insight-categories summary{grid-template-columns:1fr auto 12px;color:var(--muted)}
@@ -4469,7 +4468,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-dashboard>section>div:first-child>.btn.sm{min-height:44px;margin-block:-9px}
  /* «S/» pegado al monto: el campo mide lo que su cifra (--budget-plan-ch se actualiza al escribir). */
  #tab-budget .bud-table .budget-plan-field{justify-content:flex-end}
- #tab-budget .bud-table .budget-plan-field>.budget-input{flex:none;width:calc(var(--budget-plan-ch,4) * 1ch + 1px);margin-inline-start:0;min-width:0;max-width:12ch}
+ #tab-budget .bud-table .budget-plan-field>.budget-input{flex:none;width:calc(var(--budget-plan-ch,4) * 1ch + 1px);margin-inline-start:0;min-width:0;max-width:13ch}
+ @supports(field-sizing:content){#tab-budget .bud-table .budget-plan-field>.budget-input{field-sizing:content;width:auto;min-width:1ch;margin-inline-start:3px}}
  /* Sin metas, el aviso ocupa el panel en lugar de una franja arriba. !important: goals.js fija el alto en línea. */
  html[data-desktop-nav=side] #goalsGrid>.card:only-child>.empty{height:min(60vh,560px)!important;justify-content:center;align-content:center}
 }
@@ -4786,7 +4786,7 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] #tab-budget .bud-table .cname{font-weight:600;line-height:1.4}
  /* Campo del monto: en reposo es texto, sobresale su relleno de 8 px y la cifra queda bajo su encabezado y sobre el total.
     Con el puntero en la fila se tiñe (se puede editar); al escribir, borde tinta y halo suave como los demás campos. */
- html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{gap:1px;width:fit-content;min-width:80px;max-width:none;height:32px;min-height:32px;padding:0 8px;margin-inline-end:-8px;border:0;border-radius:var(--radius);background:transparent;box-shadow:inset 0 0 0 1px transparent;outline:2px solid transparent;outline-offset:0;cursor:text;transition:background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{gap:1px;width:fit-content;min-width:80px;max-width:none;height:32px;min-height:32px;padding-block:0;padding-inline:4px 8px;margin-inline-end:-8px;border:0;border-radius:var(--radius);background:transparent;box-shadow:inset 0 0 0 1px transparent;outline:2px solid transparent;outline-offset:0;cursor:text;transition:background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
  @media(hover:hover){
   html[data-desktop-nav=side] #tab-budget .bud-table tr:hover .budget-plan-field{background:color-mix(in srgb,var(--text) 5%,transparent)}
   html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
@@ -4959,12 +4959,19 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
    con la cifra sobre cada barra y el rango debajo; la semana elegida en tinta llena y las demás en un tono claro de la serie. */
 .movement-timeline{margin:4px 0 12px;padding:0;border:0}
 .timeline-bars{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;height:auto;align-items:end;border:0}
-.timeline-col{display:grid;grid-template-rows:auto 72px auto;justify-items:stretch;gap:4px;min-width:0;text-align:center}
-.timeline-col>b{font-size:var(--type-meta);font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color var(--motion-fast) var(--motion-ease)}
+.timeline-col{display:grid;grid-template-rows:72px auto;justify-items:stretch;gap:4px;min-width:0;text-align:center}
 .timeline-col>i{align-self:end;height:max(3px,calc(100% * var(--bar-level)));border-radius:6px;background:color-mix(in srgb,var(--timeline-ink) 32%,transparent);-webkit-mask-image:none;mask-image:none;opacity:1;transition:background-color var(--motion-fast) var(--motion-ease)}
 .timeline-col>small{font-size:var(--type-meta);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .timeline-col.current>i{background:var(--timeline-ink)}
-.timeline-col.current>b,.timeline-col.current>small{color:var(--text)}
+.timeline-col.current>small{color:var(--text)}
+.timeline-heading output>span{color:var(--muted)}
+.timeline-heading output>strong{margin-inline-start:4px;font-weight:600;font-variant-numeric:tabular-nums}
+.timeline-heading{align-items:baseline}
+/* Resumen: una sola cifra grande, la del total o la de la barra señalada, que entonces queda en tinta llena. */
+.movement-timeline.whole output{display:grid;gap:2px}
+.movement-timeline.whole output>strong{margin:0;font-size:var(--metric-value-size);line-height:1.15;letter-spacing:-.02em}
+.movement-timeline.whole .timeline-plot{margin-top:12px}
+.movement-timeline.whole .timeline-bars:not(:has(.current)) i{background:color-mix(in srgb,var(--timeline-ink) 72%,transparent)}
 .timeline-plot input[type=range]{cursor:pointer}
 .insight-category,.insight-categories summary,html[data-desktop-nav=side] .insight-category{border-bottom:0}
 .insight-categories details{border:0}
@@ -5612,3 +5619,16 @@ tr.movement-saved::after{content:none}
  }
 }
 @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #movBody .ledger-amount{transition:none}}
+
+/* 1.10.274 · Movimientos (PC): las vistas empiezan en la línea del título y la raya mide lo que su texto; Lista y Calendario
+   reparten igual las dos tarjetas, y el calendario usa el alto libre de la ventana. */
+@media(min-width:601px){
+ html[data-desktop-nav=side]:not([data-large-text]) #tab-movs #movView{display:flex;flex:none;width:auto;gap:24px}
+ html[data-desktop-nav=side]:not([data-large-text]) #tab-movs #movView button{flex:none;padding-inline:0}
+ html[data-desktop-nav=side] #tab-movs #calDayTitle{font-size:var(--type-section);letter-spacing:-.01em}
+ html[data-desktop-nav=side] #tab-movs #calGrid .cd-n{margin-inline-start:-4px}
+ @container movements (min-width:900px){
+  html[data-desktop-nav=side] #tab-movs #view-cal .grid-cal{grid-template-columns:minmax(0,1.95fr) minmax(228px,1fr)}
+  html[data-desktop-nav=side] #tab-movs .cal-d{min-height:clamp(52px,8.5dvh,84px)}
+ }
+}

@@ -7,6 +7,17 @@ const PEN = new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'});
 const fmt = n => PEN.format(n || 0).replace(/^-/, '− ');
 // Importe dentro de un campo: los céntimos siempre con dos decimales (114.30, no 114.3).
 const amountField = v => !+v ? '' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
+// El mismo importe con separador de miles, para un campo de texto en reposo (5,200).
+const amountGrouped = v => amountField(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+// Ancho del importe en «ch»: la coma y el punto ocupan media cifra.
+const amountCh = text => [...(text || '0')].reduce((sum,char) => sum + (/[.,]/.test(char) ? .5 : 1), 0);
+// Lee lo escrito: «5,200» son miles y «1,5» es decimal; NaN si no es un importe.
+const parseAmount = text => {
+  let t = text.trim();
+  if (/^\d{1,3}(,\d{3})+(\.\d{0,2})?$/.test(t)) t = t.replaceAll(',', '');
+  else if (/^\d*,\d{1,2}$/.test(t)) t = t.replace(',', '.');
+  return /^(\d+\.?\d{0,2}|\.\d{1,2})?$/.test(t) ? Number(t) : NaN;
+};
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

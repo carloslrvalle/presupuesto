@@ -178,6 +178,8 @@ function renderMovementPage(index){
   };
   body.innerHTML = movementHistory(list,dayLbl,movFiltered);
 }
+// La lectura es la única cifra del gráfico: fecha en gris e importe destacado.
+const timelineReadout = text => { const [when,amount] = text.split(' · '); return `<span>${esc(when)}</span> <strong>${esc(amount)}</strong>`; };
 function movementTimeline(items, kind, selectedDate, name = kind) {
   if (!items.length) return '';
   const scope = $('#fltScope').value, daily = scope === 'month' || scope === 'cycle';
@@ -207,51 +209,66 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
     if (buckets.has(key)) buckets.set(key,buckets.get(key)+Number(t.amount||0));
   }
   const entries = [...buckets], max = Math.max(1,...buckets.values());
-  const index = selectedDate ? entries.findIndex(([key])=>key===keyOf(selectedDate)) : entries.findLastIndex(([,v])=>v>0);
-  const current = Math.max(0,index);
+  const index = selectedDate ? entries.findIndex(([key])=>key===keyOf(selectedDate)) : -1;
+  // El resumen abre sin semana elegida (-1) y muestra el total; el detalle de un movimiento, la suya.
+  const whole = !selectedDate, current = whole ? -1 : Math.max(0,index);
   const day = key => Number(key.slice(8));
-  const label = key => daily ? `${day(key)}–${day(spans.get(key))}` : yearly ? key : monthShort(key).slice(0,3);
+  const label = key => daily ? `${day(key)} ${monthAbbr(key)}` : yearly ? key : monthShort(key).slice(0,3);
   const longLabel = key => daily ? `${day(key)}–${day(spans.get(key))} ${monthAbbr(spans.get(key))}` : yearly ? key : monthShort(key);
-  const short = v => !v ? '—' : compactS(v < 1000 ? Math.round(v) : v).slice(3); // la misma abreviatura que los ejes de los gráficos
   const title = `${name} por ${daily ? 'semana' : yearly ? 'año' : 'mes'}`;
   const readout = ([key,value])=>`${longLabel(key)} · ${fmt(value)}`;
-  const values = entries.length <= 6;
-  const bars = entries.map(([key,value],i)=>`<span class="timeline-col${i===current?' current':''}" data-timeline-value="${esc(readout([key,value]))}">${values?`<b>${short(value)}</b>`:''}<i style="--bar-level:${value/max}"></i><small>${esc(label(key))}</small></span>`).join('');
-  return `<div class="movement-timeline" data-kind="${kind}">
-    <div class="timeline-heading"><span>${title}</span><output for="movementTime">${readout(entries[current])}</output></div>
+  const bars = entries.map(([key,value],i)=>`<span class="timeline-col${i===current?' current':''}" data-timeline-value="${esc(readout([key,value]))}"><i style="--bar-level:${value/max}"></i><small>${esc(label(key))}</small></span>`).join('');
+  const start = whole ? `Total del período · ${fmt(sum(items))}` : readout(entries[current]);
+  return `<div class="movement-timeline${whole ? ' whole' : ''}" data-kind="${kind}">
+    <div class="timeline-heading">${whole ? '' : `<span>${title}</span>`}<output for="movementTime">${timelineReadout(start)}</output></div>
     <div class="timeline-plot"><div class="timeline-bars" aria-hidden="true">${bars}</div>
-    <input id="movementTime" type="range" min="0" max="${entries.length-1}" value="${current}" data-rest="${current}" step="1" aria-label="${title}" aria-valuetext="${esc(readout(entries[current]))}"></div>
+    <input id="movementTime" type="range" min="${whole ? -1 : 0}" max="${entries.length-1}" value="${current}" data-rest="${current}" data-total="${esc(start)}" step="1" aria-label="${title}" aria-valuetext="${esc(start)}"></div>
   </div>`;
 }
 
 function highlightMovementTime(input, index) {
   const timeline = input.closest('.movement-timeline'), bars = timeline.querySelector('.timeline-bars');
-  const target = bars.children[index];
-  if (!target) return;
+  const target = bars.children[index], text = target ? target.dataset.timelineValue : input.dataset.total;
   bars.querySelector('.current')?.classList.remove('current');
-  target.classList.add('current');
+  target?.classList.add('current');
   input.value = index;
-  input.setAttribute('aria-valuetext',target.dataset.timelineValue);
-  timeline.querySelector('output').value = target.dataset.timelineValue;
+  input.setAttribute('aria-valuetext',text);
+  timeline.querySelector('output').innerHTML = timelineReadout(text);
 }
+// La barra bajo el puntero. El navegador reparte el rango de otra forma, así que su valor no sirve al hacer clic.
+let timelinePointer = null;
+const timelineIndex = e => {
+  const rect = e.target.getBoundingClientRect(), count = Number(e.target.max)+1;
+  return Math.min(count-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*count)));
+};
+$('#movementInsight').addEventListener('pointerdown',e=>{
+  if (e.target.id==='movementTime') timelinePointer = {index:timelineIndex(e),start:Number(e.target.dataset.rest)};
+});
 $('#movementInsight').addEventListener('input',e=>{
   if (e.target.id!=='movementTime') return;
-  // Clic, arrastre o teclado fijan el día: es al que vuelve la lectura cuando el cursor sale.
-  e.target.dataset.rest = e.target.value;
-  highlightMovementTime(e.target,e.target.valueAsNumber);
+  // Clic, arrastre o teclado fijan la barra: es a la que vuelve la lectura cuando el cursor sale.
+  const index = timelinePointer?.index ?? e.target.valueAsNumber;
+  e.target.dataset.rest = index;
+  highlightMovementTime(e.target,index);
 });
 $('#movementInsight').addEventListener('pointermove',e=>{
   const input = e.target;
-  if (input.id!=='movementTime' || e.pointerType!=='mouse' || e.buttons) return;
-  const rect = input.getBoundingClientRect(), count = Number(input.max)+1;
-  const index = Math.min(count-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*count)));
+  if (input.id!=='movementTime') return;
+  const index = timelineIndex(e);
+  if (timelinePointer) timelinePointer.index = index;
+  else if (e.pointerType!=='mouse') return;
   if (index!==input.valueAsNumber) highlightMovementTime(input,index);
 });
-// Un clic sobre el día que el cursor ya asomaba no cambia el valor (no hay «input»): fijarlo al soltar.
+// Fija al soltar; un clic en la barra ya fijada la suelta y vuelve el total.
 $('#movementInsight').addEventListener('pointerup',e=>{
-  if (e.target.id==='movementTime') e.target.dataset.rest = e.target.value;
+  if (e.target.id!=='movementTime' || !timelinePointer) return;
+  const {index,start} = timelinePointer, input = e.target;
+  timelinePointer = null;
+  input.dataset.rest = index===start ? input.min : index;
+  highlightMovementTime(input,Number(input.dataset.rest));
 });
-// Pasar el cursor solo asoma otros días; al salir vuelve el día fijado (el último con movimientos o el elegido).
+$('#movementInsight').addEventListener('pointercancel',()=>{timelinePointer = null;});
+// Pasar el cursor solo asoma otras barras; al salir vuelve la fijada o el total.
 $('#movementInsight').addEventListener('pointerout',e=>{
   const input = e.target;
   if (input.id!=='movementTime' || e.pointerType!=='mouse' || e.buttons) return;
@@ -293,7 +310,7 @@ function renderMovementInsight() {
   const rest = groups.slice(4);
   const empty = movMatches.length && !real.length ? 'Los movimientos programados se sumarán en su fecha.' : 'Aún no hay importes registrados con estos filtros.';
   const before = panel._shares || {};
-  panel.innerHTML = `<header class="insight-head"><h2 class="section-title">${kind} por categoría</h2>${total ? `<b class="insight-total">${fmt(total)}</b>` : ''}</header>
+  panel.innerHTML = `<header class="insight-head"><h2 class="section-title">${kind} por categoría</h2></header>
     ${total ? `${movementTimeline(items,kind==='Gastos'?'Gasto':kind==='Ingresos'?'Ingreso':'Ahorro')}
     <div class="insight-categories">${groups.slice(0,4).map(key).join('')}${rest.length ? `<details><summary>Otras ${rest.length} ${rest.length===1?'categoría':'categorías'}<b>${fmt(rest.reduce((n,g)=>n+g.value,0))}</b>${ic('chevron-down')}</summary><div>${rest.map(key).join('')}</div></details>` : ''}</div>` : `<p class="insight-empty">${empty}</p>`}`;
   // Al cambiar filtros o datos, cada barra pasa de su parte anterior a la nueva (solo transform); la primera vez crece desde cero.
@@ -548,6 +565,8 @@ function setMovView(v){
 }
 $('#movView').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) setMovView(b.dataset.view); });
 window.addEventListener('resize', moveViewInd);
+// Las celdas cambian de tamaño con la ventana: el disco sigue al día elegido.
+new ResizeObserver(() => placeCalendarDisc($('#calGrid'), 'ink', $('#calGrid .cal-d.sel .cd-n'), false)).observe($('#calGrid'));
 
 /* ---------- Calendario ---------- */
 let calSel = null;

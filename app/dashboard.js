@@ -392,7 +392,9 @@ function renderCharts(txs,previous){
   }));
   const view = evoViewNow(), bars = view === 'bar';
   // En barras: columnas finas en cápsula. El mes actual y el señalado van en tinta plena; los demás se difuminan hacia la base.
-  if (bars) datasets.forEach((d,i) => Object.assign(d, {borderWidth:0, borderRadius:99, borderSkipped:'start', maxBarThickness:16, barPercentage:.8, categoryPercentage:.6, hoverBackgroundColor:colors[i],
+  // Grosor fijo: ingreso y gasto van siempre juntos (4 px), también con uno o dos meses; antes se separaban con el ancho de cada mes.
+  const barWidth = months.length > 3 ? 16 : 24;
+  if (bars) datasets.forEach((d,i) => Object.assign(d, {borderWidth:0, borderRadius:99, borderSkipped:'start', barThickness:barWidth+4, maxBarThickness:barWidth, hoverBackgroundColor:colors[i],
     backgroundColor:({type,chart,raw,dataIndex}) => type !== 'data' || !raw || dataIndex === months.length-1 ? colors[i] : barFade(chart,raw,colors[i])}));
   // En líneas, como las curvas de las cifras: los datos ocupan la franja alta y el relleno cae hasta el pie de la cápsula.
   const shown = income.concat(expense).filter(Number.isFinite), low = Math.min(...shown), high = Math.max(...shown), span = (high - low) || Math.abs(high) || 1;
@@ -430,8 +432,8 @@ function renderCharts(txs,previous){
       // Sin eje ni relleno automático en líneas: el área llega a los dos bordes de la cápsula.
       layout:{autoPadding:bars,padding:bars ? {top:8,left:12,right:12,bottom:2} : {top:7}},
       // Como las tendencias de las cifras: trazo con halo y líneas de borde a borde, sin difuminar los extremos.
-      plugins:{...(bars ? {} : {softEdges:{fade:false,glow:true}}),legend:{display:false},tooltip:{filter:item=>item.raw!=null,callbacks:{title,label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
-        footer:items=>items.length===2?`Diferencia: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
+      plugins:{...(bars ? {} : {softEdges:{fade:false,glow:true}}),legend:{display:false},tooltip:{filter:item=>item.raw!=null,...(bars ? {yAlign:'center',caretPadding:({chart}) => bandWidth(chart)/2} : {}),callbacks:{title,labelColor:ctx=>({borderColor:ctx.chart.options.plugins.tooltip.bodyColor,backgroundColor:ctx.dataset.borderColor}),label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
+        footer:items=>items.length===2?`${tr('Diferencia')}: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
       scales:{
         x:{display:bars,offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback:monthTick,font:{size:12}}},
         y:{...yRange,display:bars,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},afterBuildTicks:trimTicks,ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:4,padding:8,font:{size:12}}}
@@ -440,6 +442,8 @@ function renderCharts(txs,previous){
   chBars.$signature = signature;
   chBars.$tick = monthTick;
 }
+// La franja rodea las dos columnas del mes con 12 px por lado.
+const bandWidth = chart => Math.min(chart.scales.x.width / chart.data.labels.length - 4, chart.data.datasets[0].maxBarThickness * 2 + 28);
 // En barras, una franja marca el mes actual y sigue al puntero, como el disco de los calendarios; con teclado salta sin recorrido.
 const monthBand = {id:'monthBand', beforeDraw(chart) {
   if (!chart.chartArea) return;
@@ -447,7 +451,7 @@ const monthBand = {id:'monthBand', beforeDraw(chart) {
   const band = chart.$band ??= {from:to, to, start:0}, now = performance.now();
   const at = () => { const t = Math.min(1,(now-band.start)/MOTION.popup); return band.from + (band.to-band.from) * (1-(1-t)**3); };
   if (band.to !== to) Object.assign(band, {from:reduceMotion() || chart.$cursor != null ? to : at(), to, start:now});
-  const step = x.width / chart.data.labels.length, width = Math.min(step-4,72), center = x.left + step * (at()+.5);
+  const step = x.width / chart.data.labels.length, width = bandWidth(chart), center = x.left + step * (at()+.5);
   ctx.save(); ctx.fillStyle = cssVar('--surface-2');
   ctx.beginPath(); ctx.roundRect(center-width/2, top-8, width, x.bottom-top+8, 12); ctx.fill(); ctx.restore();
   if (now-band.start < MOTION.popup) requestAnimationFrame(() => { if (chart.ctx) chart.draw(); });

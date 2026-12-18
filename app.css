@@ -4435,13 +4435,13 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 /* 1.10.215: la barra ancha va sobre el lienzo, sin caja propia: su relleno inferior dejaba el recuadro de la cuenta
    12 px por encima del pie de la cápsula de contenido. Sin él, ambos pies coinciden. */
 /* 1.10.215: al pasar por recientes, la fila no se mueve (subirla 2 px sacaba el puntero de su borde inferior y el
-   resalte parpadeaba). Una capa propia (::after) lleva el fondo, la sombra y la subida; la fila y su área de clic quedan quietas. */
+   resalte parpadeaba). Una capa propia (::after) lleva el fondo y la sombra; la fila y su área de clic quedan quietas. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row{isolation:isolate;transition:none}
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row,html[data-desktop-nav=side] #topExp>.dashboard-activity-row:is(:hover,:active),html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{transform:none;background:transparent;box-shadow:none}
- html[data-desktop-nav=side] #topExp>.dashboard-activity-row::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--bg);box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),0 2px 6px -2px oklch(.21008 .03176 264.66 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent);opacity:0;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease);pointer-events:none}
+ html[data-desktop-nav=side] #topExp>.dashboard-activity-row::after{content:"";position:absolute;inset:clamp(0px,50% - 24px,6px) 2px;z-index:-1;border-radius:calc(var(--radius-row) - 2px);background:var(--bg);box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),0 2px 6px -2px oklch(.21008 .03176 264.66 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent);opacity:0;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease);pointer-events:none}
  html[data-mode=dark][data-desktop-nav=side] #topExp>.dashboard-activity-row::after{background:var(--surface);box-shadow:0 10px 24px -12px oklch(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
- @media(hover:hover){html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover::after{opacity:1;transform:translateY(-2px)}}
+ @media(hover:hover){html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover::after{opacity:1}}
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row:active::after{opacity:1;transform:scale(.995);transition-duration:90ms}
  html[data-desktop-nav=side] #topExp>.dashboard-activity-row:focus-visible::after{opacity:1}
 }
@@ -4725,17 +4725,17 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
 
 /* ==================== 1.10.240: un solo resalte de fila en PC (el de «Movimientos recientes» de Inicio) ==================== */
 /* Movimientos (lista y panel de categorías), Categorías y Presupuesto usan la misma capa ::after que recientes: fondo de página,
-   sombra suave y anillo de 1 px, que sube 2 px al pasar. La fila y su área de clic no se mueven; la capa sobresale 12 px por lado,
-   como en recientes: el icono queda a 12 px de su borde (radio 22 = 10 del icono + 12), y el texto conserva su línea. En la tabla de Presupuesto la capa sale de la primera celda: un ::after en la fila
+   sombra suave y anillo de 1 px. La capa no se mueve al pasar (subía 2 px sin su contenido y lo dejaba descentrado). Mide 48 px en una
+   fila de 52 y sobresale 10 por lado: el icono de 28 queda a 10 px de los tres bordes (radio 20 = 10 del icono + 10). En la tabla de Presupuesto la capa sale de la primera celda: un ::after en la fila
    crea en Chrome una columna más y descuadra la tabla. Antes cada sección pintaba un gris distinto o nada. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row,#tab-budget .bud-table tbody tr:not(.bud-group-head)){position:relative;isolation:isolate}
- html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row)::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head)>td:first-child::after{content:"";position:absolute;inset:0 -12px;z-index:-1;border-radius:var(--radius-row);background:var(--bg);box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),0 2px 6px -2px oklch(.21008 .03176 264.66 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent);opacity:0;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease);pointer-events:none}
+ html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row)::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head)>td:first-child::after{content:"";position:absolute;inset:2px -10px;z-index:-1;border-radius:calc(var(--radius-row) - 2px);background:var(--bg);box-shadow:0 10px 24px -12px oklch(.21008 .03176 264.66 / .18),0 2px 6px -2px oklch(.21008 .03176 264.66 / .06),0 0 0 1px color-mix(in srgb,var(--text) 7%,transparent);opacity:0;transition:opacity var(--motion-popup) var(--motion-ease),transform var(--motion-popup) var(--motion-ease);pointer-events:none}
  html[data-mode=dark][data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row)::after,html[data-mode=dark][data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head)>td:first-child::after{background:var(--surface);box-shadow:0 10px 24px -12px oklch(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
  /* Sin el gris anterior: solo la capa marca la fila. */
  html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,#tab-budget .bud-table tbody tr:not(.bud-group-head)):hover{background:transparent}
  @media(hover:hover){
-  html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category:enabled,.cat-row,.shop-row):hover::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head):hover>td:first-child::after{opacity:1;transform:translateY(-2px)}
+  html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category:enabled,.cat-row,.shop-row):hover::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head):hover>td:first-child::after{opacity:1}
   /* Las líneas de la fila y de la anterior se apagan bajo la capa, como en recientes. */
   html[data-desktop-nav=side] :is(.cat-row:hover,.cat-row:has(+.cat-row:hover)){border-bottom-color:transparent}
   html[data-desktop-nav=side] :is(.shop-row:hover,.shop-row:hover+.shop-row){border-top-color:transparent}
@@ -5098,9 +5098,7 @@ html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
 #tab-shop .shop-row{padding-block:12px}
 #tab-shop .shop-links{margin-top:6px}
 .shop-cat-sugs{margin:2px 0 16px}
-/* 1.10.260: el resalte de fila sale 8 px del texto (antes 12) para dejar 8 px libres hasta el borde de la tarjeta de 16 px de relleno,
-   en todas las listas que lo comparten; y el título «Por comprar» se separa 12 px de la primera fila. */
-html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row)::after{inset:0 -8px}
+/* 1.10.260: el título «Por comprar» se separa 12 px de la primera fila. */
 #tab-shop .shop-list-head{margin-bottom:12px}
 /* Ventana de PC angosta (≤700 px) con barra lateral: no hay logo en la cabecera, así que el título ocupa la primera columna completa
    (antes caía en la columna de 44 px del logo y se partía letra por letra). */

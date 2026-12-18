@@ -79,7 +79,7 @@ document.addEventListener('change', e => {
     state.settings.savePctM = {...(state.settings.savePctM || {})};
     if (all){ state.settings.savePct = v; delete state.settings.savePctM[m]; }
     else state.settings.savePctM[m] = v;
-    save(); dirty.add('analysis'); dirty.add('both');
+    save(); dirty.add('analysis'); dirty.add('both'); if (e.target.id === 'svPct') playSound('edit');
     keepFocus(() => { renderSaveCard(); renderDashboard(); }); toast(v ? `Meta de ahorro: ${v}%${all ? '' : cycleView() ? ' en este ciclo' : ' en ' + monthLong(m)}` : 'Meta de ahorro quitada');
   }
 });
@@ -107,10 +107,12 @@ function saveBudgetAmount(id, value, dialog){
   if(!Number.isFinite(amount)||amount<0||!Number.isSafeInteger(cents)||Math.abs(amount-cents/100)>1e-8)return false;
   const month = currentMonth;
   const key = cycleView() ? cycleBudgetKey(id) : id;
-  return saveChange(() => {
+  const saved = saveChange(() => {
     state.budgets[month] ??= {};
     state.budgets[month][key] = cents/100;
   }, dialog);
+  if(saved)playSound('edit');
+  return saved;
 }
 $('#tab-budget').addEventListener('change', e => {
   const inp = e.target.closest('[data-bud]'); if (!inp) return;

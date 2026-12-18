@@ -1223,8 +1223,10 @@ html[data-large-text] #view-list .mov-extra-filters{grid-row:3}
  #tab-budget .bud-table tbody td:nth-child(2){grid-column:2}
  #tab-budget .bud-table tbody :is(td:nth-child(2),td:nth-child(3))::before{content:attr(data-mobile-label);color:var(--muted);font-size:var(--type-meta);line-height:1.3}
  #tab-budget .budget-plan-field,#tab-budget .budget-real,#tab-budget .off-month{display:flex;align-items:center;justify-content:flex-start;min-width:0;min-height:44px}
- #tab-budget .budget-plan-field{gap:4px;box-shadow:inset 0 -1px var(--border)}
- #tab-budget .budget-plan-field:focus-within{background:var(--surface-2);outline:2px solid var(--ring);outline-offset:-2px;border-radius:4px}
+ /* Monto editable: superficie suave; al escribir, borde tinta y halo como los demás campos. */
+ #tab-budget .budget-plan-field{gap:4px;padding:0 12px;border-radius:var(--radius-lg);background:var(--surface-2);box-shadow:inset 0 0 0 1px transparent;outline:2px solid transparent;transition:background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ #tab-budget .budget-plan-field:focus-within{background:var(--surface);box-shadow:inset 0 0 0 1px var(--primary),0 0 0 3px var(--primary-soft)}
+ #tab-budget .budget-plan-field:has(input:invalid){box-shadow:inset 0 0 0 1px var(--destructive),0 0 0 3px color-mix(in srgb,var(--destructive) 14%,transparent)}
  #tab-budget .budget-currency{display:block;flex:none;color:var(--muted);font-size:var(--type-item)}
  #tab-budget .bud-table .budget-input{width:calc(var(--budget-plan-ch,4) * 1ch + 6px);max-width:calc(100% - 2em);min-width:24px;height:44px;margin:0;padding:0!important;background:transparent;border:0;border-radius:0;box-shadow:none}
  #tab-budget .bud-table .budget-input:focus{outline:none;box-shadow:none}
@@ -1248,8 +1250,13 @@ html[data-large-text] #view-list .mov-extra-filters{grid-row:3}
  html[data-large-text] #tab-budget .bud-table td.av{overflow-wrap:anywhere}
  html[data-large-text] #tab-budget .bud-table .budget-input{font-size:1rem;height:auto;min-height:2.5rem;padding:6px 8px!important}
 }
+/* Texto elegido al editar un monto: en grises, como el tema (no el azul del navegador). */
+:is(.budget-input,#mobileBudgetAmount)::selection{background:color-mix(in srgb,var(--text) 18%,transparent);color:var(--text)}
 #mobileBudgetEditorCategory{margin:0 0 16px;font-size:18px;font-weight:600}
-#mobileBudgetAmount{width:100%;font-size:28px;min-height:64px;font-variant-numeric:tabular-nums}
+.budget-amount-field{display:flex;align-items:center;gap:8px;padding-inline:16px;border-radius:var(--radius-lg);background:var(--surface-2);box-shadow:inset 0 0 0 1px transparent;outline:2px solid transparent;transition:background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+.budget-amount-field:focus-within{background:var(--surface);box-shadow:inset 0 0 0 1px var(--primary),0 0 0 3px var(--primary-soft)}
+.budget-amount-field>span{flex:none;color:var(--muted);font-size:20px}
+#mobileBudgetEditor #mobileBudgetAmount{flex:1;width:100%;min-width:0;min-height:64px;padding:0;border:0;background:transparent;box-shadow:none;outline:0;font-size:28px;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums}
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  #tab-budget>.bud-grid{display:none}
  #tab-budget .mobile-budget-options .budget-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;margin-bottom:0;gap:8px;align-items:center}
@@ -3998,12 +4005,9 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #tab-budget .bud-table .catcell .ico{width:24px;height:24px;background:transparent!important}
  #tab-budget .bud-table .catcell svg{width:16px;height:16px}
  #tab-budget .bud-table tbody td{padding-block:4px}
- #tab-budget .budget-plan-field{background:transparent;border:0;border-bottom:1px dashed var(--border);border-radius:0;max-width:108px;padding:0 4px}
- #tab-budget .budget-plan-field:focus-within{background:var(--surface);border-bottom-color:var(--muted)}
- @media(hover:hover){#tab-budget .budget-plan-field:hover{background:var(--surface);border-bottom-color:var(--muted)}}
  #tab-budget .bud-table .budget-input,#tab-budget .bud-table .cname,#tab-budget .bud-table td.num{font-size:var(--type-item)}
  #tab-budget .bud-table .budget-row-progress{height:var(--bar-row);margin-block:8px;border-radius:var(--radius-pill);background:var(--data-track)}
- #tab-budget .bud-table .bud-total td{border-top:1px solid var(--muted);font-weight:600}
+ #tab-budget .bud-table .bud-total td{border-top:1px solid var(--border);font-weight:600}
  #tab-budget .bud-table .bud-group-head th{text-transform:none;letter-spacing:0}
  @media(hover:hover){
   .insight-category:enabled:hover,#movBody .ledger-row:hover,#tab-budget .bud-table tbody tr:not(.bud-group-head):hover{background:var(--surface-2)}
@@ -4466,9 +4470,9 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Área de toque de 44 px con el mismo dibujo de 32 × 28: los márgenes negativos conservan el paso de 32 px que sigue el indicador. */
  .evo-view>button{width:44px;height:44px;margin:-8px -6px}
  #tab-dashboard>section>div:first-child>.btn.sm{min-height:44px;margin-block:-9px}
- /* «S/» pegado al monto: la celda sigue ancha, el campo mide lo que su cifra. */
+ /* «S/» pegado al monto: el campo mide lo que su cifra (--budget-plan-ch se actualiza al escribir). */
  #tab-budget .bud-table .budget-plan-field{justify-content:flex-end}
- #tab-budget .bud-table .budget-plan-field>.budget-input{flex:none;width:auto;margin-inline-start:0;field-sizing:content;min-width:2ch;max-width:12ch}
+ #tab-budget .bud-table .budget-plan-field>.budget-input{flex:none;width:calc(var(--budget-plan-ch,4) * 1ch + 1px);margin-inline-start:0;min-width:0;max-width:12ch}
  /* Sin metas, el aviso ocupa el panel en lugar de una franja arriba. !important: goals.js fija el alto en línea. */
  html[data-desktop-nav=side] #goalsGrid>.card:only-child>.empty{height:min(60vh,560px)!important;justify-content:center;align-content:center}
 }
@@ -4740,7 +4744,7 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
   html[data-desktop-nav=side] #tab-budget .bud-table tbody :is(tr:not(.bud-group-head):hover,tr:has(+tr:not(.bud-group-head):hover)) td{border-bottom-color:transparent}
  }
  html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category:enabled,.cat-row,.shop-row):active::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head):active>td:first-child::after{opacity:1;transform:scale(.995);transition-duration:90ms}
- html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row):has(:focus-visible)::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head):has(:focus-visible)>td:first-child::after,html[data-desktop-nav=side] .insight-category:focus-visible::after{opacity:1}
+ html[data-desktop-nav=side] :is(#movBody .ledger-row,.insight-category,.cat-row,.shop-row):has(:focus-visible)::after,html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head):has(:focus-visible:not(.budget-input))>td:first-child::after,html[data-desktop-nav=side] .insight-category:focus-visible::after{opacity:1}
  /* La fila elegida en Movimientos lleva su tinte en la misma capa, así al pasar también sube. */
  html[data-desktop-nav=side] #movBody .ledger-row:has(>.ledger-entry[aria-pressed=true]){background:transparent;box-shadow:none}
  html[data-desktop-nav=side] #movBody .ledger-row:has(>.ledger-entry[aria-pressed=true])::after{opacity:1;background:var(--primary-soft);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 22%,transparent)}
@@ -4783,9 +4787,15 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
  html[data-desktop-nav=side] #tab-budget .bud-table .catcell .ico{display:grid;place-items:center;margin-inline-end:4px;background:var(--icon-tile)!important}
  html[data-desktop-nav=side] #tab-budget .bud-table :is(.cname,td.num,.budget-input,.budget-currency,.budget-real){font-size:var(--list-title)}
  html[data-desktop-nav=side] #tab-budget .bud-table .cname{font-weight:600;line-height:1.4}
- /* El campo sobresale su propio relleno de 4 px: el monto queda bajo su encabezado y sobre el total. */
- html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{border:0;box-shadow:none;margin-inline-end:-4px}
- html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field:focus-within{box-shadow:inset 0 -2px var(--ring)}
+ /* Campo del monto: en reposo es texto, sobresale su relleno de 8 px y la cifra queda bajo su encabezado y sobre el total.
+    Con el puntero en la fila se tiñe (se puede editar); al escribir, borde tinta y halo suave como los demás campos. */
+ html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{gap:1px;width:fit-content;min-width:80px;max-width:none;height:32px;min-height:32px;padding:0 8px;margin-inline-end:-8px;border:0;border-radius:var(--radius);background:transparent;box-shadow:inset 0 0 0 1px transparent;outline:2px solid transparent;outline-offset:0;cursor:text;transition:background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ @media(hover:hover){
+  html[data-desktop-nav=side] #tab-budget .bud-table tr:hover .budget-plan-field{background:color-mix(in srgb,var(--text) 5%,transparent)}
+  html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field:hover{background:color-mix(in srgb,var(--text) 9%,transparent)}
+ }
+ html[data-desktop-nav=side] #tab-budget .bud-table tr .budget-plan-field:focus-within{background:var(--surface);box-shadow:inset 0 0 0 1px var(--primary),0 0 0 3px var(--primary-soft)}
+ html[data-desktop-nav=side] #tab-budget .bud-table tr .budget-plan-field:has(input:invalid){box-shadow:inset 0 0 0 1px var(--destructive),0 0 0 3px color-mix(in srgb,var(--destructive) 14%,transparent)}
  /* Metas: el gris de la cabecera tenía esquinas rectas y salía del borde redondo de la tarjeta. Ahora la tarjeta entera
     responde como las cifras de Inicio: sube 2 px con la sombra de recientes. */
  html[data-desktop-nav=side] #tab-goals :is(.goal-card,.goal-done-group)>summary:hover{background:transparent}
@@ -5026,14 +5036,19 @@ html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{padding-top:16px}
 
 /* 1.10.257: varias listas de compras. Cada lista tiene un tono apagado (--list) que solo aparece en un punto de 8 px
    y en un velo del 8 % sobre el resumen cuando se filtra; nada más se colorea. */
-#tab-shop .shop-filter{display:flex;align-items:center;gap:6px;margin-bottom:var(--section-card-gap,12px);overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain}
-#tab-shop .shop-filter::-webkit-scrollbar{display:none}
+#tab-shop .shop-filter{display:flex;align-items:center;gap:6px;margin-bottom:var(--section-card-gap,12px)}
+#tab-shop .shop-seg::-webkit-scrollbar{display:none}
 .shop-chip{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:36px;padding:0 14px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--muted);font:inherit;font-size:var(--type-control,13px);font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
 .shop-chip>i,.shop-tag>i{width:8px;height:8px;flex:none;border-radius:50%;background:var(--list)}
 .shop-chip[aria-pressed=true]{background:var(--surface-2);color:var(--text)}
 .shop-chip .vi{width:14px;height:14px}
-.shop-chip-new{color:var(--text)}
+/* «Nueva lista» va al borde final: el lápiz aparece junto a las listas sin empujarla. */
+.shop-chip-new{margin-inline-start:auto;color:var(--text)}
+#tab-shop .shop-chip-new{min-height:40px;border:1px solid var(--border);background:var(--surface)}
+@media(hover:hover) and (pointer:fine){#tab-shop .shop-chip-new:hover{background:var(--surface-2)}}
 #tab-shop .shop-filter>.iconbtn{flex:none;width:36px;height:36px}
+/* La pastilla se desplaza de lado y recortaba el anillo de foco: va por dentro. */
+#tab-shop .shop-filter>:is(.iconbtn,.shop-chip):focus-visible,#tab-shop .shop-seg>.shop-chip:focus-visible{outline-offset:-2px}
 @media(hover:hover) and (pointer:fine){.shop-chip[aria-pressed=false]:hover,.shop-chip-new:hover{background:color-mix(in srgb,var(--surface-2) 55%,var(--surface));color:var(--text)}}
 .shop-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 #tab-shop #shopMain[style*="--list"] .shop-summary{background:color-mix(in oklab,var(--list) 8%,var(--surface-2))}
@@ -5115,14 +5130,22 @@ html[data-desktop-nav=side] .analysis-metrics-label{position:absolute;width:1px;
 
 /* 1.10.260: filtros de listas en una pastilla con la profundidad de «Del mes / Acumulado»: fondo Niebla, 3 px de holgura y una
    tapa blanca con sombra mínima que se desliza a la lista elegida en 220 ms. Hasta medirse, la elegida lleva su propio fondo. */
-#tab-shop .shop-seg{position:relative;display:inline-flex;flex:none;gap:4px;padding:3px;border-radius:var(--radius-pill);background:var(--surface-2)}
+/* Solo se desplazan las listas; el lápiz y «Nueva lista» quedan siempre a la vista. */
+#tab-shop .shop-seg{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;gap:4px;padding:3px;border-radius:var(--radius-pill);background:var(--surface-2)}
 #tab-shop .shop-seg-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow-xs);transform-origin:top left;pointer-events:none;opacity:0}
 #tab-shop .shop-seg.ready>.shop-seg-ind{opacity:1}
 #tab-shop .shop-seg>.shop-chip{position:relative;z-index:1;min-height:40px;padding-inline:14px;background:transparent;transition:color var(--motion-fast) var(--motion-ease)}
-#tab-shop .shop-seg>.shop-chip[aria-pressed=true]{color:var(--text);font-weight:600}
+/* Mismo peso en los dos estados: con 600 el texto crecía y movía las listas vecinas al elegir. */
+#tab-shop .shop-seg>.shop-chip[aria-pressed=true]{color:var(--text)}
+#tab-shop .shop-chip-new:active{transform:scale(.97);transition-duration:0s}
 #tab-shop .shop-seg:not(.ready)>.shop-chip[aria-pressed=true]{background:var(--surface);box-shadow:var(--shadow-xs)}
 @media(hover:hover) and (pointer:fine){#tab-shop .shop-seg>.shop-chip[aria-pressed=false]:hover{background:transparent;color:var(--text)}}
-@media(max-width:600px){#tab-shop .shop-seg>.shop-chip{min-height:44px}}
+@media(max-width:600px){
+ #tab-shop .shop-seg>.shop-chip,#tab-shop .shop-chip-new{min-height:44px}
+ /* Solo el «+»: el ancho es para las listas. */
+ #tab-shop .shop-chip-new{justify-content:center;width:44px;padding:0}
+ #tab-shop .shop-chip-new>span{display:none}
+}
 
 /* 1.10.261: en el teléfono las flechas de orden ocupaban una fila propia en cada ítem. Ahora se muestran solo con «Ordenar»
    (junto a «Por comprar»), y los links usan todo el ancho bajo el texto. En PC y tableta nada cambia: el botón no aparece. */
@@ -5360,7 +5383,7 @@ html[data-desktop-nav=side] #budSave .sv-prog{padding:0;background:transparent;b
 @media(min-width:601px) and (max-width:700px){
  html[data-desktop-nav=side] #tab-budget .bud-table tbody tr:not(.bud-group-head)>td{height:auto;padding-block:0}
  html[data-desktop-nav=side] #tab-budget .bud-table tbody tr{grid-template-columns:34px repeat(2,minmax(0,1fr))}
- html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{justify-content:flex-start;margin-inline:0;padding-inline:0}
+ html[data-desktop-nav=side] #tab-budget .bud-table .budget-plan-field{justify-content:flex-start;height:44px;margin-inline:-8px 0}
 }
 /* Ventana angosta: el medidor baja a su propia línea (antes se salía de la tarjeta). */
 @media(max-width:860px){
@@ -5421,8 +5444,6 @@ html[data-desktop-nav=side] #txDialog .dlg-body{padding-block:12px 16px;gap:14px
 html[data-desktop-nav=side] #txDialog form{max-height:calc(100dvh - 48px)}
 @media(max-width:600px){
  #wdAmount{text-align:start}
- /* Los filtros de listas llegan al borde de la pantalla: se ve que siguen (antes un corte recto). */
- #tab-shop .shop-filter{margin-inline:calc(-1*var(--page-gutter));padding-inline:var(--page-gutter);scroll-padding-inline:var(--page-gutter)}
 }
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  /* El asa conserva 44 px, parte en el margen de la página: el ícono queda cerca de su asa. */

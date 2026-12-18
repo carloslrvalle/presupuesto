@@ -64,6 +64,7 @@ const EN_PATTERNS = LANG !== 'en' ? [] : [
   [/^Últimas ([\d]+) semanas$/, (m, n) => `Last ${n} weeks`],
   [/^Frente a las ([\d]+) semanas anteriores$/, (m, n) => `Compared with the previous ${n} weeks`],
   [/^Ver todas \((\d+)\)$/, (m, n) => `See all (${n})`],
+  [/^Editar la lista (.+)$/, (m, a) => `Edit list ${a}`],
   [/^Filtros \((\d+)\)$/, (m, n) => `Filters (${n})`],
   [/^Otras (\d+) categorías$/, (m, n) => `${n} other categories`],
   [/^Cobro: (.+)$/, (m, d) => `Payday: ${d.replace(/fin/g, 'end')}`],

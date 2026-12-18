@@ -40,10 +40,17 @@ function renderShopping(){
   if (!body.querySelector('#shopFilter')) body.innerHTML = '<div class="shop-filter" id="shopFilter" role="group" aria-label="Filtrar por lista"></div><div id="shopMain"></div>';
   const chip = (id, name, color) => `<button type="button" class="shop-chip" data-shop-filter="${esc(id)}" aria-pressed="${shopFilter === id}"${color ? ` style="--list:${esc(color)}"` : ''}>${color ? '<i aria-hidden="true"></i>' : ''}${esc(name)}</button>`;
   // Las listas van en una pastilla con un indicador que se desliza a la elegida (mismo FLIP que las demás pastillas: moveIndicator).
-  const prevInd = $('#shopFilter .shop-seg-ind')?.getBoundingClientRect();
-  $('#shopFilter').innerHTML = '<div class="shop-seg"><span class="shop-seg-ind" aria-hidden="true"></span>' + chip('', 'Todas') + lists.map(l => chip(l.id, l.name, shopColor(l.color))).join('') + '</div>'
-    + (active ? `<button type="button" class="iconbtn" data-shop-list="edit" aria-label="Editar la lista ${esc(active.name)}" title="Editar lista">${ic('pencil')}</button>` : '')
-    + `<button type="button" class="shop-chip shop-chip-new" data-shop-list="new">${ic('plus')}Nueva lista</button>`;
+  // Los botones solo se rehacen si cambian las listas: así conservan el foco, la pulsación y la transición de color.
+  const filter = $('#shopFilter'), prevInd = filter.querySelector('.shop-seg-ind')?.getBoundingClientRect(), key = JSON.stringify(lists.map(l => [l.id, l.name, l.color]));
+  if (filter.dataset.lists !== key){
+    filter.dataset.lists = key;
+    filter.innerHTML = '<div class="shop-seg"><span class="shop-seg-ind" aria-hidden="true"></span>' + chip('', 'Todas') + lists.map(l => chip(l.id, l.name, shopColor(l.color))).join('') + '</div>'
+      + `<button type="button" class="iconbtn" data-shop-list="edit" title="Editar lista">${ic('pencil')}</button>`
+      + `<button type="button" class="shop-chip shop-chip-new" data-shop-list="new" aria-label="Nueva lista" title="Nueva lista">${ic('plus')}<span>Nueva lista</span></button>`;
+  }
+  for (const b of filter.querySelectorAll('[data-shop-filter]')) b.setAttribute('aria-pressed', b.dataset.shopFilter === shopFilter);
+  const edit = filter.querySelector('[data-shop-list=edit]');
+  edit.hidden = !active; if (active) edit.setAttribute('aria-label', `Editar la lista ${active.name}`);
   body.dataset.photos = shopPhotos ? 'on' : 'off'; body.toggleAttribute('data-ordering', shopOrdering);
   placeShopInd(prevInd);
   const main = $('#shopMain');
@@ -133,8 +140,8 @@ function placeShopInd(previousRect){
   if (!on || !ind || !on.offsetWidth) return;
   moveIndicator(ind, {left: on.offsetLeft + 'px', width: on.offsetWidth + 'px'}, previousRect, 220);
   ind.parentElement.classList.add('ready');
-  // En el teléfono la barra se desliza de lado: la lista elegida entra entera a la vista, sin mover la página.
-  const bar = $('#shopFilter'), r = on.getBoundingClientRect(), b = bar.getBoundingClientRect(), pad = 16;
+  // Si las listas no caben, la pastilla se desliza por dentro: la lista elegida entra entera a la vista, sin mover la página.
+  const bar = ind.parentElement, r = on.getBoundingClientRect(), b = bar.getBoundingClientRect(), pad = 16;
   const dx = r.left < b.left + pad ? r.left - b.left - pad : r.right > b.right - pad ? r.right - b.right + pad : 0;
   if (dx) bar.scrollBy({left: dx, behavior: reduceMotion() ? 'auto' : 'smooth'});
 }
@@ -157,7 +164,7 @@ addEventListener('online', () => { shopBadImg.clear(); if ($('#shopBody .shop-th
 $('#shopBody').addEventListener('click', e => {
   if (e.target.closest('[data-shop-order]')){ shopOrdering = !shopOrdering; renderShopping(); $('[data-shop-order]')?.focus({preventScroll: true}); return; }
   const f = e.target.closest('[data-shop-filter]');
-  if (f){ shopFilter = f.dataset.shopFilter; renderShopping(); $(`[data-shop-filter="${CSS.escape(shopFilter)}"]`)?.focus({preventScroll: true}); return; }
+  if (f){ if (shopFilter !== f.dataset.shopFilter){ shopFilter = f.dataset.shopFilter; renderShopping(); } return; }
   const lb = e.target.closest('[data-shop-list]');
   if (lb) return openShopList(lb.dataset.shopList === 'edit' ? shopLists().find(l => l.id === shopFilter) : null);
   // Toda la fila abre el ítem; la casilla, las flechas y los links hacen lo suyo.

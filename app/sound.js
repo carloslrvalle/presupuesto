@@ -3,11 +3,12 @@
 const SOUND_KEY = 'budgetPlanner.sound';
 let soundOn = true, soundCtx = null, soundNoise = null;
 try { soundOn = localData.readText(SOUND_KEY) !== 'off'; } catch(e) { /* Sin preferencia guardada: sonidos activos. */ }
-// Clic: un roce de ruido filtrado de 20 ms, sin tono. Agregar: un golpe sordo que sube apenas, bajo un filtro de paso bajo.
+// Clic: un roce de ruido filtrado de 20 ms, sin tono. Agregar: un golpe sordo que sube apenas, bajo un filtro de paso bajo. Editar un monto: el mismo, a la mitad.
 const SOUNDS = {
   on: {tick:[2400, .09]},
   off: {tick:[1500, .06]},
-  add: {tick:[2000, .05], thud:[330, 440, .08]}
+  add: {tick:[2000, .05], thud:[330, 440, .08]},
+  edit: {tick:[2200, .03], thud:[440, 520, .04]}
 };
 function soundTick(t, [freq, volume]){
   soundNoise ||= (() => { const b = soundCtx.createBuffer(1, soundCtx.sampleRate * .03, soundCtx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; })();

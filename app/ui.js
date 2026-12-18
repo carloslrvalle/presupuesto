@@ -11,13 +11,13 @@ function syncPlanningNavigation(name){
 function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
- // La lista de compras no depende del mes: tampoco muestra el período en el teléfono.
- $('#monthLabel').closest('.month-nav').hidden=activeTab()==='shop'||!compact&&['analysis','cats','settings'].includes(activeTab());
+ // La lista de compras y Metas no dependen del mes: tampoco muestran el período en el teléfono.
+ $('#monthLabel').closest('.month-nav').hidden=['shop','goals'].includes(activeTab())||!compact&&['analysis','cats','settings'].includes(activeTab());
  // En PC el año de Análisis va en la fila del título, como el período en las demás secciones; en el móvil vuelve a su barra.
  const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=!compact&&activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
  if(yearNav&&yearNav.parentElement!==yearHome)yearHome.append(yearNav);
  const cy=cycleView(),headerCycle=displayedCycle();
- // Metas y las vistas por mes no usan el ciclo: ahí solo se muestra el mes.
+ // Las vistas por mes no usan el ciclo: ahí solo se muestra el mes. Metas no muestra ninguno de los dos.
  const modeControl=$('.topbar [data-plan-controls]');if(modeControl)modeControl.hidden=activeTab()==='goals'||cycleEnabled()&&!headerCycle;
  const monthLabel=$('#monthLabel');
  // Un ciclo se nombra por sus fechas: el mes de cierre solo contradice el día de hoy.

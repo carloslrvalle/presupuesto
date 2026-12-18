@@ -32,6 +32,8 @@ const PRIO = {crit:{n:'Crítica', i:'flame', c:'var(--expense)', r:0, h:'Lo prim
 const prioOf = g => PRIO[g.prio] ? g.prio : 'norm';
 const goalsSorted = () => myGoals().map((g, i) => ({g, i})).sort((a, b) => (goalDone(a.g) - goalDone(b.g)) || (PRIO[prioOf(a.g)].r - PRIO[prioOf(b.g)].r) || a.i - b.i).map(x => x.g);
 const prioBadge = g => { const p = prioOf(g); return p === 'norm' || goalDone(g) ? '' : `<span class="prio" style="--pc:${PRIO[p].c}">${ic(PRIO[p].i)}${PRIO[p].n}</span>`; };
+// Redondeado hacia abajo: 99.6 % no se muestra como 100 % si todavía falta dinero.
+const goalPct = (saved, target) => Math.round(saved * 100) >= Math.round(target * 100) ? 100 : Math.max(0, Math.floor(saved / target * 100));
 function goalDone(g){ return Number(g.target)>0&&Math.round(goalSaved(g)*100)>=Math.round(Number(g.target)*100); }
 const monthsBetween = (a, b) => { const [y1,m1] = a.split('-').map(Number), [y2,m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
 // Categoría de gasto de ahorro (por nombre o ícono): sus gastos pueden ir a una meta
@@ -66,7 +68,7 @@ function renderGoals(){
         eta = late ? `<div class="goal-eta warn">${ic('clock')} Si mantienes tu promedio, llegarías en ${w}, después de la fecha objetivo</div>`
                    : `<div class="goal-eta ok">${ic('trending-up')} Si mantienes tu promedio, llegarías en ${w}</div>`;
       } else eta = `<div class="goal-eta">${ic('clock')} Sin aportes en los últimos 3 meses</div>`;
-      stats = eta + `<div class="goal-stats">${g.deadline ? (ml > 0 ? stat('Ahorra al mes', fmt(rem / ml)) : stat('Plazo', 'Vencido', 'neg')) : stat('Plazo', 'Libre')}${stat('Este mes', fmt(monthAmt))}</div>`;
+      stats = eta + `<div class="goal-stats">${g.deadline ? (ml > 0 ? stat('Ahorra al mes', fmt(rem / ml)) : stat('Plazo', 'Vencido', 'neg')) : ''}${stat('Este mes', fmt(monthAmt))}</div>`;
     }
     // Compartida: quién la creó y cuánto aportó cada uno
     const owner = profOf(goalOwner(g)), other = profOf(goalOwner(g) === 'p1' ? 'p2' : 'p1'), sp = goalSplit(g), spT = sp.p1 + sp.p2;
@@ -83,11 +85,12 @@ function renderGoals(){
       <summary>
         <span class="ico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</span>
         <span class="goal-summary-copy"><b>${esc(g.name)}${goalShared(g) ? ic('users') : ''}</b><span class="goal-amt"><strong>${fmt(saved)}</strong> <span class="muted">de ${fmt(target)}</span></span></span>
-        <span class="goal-pct">${pct.toFixed(0)}%</span>${ic('chevron-down')}
+        <span class="goal-pct">${target > 0 ? goalPct(saved, target) : 0}%</span>${ic('chevron-down')}
         <span class="goal-progress" aria-hidden="true"><span>${segments}</span></span>
+        ${completed ? '' : `<span class="goal-foot"><span>Faltan <b>${fmt(rem)}</b></span><span>${deadline}</span></span>`}
       </summary>
       <div class="goal-detail">
-        <div class="goal-meta small muted">${shareTag}${prioBadge(g)}<span>${deadline}</span></div>
+        <div class="goal-meta small muted">${shareTag}${prioBadge(g)}<span class="goal-deadline">${deadline}</span></div>
         ${completed ? `<p class="goal-done">${ic('check')} Meta lograda</p>` : `<p class="goal-remaining">Faltan <b>${fmt(rem)}</b></p>`}
         ${stats}${share}${withdrawal}
         <div class="goal-btns">${completed ? '' : `<button class="btn" data-goal-add="${esc(g.id)}">${ic('plus')} Aportar</button>`}

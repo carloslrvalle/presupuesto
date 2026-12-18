@@ -284,7 +284,7 @@ function sharedGoalsCard(){
     const tot = sp.p1 + sp.p2, saved = tot - goalOut(g), tg = Number(g.target) || 0, pct = tg ? Math.max(0,Math.min(100,saved/tg*100)) : 0;
     return `<div class="bg-row"><div class="ico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</div><div style="min-width:0">
       <div class="bg-top"><b>${esc(g.name)}</b></div>
-      <div class="both-goal-summary"><strong>${fmt(saved)}</strong><span class="muted">de ${fmt(tg)}</span><b>${pct.toFixed(0)}%</b></div>
+      <div class="both-goal-summary"><strong>${fmt(saved)}</strong><span class="muted">de ${fmt(tg)}</span><b>${tg ? goalPct(saved, tg) : 0}%</b></div>
       <div class="gsp-bar">${profiles.list.map((pr,i) => `<i style="width:${tot ? pct*sp[pr.id]/tot : 0}%;background:${colors[i]}"></i>`).join('')}</div>
       <div class="both-goal-contributions">${profiles.list.map((pr,i) => `<div><span><i style="background:${colors[i]}"></i>${esc(pr.name)}</span><b>${fmt(sp[pr.id])}</b><small>${tot>0?(sp[pr.id]/tot*100).toFixed(1)+'% del acumulado':'Sin aportes'}</small></div>`).join('')}</div>${goalOut(g)>0?`<div class="small muted">Retirado: ${fmt(goalOut(g))}</div>`:''}</div></div>`; }).join('')}</div>`;
 }

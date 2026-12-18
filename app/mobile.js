@@ -175,7 +175,7 @@ function positionMobileTx(){
   txDialog.classList.toggle('tx-mobile-simple',mobileLayout.matches);
   const amount=$('#fAmount'),value=amount.value;
   if(mobileLayout.matches){amount.type='text';amount.readOnly=true;amount.inputMode='none';amount.placeholder='0';}
-  else{amount.type='number';amount.readOnly=false;amount.inputMode='decimal';amount.placeholder='0.00';amount.value=parseFloat(value)>0?String(parseFloat(value)):'';}
+  else{amount.type='number';amount.readOnly=false;amount.inputMode='decimal';amount.placeholder='0.00';amount.value=amountField(parseFloat(value)||0);}
   for(const {node,parent,anchor} of txNodes){if(mobileLayout.matches)parent.append(node);else anchor.after(node);}
   if(mobileLayout.matches)mobileTxViewport.append(txCategoryField,mobileTxExtras);else txCategoryAnchor.after(txCategoryField);
   if(!mobileLayout.matches){
@@ -673,6 +673,8 @@ function positionMobileBudgetOptions(){
     if (mobileLayout.matches) mobileBudgetOptions.lastElementChild.append(node);
     else anchor.after(node);
   }
+  // En PC Ingresos va antes que la meta también para el teclado; el móvil conserva su orden.
+  $('#tab-budget .bud-side')[mobileLayout.matches ? 'prepend' : 'append']($('#budSave'));
 }
 mobileLayout.addEventListener('change', positionMobileBudgetOptions);
 positionMobileBudgetOptions();
@@ -795,7 +797,7 @@ mobileBudgetView.addEventListener('click', event => {
   const id = button.dataset.mobileBudgetEdit;
   mobileBudgetDraft = {id,profile:activeProfile,month:currentMonth,cycle:cycleView()?cycleDay():null};
   $('#mobileBudgetEditorCategory').textContent = getCat(id).name;
-  $('#mobileBudgetAmount').value = planBudget(currentMonth,id);
+  $('#mobileBudgetAmount').value = amountField(planBudget(currentMonth,id));
   mobileBudgetEditor.showModal();
 });
 mobileBudgetEditor.querySelector('.dlg-head button').onclick = () => mobileBudgetEditor.close();

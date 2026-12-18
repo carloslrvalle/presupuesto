@@ -82,7 +82,7 @@ enhanceSelect($('#sList'));
 function openShop(x){
   shopEdit = x?.id || null;
   $('#shopTitle').textContent = x ? 'Editar ítem' : 'Nuevo ítem';
-  $('#sName').value = x?.name || ''; $('#sCat').value = x?.cat || ''; $('#sCost').value = x?.cost ?? '';
+  $('#sName').value = x?.name || ''; $('#sCat').value = x?.cat || ''; $('#sCost').value = x?.cost === 0 ? 0 : amountField(x?.cost);
   $('#sLinks').value = (x?.links || []).join('\n'); $('#sNotes').value = x?.notes || ''; $('#sImg').value = x?.img || ''; $('#sDone').checked = !!x?.done; $('#sMore').open = !!(x?.links?.length || x?.img || x?.notes);
   $('#shopDelete').hidden = !x;
   const listId = x ? shopListOf(x).id : shopFilter || shopLists()[0].id;

@@ -5,6 +5,8 @@ function isDarkUI(){ const m = document.documentElement.dataset.mode; return m ?
 const PEN = new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'});
 // Negativos con el signo menos tipográfico y espacio, como «− S/ 53.34» en las listas.
 const fmt = n => PEN.format(n || 0).replace(/^-/, '− ');
+// Importe dentro de un campo: los céntimos siempre con dos decimales (114.30, no 114.3).
+const amountField = v => !+v ? '' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
 const $ = s => document.querySelector(s);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

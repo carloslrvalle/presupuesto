@@ -530,7 +530,7 @@ window.addEventListener('resize',()=>requestAnimationFrame(fitMetricValues));
 if(document.fonts){document.fonts.ready.then(fitMetricValues);document.fonts.addEventListener('loadingdone',fitMetricValues);}
 // Todos los importes pasan por aquí: NumberFlow (vendor/number-flow.js) gira los dígitos que cambian.
 // Solo anima si la cifra ya estaba a la vista; al entrar en una sección o con teclado se escribe quieta.
-const FLOW_FORMAT = {money:{style:'currency',currency:'PEN'}, pct:{minimumFractionDigits:1,maximumFractionDigits:1}};
+const FLOW_FORMAT = {money:{style:'currency',currency:'PEN',signDisplay:'never'}, pct:{minimumFractionDigits:1,maximumFractionDigits:1,signDisplay:'never'}};
 function countUp(el, to, kind = 'money', cls){
   if (!el) return;
   if (cls !== undefined) el.className = cls;
@@ -540,6 +540,7 @@ function countUp(el, to, kind = 'money', cls){
     flow.locales = 'es-PE'; flow.format = FLOW_FORMAT[kind]; flow.numberSuffix = kind === 'pct' ? '%' : '';
     el.replaceChildren(flow);
   }
+  flow.numberPrefix = to < 0 ? '− ' : ''; // el mismo signo que fmt()
   flow.transformTiming = flow.spinTiming = {duration:MOTION.number, easing:MOTION.ease};
   const visible = el.getClientRects().length > 0;
   flow.animated = !reduceMotion() && visible && flow._seen && performance.now() - (showTab.enteredAt || 0) > MOTION.panel;

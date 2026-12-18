@@ -356,7 +356,7 @@ function renderBoth(){
     </div>
     <div class="grid2 top">
       <div><h2 class="section-title">Por usuario</h2><div class="both-users">${rows.map(r => `<div class="bu-row" data-both-profile="${esc(r.pr.id)}">${avatarBox(r.pr)}<div class="bu-identity"><b class="bu-name">${esc(r.pr.name)}</b>${cycles||!r.period?`<p class="both-user-period">${r.period?esc(r.period.label):'Sin datos disponibles'}</p>`:''}</div>
-        <dl class="bu-stats"><div><dt>Ingresos</dt><dd>${fmt(r.inc)}</dd></div><div><dt>Gastos</dt><dd>${fmt(r.exp)}</dd></div><div><dt>Resultado</dt><dd class="${r.result < 0 ? 'neg' : ''}">${fmt(r.result)}</dd></div><div><dt>Tasa de ahorro</dt><dd>${r.rate != null ? r.rate.toFixed(1) + '%' : '—'}</dd></div></dl></div>`).join('')}</div>
+        <dl class="bu-stats"><div><dt>Ingresos</dt><dd>${fmt(r.inc)}</dd></div><div><dt>Gastos</dt><dd>${fmt(r.exp)}</dd></div><div><dt>Resultado</dt><dd class="${r.result < 0 ? 'neg' : ''}">${fmt(r.result)}</dd></div><div><dt>Tasa de ahorro</dt><dd>${r.rate != null ? r.rate.toFixed(1).replace('-', '− ') + '%' : '—'}</dd></div></dl></div>`).join('')}</div>
         <div class="both-share"><h3 class="section-title">Participación en los gastos</h3>${exp>0?`<div class="bu-share" aria-hidden="true">${rows.map((r,i) => `<i style="width:${(r.exp / exp * 100).toFixed(1)}%;background:${colors[i]}"></i>`).join('')}</div><div class="both-share-legend">${rows.map((r,i)=>`<div><span><i style="background:${colors[i]}"></i>${esc(r.pr.name)}</span><b>${(r.exp/exp*100).toFixed(1)}%</b></div>`).join('')}</div>`:'<p class="muted small">Sin gastos en el período.</p>'}</div></div>
       <section class="report-chart both-chart" aria-labelledby="bothChartTitle"><h2 class="section-title" id="bothChartTitle">Evolución de gastos</h2><p class="small muted">Últimos 6 ${cycles?'cierres según el período de cada usuario':'meses'}</p><div class="chart-wrap" id="bothWrap"><canvas id="chBoth"></canvas></div><div class="desktop-chart-values" id="bothEvolutionValues"></div></section>
     </div>
@@ -380,10 +380,7 @@ function renderBoth(){
       label:r.pr.name, data:r.series, periods:r.periods,
       backgroundColor:({chart,type,raw,active})=>{
         if(type!=='data'||!chart.chartArea||!raw||active)return ink;
-        const axis=chart.scales.y;
-        const fade=chart.ctx.createLinearGradient(0,axis.getPixelForValue(raw),0,axis.getBasePixel());
-        for(const [at,alpha] of BAR_FADE)fade.addColorStop(at,withAlpha(ink,alpha));
-        return fade;
+        return barFade(chart,raw,ink);
       },
       hoverBackgroundColor:ink, borderRadius:4, borderSkipped:'start', maxBarThickness:24, barPercentage:.85, categoryPercentage:.7
     };

@@ -175,6 +175,13 @@ function chartTheme(){
 const WASH = [[0,.16],[.3,.09],[.62,.03],[1,0]]; // Relleno apenas sugerido: la línea lleva el dato.
 const TREND_WASH = [[0,.34],[.5,.16],[1,.03]]; // Tendencias de las cifras: más color bajo la línea, que es corta.
 const BAR_FADE = [[0,1],[.3,.84],[.65,.54],[1,.26]]; // Igual que --bar-fade en app.css.
+// Columnas: tinta plena arriba y el difuminado común hacia la base.
+function barFade(chart, value, ink) {
+  if (!chart.chartArea) return ink;
+  const y = chart.scales.y, fade = chart.ctx.createLinearGradient(0,y.getPixelForValue(value),0,y.getBasePixel());
+  for (const [at,alpha] of BAR_FADE) fade.addColorStop(at,withAlpha(ink,alpha));
+  return fade;
+}
 const withAlpha = (hex, alpha) => hex + Math.round(alpha * 255).toString(16).padStart(2,'0');
 const washStops = color => WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:${color};stop-opacity:${alpha}"/>`).join('');
 // Empieza en el punto más alto de la serie (o en el más bajo, si es negativo) y termina en cero.
@@ -384,8 +391,9 @@ function renderCharts(txs,previous){
     fill:false
   }));
   const view = evoViewNow(), bars = view === 'bar';
-  // En barras: columnas redondeadas, sin áreas ni bordes; los colores y la guía del período son los mismos.
-  if (bars) datasets.forEach(d => Object.assign(d, {borderWidth:0, borderRadius:6, borderSkipped:'start', maxBarThickness:28, barPercentage:.72, categoryPercentage:.62}));
+  // En barras: columnas finas en cápsula. El mes actual y el señalado van en tinta plena; los demás se difuminan hacia la base.
+  if (bars) datasets.forEach((d,i) => Object.assign(d, {borderWidth:0, borderRadius:99, borderSkipped:'start', maxBarThickness:16, barPercentage:.8, categoryPercentage:.6, hoverBackgroundColor:colors[i],
+    backgroundColor:({type,chart,raw,dataIndex}) => type !== 'data' || !raw || dataIndex === months.length-1 ? colors[i] : barFade(chart,raw,colors[i])}));
   // En líneas, como las curvas de las cifras: los datos ocupan la franja alta y el relleno cae hasta el pie de la cápsula.
   const shown = income.concat(expense).filter(Number.isFinite), low = Math.min(...shown), high = Math.max(...shown), span = (high - low) || Math.abs(high) || 1;
   const yRange = bars ? {min:undefined, max:undefined, beginAtZero:true} : {min:low - span * .8, max:high + span * .12, beginAtZero:false};
@@ -400,7 +408,7 @@ function renderCharts(txs,previous){
       datasets.forEach((d,i)=>Object.assign(chBars.data.datasets[i],d));
       chBars.options.plugins.tooltip.callbacks.title = title;
       chBars.options.scales.x.ticks.callback = monthTick;
-      chBars.options.scales.x.ticks.color=cssVar('--muted');
+      chBars.options.scales.x.ticks.color=chBars.options.scales.y.ticks.color=cssVar('--muted');
       Object.assign(chBars.options.scales.y, yRange);
       chBars.$tick = monthTick;
       chBars.update(chartMorph && !reduceMotion() ? undefined : 'none');
@@ -410,7 +418,7 @@ function renderCharts(txs,previous){
   }
   chBars?.destroy();
   chBars = new Chart(canvas, {
-    plugins:[...(bars ? [] : [softEdges, insideMonths, insideScale]),{id:'periodGuide',beforeDatasetsDraw(chart){
+    plugins:bars ? [monthBand] : [softEdges, insideMonths, insideScale,{id:'periodGuide',beforeDatasetsDraw(chart){
       const hit = chart.tooltip?.getActiveElements()[0];
       if (!hit) return;
       const x = chart.scales.x.getPixelForValue(hit.index), {ctx,chartArea} = chart;
@@ -420,18 +428,30 @@ function renderCharts(txs,previous){
     type:view, data:{labels,datasets},
     options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index',intersect:false},
       // Sin eje ni relleno automático en líneas: el área llega a los dos bordes de la cápsula.
-      layout:{autoPadding:bars,padding:{top:7}},
+      layout:{autoPadding:bars,padding:bars ? {top:8,left:12,right:12,bottom:2} : {top:7}},
       // Como las tendencias de las cifras: trazo con halo y líneas de borde a borde, sin difuminar los extremos.
       plugins:{...(bars ? {} : {softEdges:{fade:false,glow:true}}),legend:{display:false},tooltip:{filter:item=>item.raw!=null,callbacks:{title,label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
         footer:items=>items.length===2?`Diferencia: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
       scales:{
         x:{display:bars,offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback:monthTick,font:{size:12}}},
-        y:{...yRange,display:bars,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},ticks:{display:false,callback:compactS,maxTicksLimit:5}}
+        y:{...yRange,display:bars,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},afterBuildTicks:trimTicks,ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:4,padding:8,font:{size:12}}}
       }}
   });
   chBars.$signature = signature;
   chBars.$tick = monthTick;
 }
+// En barras, una franja marca el mes actual y sigue al puntero, como el disco de los calendarios; con teclado salta sin recorrido.
+const monthBand = {id:'monthBand', beforeDraw(chart) {
+  if (!chart.chartArea) return;
+  const {ctx, chartArea:{top}, scales:{x}} = chart, to = chart.tooltip?.getActiveElements()[0]?.index ?? chart.data.labels.length-1;
+  const band = chart.$band ??= {from:to, to, start:0}, now = performance.now();
+  const at = () => { const t = Math.min(1,(now-band.start)/MOTION.popup); return band.from + (band.to-band.from) * (1-(1-t)**3); };
+  if (band.to !== to) Object.assign(band, {from:reduceMotion() || chart.$cursor != null ? to : at(), to, start:now});
+  const step = x.width / chart.data.labels.length, width = Math.min(step-4,72), center = x.left + step * (at()+.5);
+  ctx.save(); ctx.fillStyle = cssVar('--surface-2');
+  ctx.beginPath(); ctx.roundRect(center-width/2, top-8, width, x.bottom-top+8, 12); ctx.fill(); ctx.restore();
+  if (now-band.start < MOTION.popup) requestAnimationFrame(() => { if (chart.ctx) chart.draw(); });
+}};
 // En líneas los meses van dentro del gráfico, sobre el relleno, como en las curvas de las cifras sin eje propio.
 const insideMonths = {id:'insideMonths', afterDatasetsDraw(chart) {
   const {ctx, chartArea:{bottom}, scales:{x}} = chart, tick = chart.$tick;

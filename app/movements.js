@@ -212,7 +212,7 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
   const day = key => Number(key.slice(8));
   const label = key => daily ? `${day(key)}–${day(spans.get(key))}` : yearly ? key : monthShort(key).slice(0,3);
   const longLabel = key => daily ? `${day(key)}–${day(spans.get(key))} ${monthAbbr(spans.get(key))}` : yearly ? key : monthShort(key);
-  const short = v => !v ? '—' : v >= 10000 ? Math.round(v/1000)+L(' mil','k') : v >= 1000 ? (v/1000).toFixed(1).replace(/\.0$/,'')+L(' mil','k') : String(Math.round(v));
+  const short = v => !v ? '—' : compactS(v < 1000 ? Math.round(v) : v).slice(3); // la misma abreviatura que los ejes de los gráficos
   const title = `${name} por ${daily ? 'semana' : yearly ? 'año' : 'mes'}`;
   const readout = ([key,value])=>`${longLabel(key)} · ${fmt(value)}`;
   const values = entries.length <= 6;
@@ -949,7 +949,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('[data-quick-toggle]'
 document.addEventListener('click', e => {
   const q = e.target.closest('[data-quick]'); if (!q) return;
   const t = state.transactions.find(x => x.id === q.dataset.quick); if (!t) return;
-  $('#fAmount').value = t.amount; selCat = t.catId; selMethod = t.method || ''; txMethodExplicit=true; $('#fDesc').value = t.desc || '';
+  $('#fAmount').value = amountField(t.amount); selCat = t.catId; selMethod = t.method || ''; txMethodExplicit=true; $('#fDesc').value = t.desc || '';
   renderTxChips(); q.classList.add('picked'); setTimeout(() => q.classList.remove('picked'), 400);
   if(txDialog.classList.contains('tx-mobile-simple')){
     txDialog.classList.toggle('note-open',!!$('#fDesc').value);syncMobileTxUI();setMobileTxPanel(null);
@@ -969,7 +969,7 @@ function openTx(id, preset){
   selCat = p.catId || null; txMethodExplicit=!!t||Object.prototype.hasOwnProperty.call(p,'method'); selMethod=txMethodExplicit?(p.method||''):null; selGoal = p.goalId || null;
   txType = p.type || txType; setTxType(txType);
   $('#txTitle').textContent = t ? 'Editar movimiento' : (preset && preset.goalId) ? 'Aporte a meta' : 'Nuevo movimiento';
-  $('#fAmount').value = p.amount || '';
+  $('#fAmount').value = amountField(p.amount);
   $('#fDate').value = p.date || todayISO();
   $('#fDesc').value = p.desc || '';
   $('#txDelete').style.display = t ? '' : 'none'; $('#txDup').style.display = t ? '' : 'none';

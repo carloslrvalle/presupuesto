@@ -168,7 +168,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 }
 .dp-g.months .dp-c:focus-visible,.dp-f button:focus-visible{outline-offset:-2px}
 .dp-g.days{grid-template-columns:repeat(7,1fr);gap:2px}
-.dp-wd{font-size:11px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0 6px;text-transform:uppercase}
+.dp-wd{font-size:12px;font-weight:600;color:var(--muted);text-align:center;padding:4px 0 6px;text-transform:uppercase}
 .dp-c{border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:600;height:40px;border-radius:var(--radius);cursor:pointer;position:relative;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--spring)}
 .dp-g.days .dp-c{height:36px;font-size:13px}
 @media(hover:hover){.dp-c:hover{background:var(--surface-2)}}
@@ -953,7 +953,7 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
 #movBody .history-day-head{display:flex;align-items:baseline;padding:16px 0 6px;min-height:0}
 #movBody .history-day-date{display:flex;flex:1;align-items:baseline;flex-wrap:wrap;gap:2px 7px;min-width:0}
 #movBody .history-day-date .history-day-title{font-size:12px;font-weight:600}
-#movBody .history-day-date>span:not(.plan-pill){display:inline;font-size:11px}
+#movBody .history-day-date>span:not(.plan-pill){display:inline;font-size:12px}
 #movBody.mov-history .history-row{display:grid;grid-template-columns:minmax(0,1fr) var(--control-height-compact);gap:4px;padding:0;border:0}
 #movBody.mov-history .history-edit{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;min-height:64px;padding:10px 0}
 #movBody .history-edit>.history-icon{grid-column:1;grid-row:1;align-self:center;margin:0;width:34px;height:34px;border-radius:var(--radius)}
@@ -973,7 +973,7 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  #movBody.mov-history{padding:0 12px 10px}
  #movBody .history-day-head{padding:14px 0 4px}
  #movBody .history-day-date .history-day-title{font-size:12px}
- #movBody .history-day-date>span:not(.plan-pill){font-size:11px}
+ #movBody .history-day-date>span:not(.plan-pill){font-size:12px}
  #movBody.mov-history .history-edit{grid-template-columns:30px minmax(0,1fr) auto;gap:8px;min-height:64px;padding:10px 0}
  #movBody .history-edit>.history-icon{width:30px;height:30px;border-radius:var(--radius-sm)}
  #movBody .history-edit>.history-amount{font-size:13px}
@@ -2227,7 +2227,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 /* Calendario */
 .cal-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) minmax(64px,.8fr);gap:6px}
-.cal-h{text-align:center;font-size:11px;font-weight:600;color:var(--muted);padding-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.cal-h{text-align:center;font-size:12px;font-weight:600;color:var(--muted);padding-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
 .cal-d.has-exp{background:linear-gradient(160deg,color-mix(in srgb,var(--expense-chart) var(--e1),var(--surface)),color-mix(in srgb,var(--expense-chart) var(--e2),var(--surface)));border-color:color-mix(in srgb,var(--expense-chart) 24%,var(--border))}
 .cal-d.has-inc{background:linear-gradient(160deg,color-mix(in srgb,var(--income-chart) var(--g1),var(--surface)),color-mix(in srgb,var(--income-chart) var(--g2),var(--surface)));border-color:color-mix(in srgb,var(--income) 30%,var(--border))}
 .cal-d.both{background:linear-gradient(160deg,color-mix(in srgb,var(--income-chart) var(--g1),var(--surface)) 0%,color-mix(in srgb,var(--income-chart) var(--g2),var(--surface)) 48%,color-mix(in srgb,var(--expense-chart) var(--e2),var(--surface)) 52%,color-mix(in srgb,var(--expense-chart) var(--e1),var(--surface)) 100%);border-color:color-mix(in srgb,var(--expense) 18%,color-mix(in srgb,var(--income) 18%,var(--border)))}
@@ -2276,7 +2276,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .prof-menu-copy{display:grid;gap:2px;min-width:0}
 .prof-edit{display:grid;gap:10px}
 .pe-cur{font-size:12px;font-weight:600;color:var(--income);white-space:nowrap}
-.share-tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:1px 7px 1px 5px;border-radius:var(--radius-pill);margin-inline-end:6px;vertical-align:1px;color:var(--accent-ink,var(--primary));background:var(--accent-bg,var(--primary-soft))}
+.share-tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:1px 7px 1px 5px;border-radius:var(--radius-pill);margin-inline-end:6px;vertical-align:1px;color:var(--accent-ink,var(--primary));background:var(--accent-bg,var(--primary-soft))}
 .goal-split{margin-top:10px;display:grid;gap:8px}
 .gsp-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted)}
 .gsp-leg b{color:var(--text)}
@@ -2374,7 +2374,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .swatch{width:30px;height:30px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--border);cursor:pointer;padding:0;justify-self:center}
 .swatch.lg{width:44px;height:44px}
 .palette{display:grid;grid-template-columns:repeat(5,1fr);gap:14px 8px;justify-items:center;padding:6px 0}
-.palette .sw-item{display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.palette .sw-item{display:grid;justify-items:center;gap:4px;font-size:12px;color:var(--muted)}
 .palette .pal-title{grid-column:1/-1;width:100%;justify-self:start;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
 .vi{width:1.15em;height:1.15em;flex:none;display:inline-block;vertical-align:-.2em}
 .ui-ic{display:inline-flex;align-items:center;justify-content:center}
@@ -2467,7 +2467,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .prio-seg button{padding:8px 4px;font-size:13px;white-space:nowrap}
 .prio-seg button .vi{width:14px;height:14px}
 .prio-seg button.active{background:var(--surface);box-shadow:var(--shadow);color:var(--text)}
-.prio{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:1px 7px 1px 5px;border-radius:var(--radius-pill);vertical-align:1px;margin-inline-end:6px;white-space:nowrap;color:var(--text);background:color-mix(in srgb,var(--pc) 14%,transparent)}
+.prio{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:1px 7px 1px 5px;border-radius:var(--radius-pill);vertical-align:1px;margin-inline-end:6px;white-space:nowrap;color:var(--text);background:color-mix(in srgb,var(--pc) 14%,transparent)}
 .prio .vi{width:12px;height:12px}
 .btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
 .goal-out{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--muted)}
@@ -2717,7 +2717,7 @@ button,.btn,.chip,.iconbtn,#tabs>button,.seg button,.month-nav button,.year-nav 
 }
 .history-day-head{display:flex;align-items:center;min-height:34px;padding:12px 0 4px}
 .history-day-date{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
-.history-day-date>span:not(.plan-pill){font-size:11px;color:var(--muted)}
+.history-day-date>span:not(.plan-pill){font-size:12px;color:var(--muted)}
 .history-items{margin:0;padding:0;list-style:none}
 .history-row{display:grid;grid-template-columns:minmax(0,1fr) 36px;gap:10px;align-items:center;border-bottom:1px solid var(--border);border-radius:0;transition:background-color var(--motion-fast) var(--motion-ease)}
 @media(hover:hover) and (pointer:fine){.history-row:hover{background:color-mix(in srgb,var(--primary) 3%,var(--surface))}}
@@ -2730,7 +2730,7 @@ button,.btn,.chip,.iconbtn,#tabs>button,.seg button,.month-nav button,.year-nav 
 .history-primary{display:flex;align-items:baseline;gap:0;min-width:0;line-height:1.5}
 @media(max-width:700px){
  .history-day-date{display:flex;align-items:baseline;gap:3px 6px;flex-wrap:wrap}
- .history-day-date>span:not(.plan-pill){display:inline;font-size:11px}
+ .history-day-date>span:not(.plan-pill){display:inline;font-size:12px}
  .history-row{grid-template-columns:minmax(0,1fr) 32px;gap:7px}
  .history-edit{min-height:54px;padding:8px 0;grid-template-columns:30px minmax(0,1fr) auto;gap:8px}
  .history-icon{width:30px;height:30px;border-radius:var(--radius-sm)}
@@ -3508,7 +3508,7 @@ html[data-large-text] .month-nav{height:auto}
  html #txDialog.tx-mobile-simple #mobileTxCategoryPanel.tx-category-panel #fCatChips .chip{flex-direction:column;justify-content:flex-start;align-items:center;gap:4px;min-height:68px;padding:8px 4px 6px;border-width:1px;text-align:center;font-weight:500}
  html #txDialog.tx-mobile-simple #mobileTxCategoryPanel.tx-category-panel #fCatChips .chip .cico{display:grid;place-items:center;width:28px;height:28px}
  html #txDialog.tx-mobile-simple #mobileTxCategoryPanel.tx-category-panel #fCatChips .chip .cico>.vi{width:20px;height:20px}
- html #txDialog.tx-mobile-simple #mobileTxCategoryPanel.tx-category-panel #fCatChips .cn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:clamp(11px,3.1vw,12px);line-height:1.25;overflow-wrap:break-word;hyphens:auto;max-width:100%}
+ html #txDialog.tx-mobile-simple #mobileTxCategoryPanel.tx-category-panel #fCatChips .cn{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:12px;line-height:1.25;overflow-wrap:break-word;hyphens:auto;max-width:100%}
  @media(max-width:389px){html #txDialog.tx-mobile-simple #mobileTxCategoryPanel.tx-category-panel #fCatChips{grid-template-columns:repeat(2,minmax(0,1fr))}}
  #txDialog.tx-mobile-simple .mobile-tx-extras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
  #txDialog.tx-mobile-simple:not(.kb-open) .mobile-tx-extras{padding-bottom:calc(var(--control-height-touch) + 28px)}
@@ -4164,7 +4164,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 .act-plot{position:relative;min-width:0;display:grid;grid-template-columns:var(--act-label) max-content;row-gap:6px}
 .act-months{grid-column:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));column-gap:var(--act-gap);height:16px;color:var(--muted);font-size:var(--type-meta);line-height:1.333}
 .act-months span{white-space:nowrap}
-.act-days{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,var(--act-cell));row-gap:var(--act-gap);color:var(--muted);font-size:11px}
+.act-days{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,var(--act-cell));row-gap:var(--act-gap);color:var(--muted);font-size:12px}
 .act-days span{align-self:center;line-height:1}
 .act-grid{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));grid-template-rows:repeat(7,var(--act-cell));gap:var(--act-gap);border-radius:var(--radius-sm);outline:none}
 .act-grid:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
@@ -5256,8 +5256,8 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
 
 /* 1.10.266: Ajustes pulido con /impeccable. */
 /* Un solo lenguaje de desplegable en PC y móvil: chevrón que rota (antes «+» y «−» de texto en PC). */
-.settings-disclosure>summary::after,.cd-exact>summary::before{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
-.settings-disclosure[open]>summary::after,.cd-exact[open]>summary::before{content:"";transform:rotate(180deg)}
+.settings-disclosure>summary::after,.cd-exact>summary::before,#budSave .sv-adjust>summary::after{content:"";flex:none;width:16px;height:16px;font-size:0;background:var(--muted);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23000%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E") center/16px no-repeat;transition:transform var(--motion-panel) var(--motion-ease)}
+.settings-disclosure[open]>summary::after,.cd-exact[open]>summary::before,#budSave .sv-adjust[open]>summary::after{content:"";transform:rotate(180deg)}
 .settings-disclosure>summary::after{margin-inline-start:auto;transition:transform var(--motion-fast) var(--motion-ease)}
 .settings-disclosure>summary:has(small)::after{margin-inline-start:0}
 /* Tarjetas de Ajustes con el relleno y la separación de las demás secciones. */
@@ -5299,4 +5299,107 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
 @media(min-width:701px){
  /* La barra de secciones es una lista fija junto al contenido: sin flecha, el título cabe en una línea. */
  .settings-nav button>.vi{display:none}
+}
+
+/* 1.10.267: Presupuesto en PC. Una cifra manda (lo que queda); Gastos a la izquierda;
+   Ingresos y Meta de ahorro en una columna a la derecha; las acciones del plan en la cabecera de Gastos. */
+html[data-desktop-nav=side] #budgetOverview{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);grid-template-areas:"main use" "facts use";column-gap:56px;row-gap:6px;align-items:end}
+html[data-desktop-nav=side] #budgetOverview>div{padding:0;border:0}
+html[data-desktop-nav=side] #budgetOverview .bo-main{grid-area:main}
+html[data-desktop-nav=side] #budgetOverview .bo-main b{font-size:2.5rem;line-height:1.1;letter-spacing:-.04em}
+html[data-desktop-nav=side] #budgetOverview .budget-use{grid-area:use;align-self:center}
+html[data-desktop-nav=side] #budgetOverview .bo-facts{grid-area:facts;display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;font-size:var(--type-meta);color:var(--muted)}
+html[data-desktop-nav=side] #budgetOverview .bo-facts b{margin-inline-start:4px;font-size:inherit;letter-spacing:0;color:var(--text);font-weight:600}
+html[data-desktop-nav=side] #budSave .sv-prog{padding:0;background:transparent;border-radius:0}
+#budSave .sv-adjust{margin-top:16px;border-top:1px solid var(--border)}
+#budSave .sv-adjust>summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;list-style:none;cursor:pointer;font-weight:600;font-size:var(--type-control)}
+#budSave .sv-adjust>summary::-webkit-details-marker{display:none}
+#budSave .sv-adjust>summary::after{transition:transform var(--motion-fast) var(--motion-ease)}
+@media(hover:hover) and (pointer:fine){#budSave .sv-adjust>summary:hover::after{background:var(--text)}}
+#budSave .sv-adjust>summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px;border-radius:var(--radius-sm)}
+#budSave .sv-adjust>.sv-form{padding-bottom:4px}
+/* Con importes de seis cifras o más la página vuelve a una columna para no partirlos. */
+@media(min-width:1200px){
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)).active{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:var(--section-card-gap);align-items:start}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>*{grid-column:1/-1}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>.bud-grid{display:contents}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-grid>.card{grid-column:1;grid-row:2}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:var(--section-card-gap)}
+ /* En la columna, cada ajuste lleva su rótulo encima: «Lo que separo» no se parte en dos líneas. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-form{grid-template-columns:minmax(0,1fr);gap:6px}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-form>.sv-l:not(:first-child){margin-top:10px}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-seg .seg{width:100%}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-seg .seg button{white-space:nowrap}
+ /* La columna acompaña a la tabla larga mientras se recorre (solo si cabe entera, también con «Ajustar meta» abierto). */
+ @media(min-height:860px){html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-side{position:sticky;top:var(--section-card-pad)}}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>.budget-actions{grid-column:1;grid-row:2;justify-self:end;align-self:start;position:relative;z-index:1;margin:var(--section-card-pad) var(--section-card-pad) 0 0}
+ /* Los títulos miden lo mismo que los botones y dejan 12 px hasta la tabla: Gastos e Ingresos empiezan a la misma altura. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-grid :is(.card,#budSave)>.section-title{display:flex;align-items:center;min-height:32px;margin:0 0 12px}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave>.section-title{margin-bottom:4px}
+ /* «Cumplida» va en la fila del título: junto al importe no cabía y quedaba suelta. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave{position:relative}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-badge{position:absolute;top:calc(var(--section-card-pad) + 4px);inset-inline-end:var(--section-card-pad)}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>.budget-actions .btn{min-height:32px;padding-block:5px}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) :is(.budget-actions,.budget-actions>.btn-row){min-height:0}
+ /* Ingresos en la columna: categoría, esperado y real; variación y avance quedan para la vista ancha. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table :is(th,td):nth-child(n+4){display:none}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table th:is(.c-plan,.c-real){width:31%!important}
+ /* «Real» pasa a ser la última columna: cierra la banda del encabezado y llega al borde, como «Avance» en Gastos. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table :is(th,td):nth-child(3){padding-inline-end:0}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table thead th:nth-child(3){border-start-end-radius:10px;border-end-end-radius:10px;box-shadow:12px 0 0 var(--head-band)}
+ html[dir=rtl][data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table thead th:nth-child(3){box-shadow:-12px 0 0 var(--head-band)}
+ /* Más ancho para Avance: con el reparto de una sola columna la barra quedaba en 9 px. */
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-plan{width:16%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th:is(.c-real,.c-diff){width:18%!important}
+ html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:24%!important}
+}
+html[data-desktop-nav=side] #tab-budget .budget-actions>.btn-row{gap:12px}
+/* «Ingresos y gastos» en PC: el selector no empuja el título (misma línea que «Actividad») y la muestra de las barras es redonda, como sus puntas. */
+html[data-desktop-nav=side] #tab-dashboard .evo-view{margin-block:-3px}
+html[data-desktop-nav=side] #tab-dashboard .evo-tools:has(.evo-view[data-view=bar]) .evo-legend>span::before{border-radius:var(--radius-pill)}
+
+/* 1.10.267: revisión completa de PC y móvil. */
+/* Movimientos: aire entre la búsqueda y la primera fila; cada filtro toma el ancho de su texto («Todas las categorías» se cortaba). */
+@container movements (min-width:760px){
+ html[data-desktop-nav=side] #view-list>.movement-ledger{margin-top:8px}
+ html[data-desktop-nav=side] #tab-movs #view-list #movExtraFilters.expanded{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container movements (min-width:1040px){
+ html[data-desktop-nav=side] #tab-movs #view-list #movExtraFilters.expanded{grid-template-columns:repeat(4,auto)}
+ html[data-desktop-nav=side] #movExtraFilters .fsel-btn{gap:6px;padding-inline:10px}
+}
+/* Metas logradas: toda la tarjeta abre el grupo (antes solo los 21 px del texto). */
+html[data-desktop-nav=side] #tab-goals #goalsGrid>.goal-done-group{padding:0}
+html[data-desktop-nav=side] #tab-goals .goal-done-group>summary{padding:var(--section-card-pad);border-radius:var(--radius-card)}
+html[data-desktop-nav=side] #tab-goals .goal-done-group>.goals-grid{margin:0 var(--section-card-pad) var(--section-card-pad)}
+/* Presupuesto: el nombre ocupa el alto de un control (antes 20 px). */
+html[data-desktop-nav=side] #tab-budget button.catcell{min-height:var(--control-height)}
+/* «Sobre tus ingresos…» arranca en la línea de la cifra. */
+html[data-desktop-nav=side] #tab-dashboard #kSavingsPreview{padding-inline-start:0}
+/* Ambos: el porcentaje acompaña al importe, no compite con él. */
+.both-kpis .metric-detail-row small{margin-inline-start:4px;font-weight:400;color:var(--muted)}
+.bu-stats{display:flex;flex-wrap:wrap}
+.bu-stats>div{flex:1 1 calc(50% - 6px);min-width:min-content}
+.bu-stats dd{white-space:nowrap}
+/* Análisis: los dos importes del mes comparten línea aunque un rótulo ocupe dos. */
+#yearReadout dl>div{display:grid;align-content:space-between}
+@media(max-width:360px){#yearReadout dl{grid-template-columns:minmax(0,1fr)}}
+/* Ajustes: la versión no necesita filete, y el aviso vacío no deja un hueco al pie de Métodos de pago. */
+.settings-footer{border-top:0;margin-top:8px;padding-top:8px}
+.settings-method-help:empty{min-height:0;margin:0}
+#settings-panel-methods>.card>p:first-child{margin-top:0}
+/* Diálogos: las separaciones del formulario salen solo de su rejilla. */
+#colorDialog .color-preview,#colorDialog .color-hex-field,#colorDialog .color-sliders,#shopDialog .shop-cat-sugs{margin:0}
+.shop-swatches legend{color:var(--muted)}
+html[data-desktop-nav=side] #txDialog .dlg-body{padding-block:12px 16px;gap:14px}
+html[data-desktop-nav=side] #txDialog form{max-height:calc(100dvh - 48px)}
+@media(max-width:600px){
+ #wdAmount{text-align:start}
+ /* Los filtros de listas llegan al borde de la pantalla: se ve que siguen (antes un corte recto). */
+ #tab-shop .shop-filter{margin-inline:calc(-1*var(--page-gutter));padding-inline:var(--page-gutter);scroll-padding-inline:var(--page-gutter)}
+}
+@media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
+ /* El asa conserva 44 px, parte en el margen de la página: el ícono queda cerca de su asa. */
+ .cat-row{grid-template-columns:28px var(--control-height-touch) minmax(0,1fr) var(--control-height-touch)}
+ .cat-row>.grip{margin-inline-start:-16px;padding-inline-start:16px}
 }

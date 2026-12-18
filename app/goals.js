@@ -110,8 +110,8 @@ function openGoal(id){
   const g = id ? state.goals.find(x => x.id === id) : null; goalEdit = g ? g.id : null;
   gIcon = g ? g.icon : 'svg:target'; gColor = g ? g.color : PALETTE[(state.goals.length + 2) % PALETTE.length];
   $('#goalTitle').textContent = g ? 'Editar meta' : 'Nueva meta';
-  $('#gName').value = g ? g.name : ''; $('#gTarget').value = g ? g.target : '';
-  $('#gInitial').value = g && g.initial ? g.initial : ''; $('#gDeadline').value = (g && g.deadline) || '';
+  $('#gName').value = g ? g.name : ''; $('#gTarget').value = amountField(g?.target);
+  $('#gInitial').value = amountField(g?.initial); $('#gDeadline').value = (g && g.deadline) || '';
   $('#goalDelete').style.display = g ? '' : 'none';
   gPrio = g ? prioOf(g) : 'norm'; paintPrio();
   $('#gShared').checked = !!(g && g.shared); $('#gShared').closest('.share-field').hidden = !hasPartner(); $('#gSharedLbl').textContent = 'Compartir con ' + profOf(otherProfile()).name;

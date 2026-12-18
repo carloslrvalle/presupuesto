@@ -565,7 +565,7 @@ mobileBudgetView.innerHTML = `<div id="mobileBudgetGauge"><div class="mobile-bud
  <strong id="mobileBudgetTotal" class="mbs-amount"></strong>
  <p id="mobileBudgetHint" class="mbs-label" hidden></p>
  </div><div id="mobileBudgetMeter"></div></div><div id="mobileBudgetChart" hidden></div>
- <h2 id="mobileBudgetTitle" class="section-title">Presupuestos</h2>
+ <h2 id="mobileBudgetTitle" class="section-title">Por categoría</h2>
  <div class="mobile-list-tools mobile-budget-tools" role="group" aria-label="Opciones de presupuestos">
   <span class="mobile-tool-ind" aria-hidden="true"></span>
   <button type="button" data-budget-tool="list" aria-label="Listado de presupuestos" aria-pressed="true" title="Mostrar todos">${ic('list')}</button>

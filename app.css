@@ -12,7 +12,7 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 /* Sistema de movimiento: respuesta, navegación, paneles y datos. */
 /* Escala compartida por función: igual contenido, igual tipografía en todas las vistas. */
-:root{--bg:oklch(1 0 0);--surface:oklch(1 0 0);--surface-2:oklch(.96472 .00265 286.35);--text:oklch(.21033 .00586 285.89);--muted:oklch(.44186 .01462 285.79);--border:oklch(.91973 .00403 286.32);--primary:oklch(.21033 .00586 285.89);--primary-soft:oklch(.94366 .00267 286.35);--on-primary:oklch(1 0 0);--income:oklch(.48948 .08943 164.56);--income-soft:oklch(.95277 .01587 166.72);--income-chart:oklch(.62767 .11473 165.02);--expense:oklch(.50333 .13746 20.17);--expense-soft:oklch(.95493 .01629 17.44);--expense-chart:oklch(.65277 .14698 19.94);--savings:oklch(.48069 .15163 297.31);--savings-soft:oklch(.95373 .01806 303.41);--savings-chart:oklch(.6241 .14558 300.31);--balance:oklch(.49852 .10187 252.51);--balance-soft:oklch(.95518 .01311 251.56);--balance-chart:oklch(.63186 .11644 252.19);--on-expense:oklch(1 0 0);--on-income:oklch(1 0 0);--on-savings:oklch(1 0 0);--on-balance:oklch(1 0 0);--destructive:oklch(.51423 .19791 4.04);--destructive-soft:oklch(.93415 .02418 351.34);--destructive-ink:oklch(1 0 0);--inverse:var(--text);--on-inverse:var(--bg);--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Geist",system-ui,sans-serif;--font-head:var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--ease-in:var(--motion-ease);--type-title:1.75rem;--type-section:1rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 oklch(0 0 0 / .05);--shadow-sm:0 1px 3px 0 oklch(0 0 0 / .1),0 1px 2px -1px oklch(0 0 0 / .1);--ring:color-mix(in srgb,var(--text) 40%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-row:22px;--radius-pill:999px;--bar-fade:linear-gradient(oklch(0 0 0),oklch(0 0 0 / .84) 30%,oklch(0 0 0 / .54) 65%,oklch(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px oklch(.32594 .13544 271.09 / .15));--shadow-fab:0 3px 10px oklch(.21008 .03176 264.66 / .14);--shadow-float:0 12px 32px -8px oklch(.21615 .03063 269.6 / .22),0 2px 6px oklch(.21615 .03063 269.6 / .06);--img-outline:oklch(0 0 0 / .1)}
+:root{--bg:oklch(1 0 0);--surface:oklch(1 0 0);--surface-2:oklch(.96472 .00265 286.35);--text:oklch(.21033 .00586 285.89);--muted:oklch(.44186 .01462 285.79);--border:oklch(.91973 .00403 286.32);--primary:oklch(.21033 .00586 285.89);--primary-soft:oklch(.94366 .00267 286.35);--on-primary:oklch(1 0 0);--income:oklch(.48948 .08943 164.56);--income-soft:oklch(.95277 .01587 166.72);--income-chart:oklch(.62767 .11473 165.02);--expense:oklch(.50333 .13746 20.17);--expense-soft:oklch(.95493 .01629 17.44);--expense-chart:oklch(.65277 .14698 19.94);--savings:oklch(.48069 .15163 297.31);--savings-soft:oklch(.95373 .01806 303.41);--savings-chart:oklch(.6241 .14558 300.31);--balance:oklch(.49852 .10187 252.51);--balance-soft:oklch(.95518 .01311 251.56);--balance-chart:oklch(.63186 .11644 252.19);--on-expense:oklch(1 0 0);--on-income:oklch(1 0 0);--on-savings:oklch(1 0 0);--on-balance:oklch(1 0 0);--destructive:oklch(.51423 .19791 4.04);--destructive-soft:oklch(.93415 .02418 351.34);--destructive-ink:oklch(1 0 0);--inverse:var(--text);--on-inverse:var(--bg);--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Geist",system-ui,sans-serif;--font-head:var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--ease-in:var(--motion-ease);--type-title:1.5rem;--type-section:1.125rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 oklch(0 0 0 / .05);--shadow-sm:0 1px 3px 0 oklch(0 0 0 / .1),0 1px 2px -1px oklch(0 0 0 / .1);--ring:color-mix(in srgb,var(--text) 65%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-row:22px;--radius-pill:999px;--bar-fade:linear-gradient(oklch(0 0 0),oklch(0 0 0 / .84) 30%,oklch(0 0 0 / .54) 65%,oklch(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px oklch(.32594 .13544 271.09 / .15));--shadow-fab:0 3px 10px oklch(.21008 .03176 264.66 / .14);--shadow-float:0 12px 32px -8px oklch(.21615 .03063 269.6 / .22),0 2px 6px oklch(.21615 .03063 269.6 / .06);--img-outline:oklch(0 0 0 / .1)}
 @media(max-width:600px){
  :root{--metric-title-size:.75rem;--metric-value-size:1.5rem;--metric-meta-size:.75rem;--metric-padding:.875rem}
 }
@@ -141,7 +141,7 @@ button,input,select,textarea{font:inherit;color:inherit}
  .dp.show{opacity:0;transform:translateY(-6px) scale(.97)}
 }
 .dp-h{display:flex;align-items:center;gap:4px;margin-bottom:8px}
-.dp-h .dp-t{flex:1;border:0;background:transparent;color:var(--text);font:inherit;font-weight:600;font-size:var(--type-section);padding:6px 8px;border-radius:var(--radius-sm);text-align:center;text-transform:capitalize}
+.dp-h .dp-t{flex:1;border:0;background:transparent;color:var(--text);font:inherit;font-weight:600;font-size:1rem;padding:6px 8px;border-radius:var(--radius-sm);text-align:center;text-transform:capitalize}
 .dp-h button.dp-t{cursor:pointer}
 @media(hover:hover){.dp-h button.dp-t:hover{background:var(--surface-2)}}
 .dp-nav{width:32px;height:32px;border:0;background:transparent;border-radius:var(--radius-sm);color:var(--muted);display:grid;place-items:center;cursor:pointer}
@@ -2019,7 +2019,7 @@ td.num,th.num{text-align:end;white-space:nowrap}
 .gs b{font-size:var(--type-item);overflow-wrap:anywhere}
 .cd-stats>div{background:var(--surface-2);border-radius:var(--radius);padding:9px 11px;display:grid;gap:2px;min-width:0}
 .cd-stats span{font-size:12px;color:var(--muted)}
-.cd-stats b{font-size:var(--type-section);overflow-wrap:anywhere}
+.cd-stats b{font-size:1rem;overflow-wrap:anywhere}
 .cd-col.cur i{opacity:1}
 .cd-col:nth-child(2) i{animation-delay:.04s}
 .cd-col:nth-child(3) i{animation-delay:.08s}
@@ -2577,7 +2577,7 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .finance-color-copy{display:grid;gap:4px;min-width:0}
 .finance-color-copy b{font-size:var(--type-control);font-weight:500}
 .finance-color-copy small{color:var(--muted);font-size:var(--type-meta)}
-.finance-color-value{color:var(--preview-color);font-size:var(--type-section);font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.finance-color-value{color:var(--preview-color);font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
 .finance-color-option>.vi{width:16px;height:16px;color:var(--muted)}
 .finance-tone{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--type-control)}
 .finance-tone select{max-width:100%}
@@ -2934,9 +2934,6 @@ html .bud-table .cname{line-height:1.5}
 .analysis-detail-actions:empty{display:none}
 .report-chart{min-width:0}
 .report-chart .section-title{font-size:var(--type-section);letter-spacing:-.02em;margin:0}
-@media(max-width:600px){
- .report-chart .section-title{font-size:16px}
-}
 .q-chip .q-copy small{display:block;font-size:12px;line-height:1.5;color:var(--muted);font-weight:400}
 .both-period-controls{display:grid;gap:8px;min-width:0}
 .both-period-controls .seg{width:fit-content;max-width:100%}
@@ -3218,7 +3215,7 @@ html[data-large-text] .month-nav{height:auto}
 }
 /* Importes del período y acciones junto al contexto que modifican. */
 .period-overview{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;padding:12px 16px;margin-bottom:var(--section-gap);border:1px solid var(--border);background:var(--surface-2)}
-.period-overview strong{font-size:var(--type-title);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.period-overview strong{font-size:1.75rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .period-overview small{color:var(--muted)}
 @media(max-width:360px){
  #txDialog .tx-details{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -3316,7 +3313,7 @@ html[data-large-text] .month-nav{height:auto}
  #tab-dashboard #movBody .history-row-meta{color:var(--muted);font-size:var(--type-meta);overflow-wrap:anywhere}
  #movBody .history-amount>.plan-pill{display:table;margin:4px 0 0 auto}
  #mobileHomeSync.pending{color:var(--muted)}
- .topbar .mobile-greeting{display:flex;grid-area:1/2;min-width:0;flex-direction:column;justify-content:center;font-family:var(--font-head);font-size:var(--type-section);font-weight:600;line-height:1.2}
+ .topbar .mobile-greeting{display:flex;grid-area:1/2;min-width:0;flex-direction:column;justify-content:center;font-family:var(--font-head);font-size:1rem;font-weight:600;line-height:1.2}
  .mobile-greeting>.home-hello{color:var(--muted);font-family:var(--font-body,inherit);font-size:var(--type-meta);font-weight:400}
  .mobile-greeting>.home-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
  #mobileHomeSync>.vi{width:20px;height:20px}
@@ -3707,7 +3704,7 @@ html[data-large-text] #anKpis{grid-template-columns:minmax(0,1fr)}
 #yearReadout dl>div{min-width:0}
 #yearReadout dl>div+div{padding-inline-start:12px;border-inline-start:1px solid var(--border)}
 #yearReadout dt,.analysis-month-caption,.analysis-readout-notes{font-size:var(--type-meta);line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
-#yearReadout dd{margin:4px 0 0;font-size:var(--type-section);font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#yearReadout dd{margin:4px 0 0;font-size:1rem;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 #yearReadout[data-metric=income]{--readout-ink:var(--income-figure)}
 #yearReadout[data-metric=expense]{--readout-ink:var(--expense-figure)}
 #yearReadout:is([data-metric=savings],[data-metric=rate]){--readout-ink:var(--savings-figure)}
@@ -3993,7 +3990,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #budgetOverview>div{min-width:0;display:grid;gap:4px;padding:0 16px;border-inline-start:1px solid var(--border)}
  #budgetOverview>div:first-child{padding-inline-start:0;border:0}
  #budgetOverview span{font-size:var(--type-meta);color:var(--muted)}
- #budgetOverview b{min-width:0;font-size:var(--type-title);line-height:1.25;letter-spacing:-.035em;white-space:nowrap}
+ #budgetOverview b{min-width:0;font-size:1.75rem;line-height:1.25;letter-spacing:-.035em;white-space:nowrap}
  #budgetOverview .budget-use{grid-template-columns:1fr auto;align-items:baseline}
  #budgetOverview strong{font-size:var(--metric-title-size)}
  #budgetOverview .dashboard-plan-track{grid-column:1/-1;margin:4px 0 0}
@@ -4156,7 +4153,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 /* ==================== Actividad: registros por día (adaptado del Activity grid de Motion Brew) ==================== */
 /* Cinco niveles de una sola tinta sobre Niebla; cuadros de 14–22 px que llenan el ancho para pesar como las curvas de arriba. */
 #activityCard{--act-label:28px;--act-gap:3px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--bg));--act-2:color-mix(in srgb,var(--text) 44%,var(--bg));--act-3:color-mix(in srgb,var(--text) 68%,var(--bg));--act-4:color-mix(in srgb,var(--text) 92%,var(--bg))}
-.act-range{padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:500;white-space:nowrap}
+.act-range{align-self:center;line-height:1.5;color:var(--muted);font-size:var(--type-meta);white-space:nowrap}
 .act-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 16px}
 .act-total strong{font-size:var(--metric-value-size);font-weight:600;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
 .act-unit{color:var(--muted);font-size:var(--metric-title-size);font-weight:500}
@@ -4317,7 +4314,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* Rango del ciclo en la cabecera: el mismo aire a la derecha que el botón a la izquierda (antes tocaba el borde de la cápsula). */
  .topbar .plan-period .period-range{padding-inline-end:12px;white-space:nowrap}
  html[data-desktop-nav=side] #tab-dashboard{--head-row:26px}
- html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.act-range){box-sizing:border-box;height:22px;padding-block:2px;line-height:1.5}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary .label{box-sizing:border-box;height:22px;padding-block:2px;line-height:1.5}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary .label{margin:calc((var(--head-row) - 22px) / 2) 0 6px}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis .metric-chevron{top:calc(var(--capsule-pad) + (var(--head-row) - 17px) / 2)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading{min-height:var(--head-row);margin-top:0;align-items:center}
@@ -4410,7 +4407,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
    del contenido y todo texto empieza 10 px adentro, a la altura del texto de las pastillas. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #tab-dashboard{--text-x:10px}
- html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.act-range,.dashboard-kpis>.kpi .delta){padding-inline:var(--text-x)}
+ html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.dashboard-kpis>.kpi .delta){padding-inline:var(--text-x)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary>:is(.value,.metric-preview:not(:has(>.delta))),html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:var(--text-x)}
  html[data-desktop-nav=side] #tab-dashboard .act-plot{margin-inline-start:var(--text-x)}
  html[data-desktop-nav=side] #tab-dashboard .act-tile{padding-inline:var(--text-x)}
@@ -4682,7 +4679,7 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 :is(.search-box,.settings-status,.settings-home-row,#tab-goals .goal-card>summary)>.vi{stroke-width:1.5}
 /* 1.10.233: jerarquía de títulos. Los h2 no quedan por debajo del texto que encabezan. */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading .section-title{height:auto;padding-block:0;background:none;font-size:var(--type-section);font-weight:600;line-height:1.3;letter-spacing:-.02em}
-html #movBody .history-day-date .history-day-title{font-size:var(--type-item);font-weight:600;color:var(--text)}
+html #movBody .history-day-date .history-day-title{font-size:var(--type-item);font-weight:500;color:var(--muted)}
 /* 1.10.234: errores y avisos con acción no se van solos; se cierran con su botón. */
 .toast .t-close{display:grid;place-items:center;flex:none;width:28px;height:28px;margin:-4px -6px -4px 0;padding:0;border:0;border-radius:var(--radius-pill);background:transparent;color:inherit;cursor:pointer}
 .toast .t-close[hidden]{display:none}
@@ -5161,7 +5158,7 @@ html[data-desktop-nav=side] .analysis-metrics-label{position:absolute;width:1px;
 
 /* 1.10.262 · Títulos y barra lateral más calmos.
    Título de sección de PC 22 px 600 (antes 28 px 700); en el teléfono el título sube a 24 px 700. */
-html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+html[data-desktop-nav=side] #desktopSectionTitle{font-size:var(--type-title);font-weight:600;letter-spacing:-.02em;line-height:1.2}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Sección elegida: fondo plano sin borde ni sombra, que se desliza (desktop.js, placeSideInd). Plegada sigue la barra de tinta. */
  html[data-desktop-nav=side] #tabs{position:relative}
@@ -5186,7 +5183,7 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
  @media(prefers-reduced-motion:reduce){.side-cat-body,.side-cat-tail,.side-ind{transition:none}}
 }
 /* Teléfono: el título de la sección sube a 24 px 700, con aire antes de lo que encabeza. */
-@media(max-width:600px){.tab>.mobile-view-heading{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin-block:4px 16px}}
+@media(max-width:600px){.tab>.mobile-view-heading{font-size:var(--type-title);font-weight:600;letter-spacing:-.02em;line-height:1.2;margin-block:4px 16px}}
 /* 1.10.263 · Diálogos de PC unificados. Dos anchos (400 px avisos y formularios breves, 480 px formularios), una cabecera
    (20 px arriba, 24 px a los lados), un cuerpo (16 px entre campos), un pie con filo y botones a la derecha, campos de
    40 px y el importe como cifra grande subrayada. Lo opcional se pliega para que el formulario quepa sin desplazarse. */
@@ -5251,7 +5248,7 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:1.375rem;font-weight:
 .goal-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* Teléfono: Ambos, Categorías y Ajustes con el mismo título de sección que Metas, Lista de compras y Análisis. */
 @media(max-width:600px){
- :is(#tab-cats .category-toolbar>.section-title,#tab-settings .settings-intro h2,#bothBody .both-head h2){font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+ :is(#tab-cats .category-toolbar>.section-title,#tab-settings .settings-intro h2,#bothBody .both-head h2){font-size:var(--type-title);font-weight:600;letter-spacing:-.02em;line-height:1.2}
 }
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Diálogos: un solo tamaño de texto y un solo radio en campos, fechas y selectores (los números iban a 14 px y las fechas a 12 px de radio). */
@@ -5526,3 +5523,92 @@ tr.movement-saved::after{content:none}
  html[data-desktop-nav=side] :is(#goalDialog,#newCatDialog) .goal-icon-btn{width:var(--control-height);height:var(--control-height)}
  html[data-desktop-nav=side] dialog .dlg-more-body{gap:16px}
 }
+
+/* ==================== 1.10.273: títulos y período ==================== */
+/* El rango ya es el nombre del ciclo en el control de al lado. */
+.topbar .plan-period .period-range{display:none}
+#monthLabel[data-cycle]{font-variant-numeric:tabular-nums}
+@media(max-width:600px){
+ .month-cycle{display:grid;text-align:start;line-height:1.25}
+ .month-cycle>small{color:var(--muted);font-size:11px;font-weight:400}
+ /* Fuera de Resumen el título ya dice dónde estás: el saludo cede su sitio. */
+ html:not(:has(#tab-dashboard.active)) .topbar .mobile-greeting{visibility:hidden}
+}
+/* Título y fechas sobre el lienzo; el panel del contenido es una cápsula entera debajo. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] :is(.topbar,.topbar.scrolled){background:transparent;border-color:transparent}
+ html[data-desktop-nav=side]{--type-title:1.625rem;--canvas:oklch(.945 .0035 286.35)}
+ html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--surface-2) 80%,var(--bg))}
+ html[data-desktop-nav=side] #desktopSectionTitle{flex:none;margin-inline-end:14px;white-space:nowrap}
+ html[data-desktop-nav=side] .topbar .head-right{display:flex;flex:none;flex-wrap:nowrap;margin-inline-start:auto}
+ html[data-desktop-nav=side] main.wrap{padding-top:20px;border-top:1px solid var(--border);border-radius:var(--radius-card)}
+ html[data-desktop-nav=side]:has(#tab-movs.active) main.wrap{padding-top:8px}
+ html[data-desktop-nav=side] #tab-dashboard.active{padding-top:0}
+ html[data-desktop-nav=side] .topbar>.wrap:first-child{display:flex;flex-wrap:nowrap}
+}
+/* PC angosta: el tipo de período queda en su icono para que el título y las fechas compartan fila. */
+@media(max-width:760px){
+ html[data-desktop-nav=side] .topbar .period-trigger>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ html[data-desktop-nav=side] #desktopSectionTitle{margin-inline-end:0;font-size:1.375rem}
+ html[data-desktop-nav=side] .topbar .head-right{gap:6px}
+ html[data-desktop-nav=side] .topbar .plan-period .period-trigger{gap:6px;padding-inline:8px 6px}
+ html[data-desktop-nav=side] .topbar .month-nav{flex:0 1 auto;width:auto}
+ html[data-desktop-nav=side] .topbar .month-nav .month-label{min-width:0;padding-inline:2px;white-space:nowrap}
+}
+/* Pulido de PC: una sola tarjeta para todos los resúmenes, rótulos de cifra sin pastilla (la única pastilla es la variación),
+   títulos de bloque al mismo tamaño y sombra corta, porque la tarjeta ya tiene borde. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]:not([data-mode=dark]){--card-lift:0 1px 2px oklch(.21008 .03176 264.66 / .05),0 4px 12px -4px oklch(.21008 .03176 264.66 / .07)}
+ html[data-mode=dark][data-desktop-nav=side]{--card-lift:0 1px 2px oklch(0 0 0 / .4),0 6px 16px -8px oklch(0 0 0 / .5)}
+ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary .label.label{padding-inline:0;border-radius:0;background:transparent;color:var(--muted)}
+ html[data-desktop-nav=side] .analysis-detail>summary>span{font-size:var(--type-section);letter-spacing:-.015em}
+ html[data-desktop-nav=side] #tab-shop .shop-summary{padding:var(--section-card-pad);border:1px solid var(--border);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #tab-shop #shopMain:not([style*="--list"]) .shop-summary{background:var(--surface)}
+ html[data-desktop-nav=side] #tab-shop #shopMain[style*="--list"] .shop-summary{background:color-mix(in oklab,var(--list) 6%,var(--surface))}
+ html[data-desktop-nav=side] .shop-sum-total{font-size:2.5rem;letter-spacing:-.04em}
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-activity.dashboard-activity{border:1px solid var(--border)}
+ /* «Ajustes» ya está en la cabecera. */
+ html[data-desktop-nav=side] .settings-home>.section-title{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+/* Cuadrícula de la cabecera de PC: barra lateral y contenido comparten las mismas tres líneas.
+   Controles de 40 px (plegar, período, mes) en una fila a 8 px del panel; gato, título y selectores en el mismo eje;
+   «Nuevo movimiento» y el panel empiezan a la misma altura. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side]{--head-gap:8px;--head-top:calc(var(--side-pad) + 4px)}
+ html[data-desktop-nav=side] .topbar{border:0}
+ html[data-desktop-nav=side] .topbar>.wrap:first-child{min-height:0;height:calc(var(--head-top) + var(--side-slot) + var(--head-gap));padding-block:var(--head-top) var(--head-gap);border-block:0}
+ html[data-desktop-nav=side] .topbar .head-right:is(*,#_){height:var(--side-slot);align-items:stretch}
+ html[data-desktop-nav=side] .topbar :is(.plan-period,.month-nav,.year-nav):not([hidden]){box-sizing:border-box;height:var(--side-slot);min-height:0;padding-block:1px}
+ html[data-desktop-nav=side] .topbar :is(.plan-period,.month-nav,.year-nav) :is(button,.year-label){height:100%;min-height:0}
+ html[data-desktop-nav=side] #desktopSidebar{padding-top:var(--head-top)}
+ .side-head{margin-bottom:var(--head-gap)}
+ .side-create{margin-bottom:12px}
+ html:not([data-sidebar-rail]) .side-brand{top:-4px}
+ /* Selectores con el mismo gris que la sección elegida en la barra (.side-ind). */
+ html[data-desktop-nav=side] .topbar .head-right :is(.plan-period,.month-nav,.year-nav){border-color:transparent;border-radius:var(--radius-row);background:color-mix(in srgb,var(--text) 8%,transparent);box-shadow:none}
+ html[data-desktop-nav=side] .topbar .head-right :is(.period-trigger[aria-expanded=true],.month-label.open){background:color-mix(in srgb,var(--text) 6%,transparent)}
+ @media(hover:hover){html[data-desktop-nav=side] .topbar .head-right :is(.plan-period,.month-nav,.year-nav) button:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}}
+ html:not([data-sidebar-rail])[data-desktop-nav=side] #desktopSidebar{padding-bottom:0}
+ html[data-desktop-nav=side] #tab-dashboard .act-plot{margin-inline-start:0}
+}
+/* El marco alrededor de las tarjetas mide lo mismo por los cuatro lados. */
+@media(min-width:1050px){
+ html[data-desktop-nav=side]{--page-gutter:24px}
+ html[data-desktop-nav=side] main.wrap{padding-block:24px}
+}
+/* Bordes que la vista sigue: importes, iconos y líneas terminan donde termina su tarjeta. */
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* Con bordes fundidos, la primera columna fija tapaba la última línea. */
+ .year-table{border-collapse:separate;border-spacing:0}
+ html[data-desktop-nav=side] .cat-row>.grip{margin-inline:-7px 7px}
+ html[data-desktop-nav=side] .cat-row>.row-acts{margin-inline:9px -9px}
+ /* El importe llega al borde y cede 30 px solo cuando aparecen las opciones de su fila. */
+ @media(hover:hover){
+  html[data-desktop-nav=side] #movBody.mov-history:not(.selecting) .ledger-row{grid-template-columns:minmax(0,1fr)}
+  html[data-desktop-nav=side] #movBody:not(.selecting) .history-options{position:absolute;inset-inline-end:0;top:50%;margin-top:-16px}
+  html[data-desktop-nav=side] #movBody .ledger-amount{transition:translate var(--motion-fast) var(--motion-ease)}
+  html[data-desktop-nav=side] #movBody:not(.selecting) .ledger-row:is(:hover,:focus-within,:has(>.ledger-entry[aria-pressed=true]),:has(>.history-options[aria-expanded=true])) .ledger-amount{translate:-30px 0}
+  html[dir=rtl][data-desktop-nav=side] #movBody:not(.selecting) .ledger-row:is(:hover,:focus-within,:has(>.ledger-entry[aria-pressed=true]),:has(>.history-options[aria-expanded=true])) .ledger-amount{translate:30px 0}
+ }
+}
+@media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #movBody .ledger-amount{transition:none}}

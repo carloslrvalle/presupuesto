@@ -165,7 +165,7 @@ function updateDesktopNavigation(){
  const tab=activeTab();
  const nextTitle=desktopSectionNames[tab]||$(`#tabs [data-tab="${tab}"]`)?.getAttribute('aria-label')||'';
  if(desktopSectionTitle.textContent&&nextTitle!==desktopSectionTitle.textContent&&!reduceMotion())desktopSectionTitle.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,0,0,1)'});
- desktopSectionTitle.textContent=desktopSectionNames[tab]||$(`#tabs [data-tab="${tab}"]`)?.getAttribute('aria-label')||'';
+ desktopSectionTitle.textContent=nextTitle;
  queueRecentFit();
  mobileGreeting.lastElementChild.textContent=mobileGreeting.lastElementChild.title=profOf(activeProfile).name;
  // Fila de cuenta: el correo con sesión; sin ella, este dispositivo.

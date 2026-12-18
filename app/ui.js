@@ -16,12 +16,22 @@ function planningHeader(){
  // En PC el año de Análisis va en la fila del título, como el período en las demás secciones; en el móvil vuelve a su barra.
  const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=!compact&&activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
  if(yearNav&&yearNav.parentElement!==yearHome)yearHome.append(yearNav);
- const cy=cycleView(),headerCycle=displayedCycle(),cycleWord=headerCycle&&!(cy&&!compact); // En PC el selector de período ya dice «Ciclo · día N»: el mes no lo repite.
+ const cy=cycleView(),headerCycle=displayedCycle();
+ // Metas y las vistas por mes no usan el ciclo: ahí solo se muestra el mes.
+ const modeControl=$('.topbar [data-plan-controls]');if(modeControl)modeControl.hidden=activeTab()==='goals'||cycleEnabled()&&!headerCycle;
  const monthLabel=$('#monthLabel');
- monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):cycleWord?'Ciclo · '+monthShort(currentMonth):compact?monthShort(currentMonth):monthLong(currentMonth);
+ // Un ciclo se nombra por sus fechas: el mes de cierre solo contradice el día de hoy.
+ const range=headerCycle?shortPeriodLabel(currentMonth):'';
+ monthLabel.toggleAttribute('data-cycle',headerCycle);
+ if(headerCycle&&compact){
+  // El año va arriba, junto a «Ciclo»: así la píldora cabe a 320 px sin partir el nombre.
+  const [,dates,year='']=range.match(/^(.*?),?(?: (\d{4}))?$/);
+  monthLabel.innerHTML=`<span class="month-cycle"><small>${tr('Ciclo')} ${year}</small><span>${dates}</span></span>`;
+ }
+ else monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):range||(compact?monthShort(currentMonth):monthLong(currentMonth));
  monthLabel.title=bothCycles?'Elegir mes de cierre de los períodos de ambos usuarios':headerCycle?cycleLabel(currentMonth):'Elegir mes';
  if(compact){
-   monthLabel.setAttribute('aria-label',monthLabel.textContent+', elegir período');
+   monthLabel.setAttribute('aria-label',(range?tr('Ciclo')+' '+range:monthLabel.textContent)+', elegir período');
    monthLabel.setAttribute('aria-description',bothCycles?'Mes de cierre de ambos usuarios':headerCycle?cycleLabel(currentMonth):monthLong(currentMonth));
  }else{
    monthLabel.removeAttribute('aria-label');
@@ -32,12 +42,13 @@ function planningHeader(){
  [cy?'Ingresos del ciclo':'Ingresos del mes',cy?'Gastos del ciclo':'Gastos del mes','Saldo acumulado','Tasa de ahorro'].forEach((text,i)=>{if(!labels[i])return;for(const node of labels[i].childNodes)if(node.nodeType===Node.TEXT_NODE&&node.textContent.trim()){node.textContent=text;break;}});
  const copy=$('#btnCopyPrev span');if(copy)copy.textContent=cy?'Copiar ciclo anterior':'Copiar mes anterior';
 }
-function shortPeriodLabel(m){const p=cyclePeriod(m);return p.start.slice(0,4)!==p.end.slice(0,4)?cycleLabel(m):[p.start,p.end].map(d=>fmtDateLong(d).replace(/\s+\d{4}$/,'')).join(' – ');}
+// «15 dic – 14 ene»; el año de cierre aparece solo si no es el actual.
+function shortPeriodLabel(m){const p=cyclePeriod(m),y=p.end.slice(0,4);return fmtDayMonth(p.start)+' – '+fmtDayMonth(p.end)+(y===todayISO().slice(0,4)?'':L(' ',', ')+y);}
 function renderPeriodControls(){
  const cy=cycleEnabled();
  document.querySelectorAll('[data-plan-controls]').forEach(el=>{
   el.dataset.periodMode=cy?'cycle':'calendar';
-  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo · día '+cycleDay():'Mes calendario'}</span>${ic('chevron-down')}</button>${cy?`<span class="period-range" title="${cycleLabel(currentMonth)}">${shortPeriodLabel(currentMonth)}</span>`:''}`;
+  el.innerHTML=`<button type="button" class="btn period-trigger" data-period-open aria-haspopup="dialog" aria-controls="periodDialog">${ic('calendar-days')}<span>${cy?'Ciclo de sueldo':'Mes calendario'}</span>${ic('chevron-down')}</button>${cy?`<span class="period-range" title="${cycleLabel(currentMonth)}">${shortPeriodLabel(currentMonth)}</span>`:''}`;
  });
  planningHeader();
 }

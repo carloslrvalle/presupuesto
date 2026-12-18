@@ -1285,6 +1285,6 @@ function updateCreationControls(){
   if(focused)button.focus({preventScroll:true});
  }
  // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
- button.hidden=bothMode||tab==='settings'||(tab==='cats'&&!side)||(tab==='goals'&&!side&&!$('#btnNewGoal').hidden);
+ button.hidden=bothMode||(tab==='settings'&&!side)||(tab==='cats'&&!side)||(tab==='goals'&&!side&&!$('#btnNewGoal').hidden);
  button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');
 }

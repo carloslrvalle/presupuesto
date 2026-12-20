@@ -723,7 +723,7 @@ function renderSelUI(){
   if (!selMode) return;
   const selTot = selSet.size ? ' · ' + fmt(sum(state.transactions.filter(t => selSet.has(t.id)))) : '';
   selBar.innerHTML = `<span><b>${selSet.size}</b> ${selSet.size === 1 ? 'seleccionado' : 'seleccionados'}${selTot}</span>` +
-    `<button class="btn sm" data-sel="all" title="Seleccionar todos">${ic('check-check')}<span class="hide-m"> Todos</span></button><button class="btn sm danger" data-sel="del"${selSet.size ? '' : ' disabled'}>${ic('trash-2')} Borrar</button>`;
+    `<button class="btn sm" data-sel="all" title="Seleccionar todos">${ic('check-check')}<span class="hide-m"> Todos</span></button><button class="btn sm danger" data-sel="del"${selSet.size ? '' : ' disabled'}>${ic('trash-2')} Eliminar</button>`;
 }
 $('#btnSelect').onclick = () => setSelMode(!selMode);
 selBar.addEventListener('click', async e => {
@@ -738,11 +738,11 @@ selBar.addEventListener('click', async e => {
     return;
   }
   const ids = [...selSet], profile = activeProfile; if (!ids.length) return;
-  if (!(await ask({title:`¿Borrar ${plural(ids.length, 'movimiento')}?`, msg:'Podrás deshacerlo desde el aviso de abajo.'}))) return;
+  if (!(await ask({title:`¿Eliminar ${plural(ids.length, 'movimiento')}?`, msg:'Podrás deshacerlo desde el aviso de abajo.'}))) return;
   if(activeProfile !== profile)return;
   let restore;
   if (!saveChange(() => { restore = removeTransactions(ids); return !!restore; })) return;
-  selMode = false; selSet.clear(); renderSelUI(); renderAll();
+  selMode = false; selSet.clear(); renderSelUI(); renderAll(); $('#btnSelect').focus({preventScroll:true});
   toast(`${plural(ids.length, 'movimiento')} ${ids.length === 1 ? 'eliminado' : 'eliminados'}`, {icon:'trash-2', action:'Deshacer', onAction: () => {
     if (activeProfile === profile && saveChange(restore)){ renderAll(); toast('Movimientos restaurados', {icon:'undo-2'}); }
   }});
@@ -992,7 +992,7 @@ function renderQuick(){
   const list = quickOK ? quickPicks(txType) : [];
   el.hidden = !list.length;
   el.innerHTML = list.length ? `<div class="quick-head"><span class="q-l">Frecuentes</span>${list.length>3?`<button type="button" class="quick-toggle" data-quick-toggle aria-controls="txQuickItems" aria-expanded="${quickExpanded}">${quickExpanded?'Ver menos':'Ver más'}</button>`:''}</div><div class="quick-items" id="txQuickItems">` + (quickExpanded?list:list.slice(0,3)).map((t, i) => { const c = getCat(t.catId);
-    return `<button type="button" class="q-chip" tabindex="${i ? -1 : 0}" data-quick="${esc(t.id)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span><span class="q-copy">${esc(t.desc || c.name)}<small>${esc(t.method||'Sin especificar')}</small></span><b>${fmt(t.amount)}</b></button>`; }).join('')+'</div>' : '';
+    return `<button type="button" class="q-chip" tabindex="${i ? -1 : 0}" data-quick="${esc(t.id)}" title="${esc(`${t.desc || c.name} · ${t.method || 'Sin especificar'}`)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span><span class="q-copy">${esc(t.desc || c.name)}<small>${esc(t.method||'Sin especificar')}</small></span><b>${fmt(t.amount)}</b></button>`; }).join('')+'</div>' : '';
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-quick-toggle]'))return;quickExpanded=!quickExpanded;renderQuick();$('#txQuick [data-quick-toggle]')?.focus({preventScroll:true});});
 
@@ -1064,8 +1064,14 @@ function exitMovementRow(id){
   return row.animate(reduced ? [{opacity:1,easing:MOTION.ease},{opacity:0}] : [{opacity:1,height:h,easing:MOTION.ease},{opacity:0,height:h,offset:MOTION.fast / (MOTION.fast + MOTION.popup),easing:MOTION.ease},{opacity:0,height:'0px',paddingTop:0,paddingBottom:0,marginTop:0,marginBottom:0}],
     {duration:reduced ? MOTION.fast : MOTION.fast + MOTION.popup, fill:'forwards'}).finished.catch(() => {});
 }
+// Al quitar una fila, el foco pasa a la que ocupa su lugar (o a la anterior) y no al inicio de la página.
+function focusRowAt(rows, index, target){
+  if (index < 0 || document.activeElement && document.activeElement !== document.body) return;
+  const all = [...document.querySelectorAll(rows)].filter(row => row.getClientRects().length);
+  all[Math.min(index, all.length - 1)]?.querySelector(target)?.focus({preventScroll:true});
+}
 function delTxUndo(id){
-  const profile = activeProfile;
+  const profile = activeProfile, index = [...document.querySelectorAll('#movBody [data-row]')].findIndex(row => row.dataset.row === id);
   const t = state.transactions.find(x => x.id === id);
   if (!t) return false;
   let restore;
@@ -1073,7 +1079,7 @@ function delTxUndo(id){
     renderAll();
     return false;
   }
-  exitMovementRow(id).then(renderAll);
+  exitMovementRow(id).then(() => { renderAll(); focusRowAt('#movBody [data-row]', index, '.history-edit'); });
   toast('Movimiento eliminado', {icon:'trash-2', action:'Deshacer', onAction: () => {
     if (activeProfile !== profile || !saveChange(restore)) return;
     const month = displayedCycle() ? cycleMonthForDate(t.date) : t.date.slice(0,7);
@@ -1255,9 +1261,9 @@ function resizeTxViewport(){
  const root=document.documentElement,vv=window.visualViewport, useVisual=vv&&Math.abs(vv.scale-1)<.02;
  const h=useVisual?vv.height:innerHeight;
  const bottom=useVisual?Math.max(0,Math.ceil(innerHeight-h-vv.offsetTop)):0;
- const zoom=Number(getComputedStyle(root).zoom)||1;
- root.style.setProperty('--visible-bottom',bottom/zoom+'px');
- txDialog.style.setProperty('--tx-viewport',Math.max(0,Math.floor(h)-12)/zoom+'px');
+ // Escribir una variable en la raíz recalcula toda la página: solo cuando cambia.
+ if((root.style.getPropertyValue('--visible-bottom')||'0px')!==bottom+'px')root.style.setProperty('--visible-bottom',bottom+'px');
+ txDialog.style.setProperty('--tx-viewport',Math.max(0,Math.floor(h)-12)+'px');
  // Teclado abierto (o ventana visible muy baja): la hoja oculta lo secundario para que monto, categoría y Guardar sigan a la vista.
  // La referencia es la mayor altura vista con el mismo ancho (un giro de pantalla la reinicia).
  if(txViewportRef.w!==innerWidth)txViewportRef={w:innerWidth,h:0};txViewportRef.h=Math.max(txViewportRef.h,innerHeight,h);

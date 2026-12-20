@@ -241,7 +241,7 @@ function setupSettings(){
  stack.append(advancedDetails);
  backup.querySelector('p').textContent='Descarga una copia para conservarla o restaura un respaldo anterior.';
  danger.querySelector('p').textContent='Borra movimientos y presupuestos del usuario activo. Con sincronización automática, el borrado también se enviará a la nube. Exporta un respaldo antes de continuar.';
- panel('data').append(connection,disclosure('Respaldos y exportación',backup),disclosure('Borrar datos',danger,'settings-danger'));
+ panel('data').append(connection,disclosure('Respaldos y exportación',backup),disclosure('Eliminar datos',danger,'settings-danger'));
  root.addEventListener('click',e=>{const b=e.target.closest('[data-settings-target]');if(b)openSettingsSection(b.dataset.settingsTarget,true);});
  $('#settingsStatus').onclick=()=>{
   openSettingsSection('data',true);

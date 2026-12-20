@@ -374,8 +374,8 @@ $('#btnSignOut').onclick = async () => {
     clearTimeout(pushTimer);
     if (sessionActive() && navigator.onLine !== false){ await pushProfile(); if (sync.pending && !syncConflict()) await pushNow(); }
     const unsent = sync.pending || readSyncConfig().byProf?.p1?.pending || readProfiles().pending || syncConflict() || localRecovery;
-    if (!(await ask(unsent ? {title:'¿Cerrar sesión y perder cambios?', msg:'Hay cambios que solo están en este dispositivo y se borrarán. Para conservarlos, cancela y sincroniza o exporta un respaldo.', ok:'Borrar y cerrar sesión'}
-      : {title:'¿Cerrar sesión?', msg:'Se borrará la copia de este dispositivo. Tus datos siguen en la nube.', ok:'Cerrar sesión', danger:false, icon:'svg:user'}))) return;
+    if (!(await ask(unsent ? {title:'¿Cerrar sesión y perder cambios?', msg:'Hay cambios que solo están en este dispositivo y se eliminarán. Para conservarlos, cancela y sincroniza o exporta un respaldo.', ok:'Eliminar y cerrar sesión'}
+      : {title:'¿Cerrar sesión?', msg:'Se eliminará la copia de este dispositivo. Tus datos siguen en la nube.', ok:'Cerrar sesión', danger:false, icon:'svg:user'}))) return;
     if (sessionActive()) await accessToken().then(token => cloudFetch('/auth/v1/logout?scope=local', {}, token)).catch(() => {});
     await withSession(() => {
       // Desde aquí esta pestaña ya no puede volver a escribir los datos borrados.

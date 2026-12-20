@@ -11,8 +11,8 @@ function syncPlanningNavigation(name){
 function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
- // La lista de compras y Metas no dependen del mes: tampoco muestran el período en el teléfono.
- $('#monthLabel').closest('.month-nav').hidden=['shop','goals'].includes(activeTab())||!compact&&['analysis','cats','settings'].includes(activeTab());
+ // Compras, Metas, Categorías y Ajustes no dependen del mes: tampoco muestran el período en el teléfono.
+ $('#monthLabel').closest('.month-nav').hidden=['shop','goals','cats','settings'].includes(activeTab())||!compact&&activeTab()==='analysis';
  // En PC el año de Análisis va en la fila del título, como el período en las demás secciones; en el móvil vuelve a su barra.
  const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=!compact&&activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
  if(yearNav&&yearNav.parentElement!==yearHome)yearHome.append(yearNav);
@@ -413,13 +413,24 @@ function clearFieldErrors(root){
 }
 // Mensaje para un importe no válido, o '' si es correcto. empty: aviso si falta ('' = opcional).
 function amountError(input,empty='Ingresa el monto.'){
- const v=input.validity;
- if(v.badInput)return 'Ingresa un número válido.';
- if(!input.value)return empty;
- if(v.stepMismatch)return 'Usa como máximo 2 decimales.';
- if(v.rangeOverflow)return 'El monto es demasiado alto.';
- return Number(input.value)<Number(input.min)||empty&&!(Number(input.value)>0)?(empty?'El monto debe ser mayor que 0.':'El monto no puede ser negativo.'):'';
+ const text=input.value.trim(),value=text[0]==='-'?-1:parseAmount(text);
+ if(input.validity.badInput)return 'Ingresa un número válido.';
+ if(!text)return empty;
+ if(Number.isNaN(value))return /^\d+[.,]\d{3,}$/.test(text)?'Usa como máximo 2 decimales.':'Ingresa un número válido.';
+ if(input.max&&value>Number(input.max))return 'El monto es demasiado alto.';
+ return value<Number(input.min)||empty&&!(value>0)?(empty?'El monto debe ser mayor que 0.':'El monto no puede ser negativo.'):'';
 }
+// Importes: sin comas al editar y con separador de miles en reposo. En el plan de Presupuesto, la salida la atiende su tabla.
+document.addEventListener('focusin',event=>{
+ const input=event.target.closest?.('.budget-input,[data-money]');if(!input?.value.includes(','))return;
+ const all=input.selectionStart===0&&input.selectionEnd===input.value.length;
+ input.value=amountField(parseAmount(input.value))||input.value;
+ if(all)input.select();
+});
+document.addEventListener('focusout',event=>{
+ const input=event.target.closest?.('[data-money]'),amount=input?.value.trim()?parseAmount(input.value):NaN;
+ if(!Number.isNaN(amount))input.value=amountGrouped(amount)||'0';
+});
 for(const type of ['input','change'])document.addEventListener(type,event=>{
  const dialog=event.target.closest?.('dialog');
  if(!dialog?.querySelector('form'))return;
@@ -446,7 +457,7 @@ const nativeShowModal=HTMLDialogElement.prototype.showModal;
 HTMLDialogElement.prototype.showModal=function(){
  this._draft=false;clearFieldErrors(this);
  nativeShowModal.call(this);
- queueMicrotask(()=>{if(this.open)for(const a of document.getAnimations())if(a instanceof CSSTransition&&a.effect?.target===this&&a.transitionProperty!=='visibility')holdUntilPainted(a);}); // visible ya: su primer pintado ocurre antes del recorrido
+ queueMicrotask(()=>{if(this.open)for(const a of this.getAnimations())if(a instanceof CSSTransition&&a.transitionProperty!=='visibility')holdUntilPainted(a);}); // visible ya: su primer pintado ocurre antes del recorrido
 };
 function revealContent(el,kind='fast'){
  return motionAnimate(el,[{opacity:.9,translate:'0 3px'},{opacity:1,translate:'none'}],kind);

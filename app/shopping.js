@@ -103,7 +103,7 @@ enhanceSelect($('#sList'));
 function openShop(x){
   shopEdit = x?.id || null;
   $('#shopTitle').textContent = x ? 'Editar ítem' : 'Nuevo ítem';
-  $('#sName').value = x?.name || ''; $('#sCat').value = x?.cat || ''; $('#sCost').value = x?.cost === 0 ? 0 : amountField(x?.cost);
+  $('#sName').value = x?.name || ''; $('#sCat').value = x?.cat || ''; $('#sCost').value = x?.cost === 0 ? 0 : amountGrouped(x?.cost);
   $('#sLinks').value = (x?.links || []).join('\n'); $('#sNotes').value = x?.notes || ''; $('#sImg').value = x?.img || ''; $('#sDone').checked = !!x?.done; $('#sMore').open = !!(x?.links?.length || x?.img || x?.notes);
   $('#shopDelete').hidden = !x;
   const listId = x ? shopListOf(x).id : shopFilter || shopLists()[0].id;
@@ -170,7 +170,7 @@ $('#shopBody').addEventListener('click', e => {
   // Toda la fila abre el ítem; la casilla, las flechas y los links hacen lo suyo.
   const b = e.target.closest('[data-shop-act]'), rowEl = e.target.closest('[data-shop]');
   if (!rowEl || !b && e.target.closest('a,button')) return;
-  const items = shopItems(), id = rowEl.dataset.shop, act = b ? b.dataset.shopAct : 'edit', i = items.findIndex(x => x.id === id), x = items[i];
+  const items = shopItems(), id = rowEl.dataset.shop, act = b ? b.dataset.shopAct : 'edit', index = [...$('#shopLists').querySelectorAll('.shop-row')].indexOf(rowEl), i = items.findIndex(x => x.id === id), x = items[i];
   if (!x) return;
   if (act === 'edit') return openShop(x);
   // Subir y bajar saltan a la fila vecina del mismo grupo (por comprar o comprados).
@@ -181,14 +181,16 @@ $('#shopBody').addEventListener('click', e => {
   renderShopping();
   const again = $(`[data-shop="${CSS.escape(id)}"] [data-shop-act="${act}"]`);
   (again?.disabled ? again.parentElement.querySelector(':not(:disabled)') : again)?.focus();
+  // Comprado con la lista de comprados plegada: el foco pasa a la fila que ocupa su lugar.
+  if (act === 'done'){ focusRowAt('#shopLists .shop-row', index, '.shop-check'); if (document.activeElement === document.body) $('#shopDone>summary')?.focus({preventScroll:true}); }
 });
 
 $('#shopForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#sName').value.trim(), costText = $('#sCost').value, cost = Math.round(parseFloat(costText) * 100) / 100;
+  const name = $('#sName').value.trim(), costText = $('#sCost').value.trim(), cost = parseAmount(costText), costIssue = amountError($('#sCost'), '');
   const links = $('#sLinks').value.split(/\s+/).filter(Boolean), bad = links.find(u => !shopUrl(u));
   if (!name) return fieldError($('#sName'), 'Ponle un nombre al ítem');
-  if (costText && !(cost >= 0)) return fieldError($('#sCost'), 'Ingresa un costo válido');
+  if (costIssue) return fieldError($('#sCost'), costIssue);
   if (bad) return toast(`Revisa este link: ${bad}`);
   const img = shopPhotoUrl($('#sImg').value.trim()) || (!shopImgs({links}).length && links.map(shopPhotoUrl).includes(shopPhotoFound) ? shopPhotoFound : '');
   if (img && !shopUrl(img)) return fieldError($('#sImg'), 'La imagen debe ser un link que empiece con https://');

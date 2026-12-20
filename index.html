@@ -144,7 +144,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
   <section class="tab" id="tab-movs">
     <div class="toolbar" id="movementToolbar">
       <div class="vseg" id="movView" role="group" aria-label="Vista de movimientos"><span class="vseg-ind" aria-hidden="true"></span><button type="button" data-view="list" aria-label="Lista" title="Lista" aria-pressed="true" class="active"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg><span class="mov-view-label">Lista</span></button><button type="button" data-view="cal" aria-label="Calendario" title="Calendario" aria-pressed="false"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg><span class="mov-view-label">Calendario</span></button></div>
-      <button class="btn" id="btnSelect" aria-label="Seleccionar movimientos" aria-pressed="false" title="Seleccionar varios para borrarlos"><span class="sel-ic"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="sel-t">Seleccionar</span></button>
+      <button class="btn" id="btnSelect" aria-label="Seleccionar movimientos" aria-pressed="false" title="Seleccionar varios para eliminarlos"><span class="sel-ic"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 5h8"/><path d="M13 12h8"/><path d="M13 19h8"/><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/></svg></span><span class="sel-t">Seleccionar</span></button>
     </div>
     <div class="mview" id="view-list">
       <div class="toolbar mov-filters" id="movementFilters">
@@ -318,7 +318,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <div class="card">
         <h3><span class="ui-ic" data-e="🧹"></span>Zona de peligro</h3>
         <p class="small muted">Borra todos los movimientos y presupuestos de este navegador (las categorías se mantienen).</p>
-        <button class="btn danger" id="btnWipe">Borrar movimientos y presupuestos</button>
+        <button class="btn danger" id="btnWipe">Eliminar movimientos y presupuestos</button>
       </div>
     </div>
     <p class="app-ver small muted" id="appVer"></p>
@@ -390,8 +390,9 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     <div class="field" id="frameField"><label>Color</label>
       <button type="button" class="acc-head" id="frameHead" aria-haspopup="dialog" aria-controls="colorDialog"><span class="acc-sw" id="frameSw"></span><span id="frameName" style="flex:1;text-align:left"></span><span class="small muted">Cambiar</span><svg class="vi chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>
       <button type="button" class="frame-reset" id="frameReset" hidden><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg><span>Usar color del tema</span></button></div>
-    <div class="field"><label>Ícono</label>
-      <div class="icon-acc" id="emojiGrid"></div></div>
+    <div class="field"><label for="iconSearch">Ícono</label>
+      <input type="search" id="iconSearch" placeholder="Buscar ícono" autocomplete="off">
+      <div class="icon-acc" id="emojiGrid"></div><p class="muted small" id="iconNone" role="status"></p></div>
   </div>
 </dialog>
 
@@ -408,11 +409,11 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
         <button type="button" class="goal-icon-btn" id="gIcon" aria-label="Elegir ícono" title="Ícono"></button>
         <div class="field"><label for="gName">Nombre</label><input type="text" id="gName" maxlength="60" autocomplete="off" placeholder="Ej. Fondo de emergencia"></div>
       </div>
-      <div class="field"><label for="gTarget">Monto objetivo</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="number" id="gTarget" class="amount-input" inputmode="decimal" min="0.01" max="99999999.99" step="0.01" placeholder="0.00" autocomplete="off"></div></div>
+      <div class="field"><label for="gTarget">Monto objetivo</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="text" id="gTarget" data-money class="amount-input" inputmode="decimal" min="0.01" max="99999999.99" placeholder="0.00" autocomplete="off"></div></div>
       <div class="field"><label for="gDeadline">Fecha límite (opcional)</label><input type="date" id="gDeadline"><output class="small muted" id="gPlan" for="gTarget gDeadline gInitial"></output></div>
       <div class="field share-field"><label class="check"><input type="checkbox" id="gShared"> <span id="gSharedLbl">Compartir con el otro usuario</span></label></div>
       <details class="dlg-more" id="gMore"><summary>Más opciones</summary><div class="dlg-more-body">
-      <div class="field"><label for="gInitial">Ya ahorrado (S/)</label><input type="number" id="gInitial" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="0.00" autocomplete="off"></div>
+      <div class="field"><label for="gInitial">Ya ahorrado (S/)</label><input type="text" id="gInitial" data-money inputmode="decimal" min="0" max="99999999.99" placeholder="0.00" autocomplete="off"></div>
       <div class="field"><label id="gPrioLabel">Importancia</label><div class="seg prio-seg" id="gPrio" role="group" aria-labelledby="gPrioLabel"></div><div class="small muted" id="gPrioHint"></div></div>
       </div></details>
     </div>
@@ -432,7 +433,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <div class="field" id="sListField"><label for="sList">Lista</label><select id="sList" aria-label="Lista"></select></div>
       <div class="row2">
         <div class="field"><label for="sCat">Categoría (opcional)</label><input type="text" id="sCat" maxlength="40" placeholder="Ej. Periféricos" autocomplete="off"></div>
-        <div class="field"><label for="sCost">Costo estimado (S/)</label><input type="number" id="sCost" min="0" step="0.01" placeholder="0.00"></div>
+        <div class="field"><label for="sCost">Costo estimado (S/)</label><input type="text" id="sCost" data-money inputmode="decimal" min="0" max="99999999.99" placeholder="0.00" autocomplete="off"></div>
       </div>
       <div class="shop-cat-sugs" id="shopCatSugs" role="group" aria-label="Categorías usadas" hidden></div>
       <details class="dlg-more" id="sMore"><summary>Links, imagen y notas</summary><div class="dlg-more-body">
@@ -487,7 +488,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
         <button type="button" class="goal-icon-btn" id="ncIcon" aria-label="Elegir ícono" title="Ícono"></button>
         <div class="field"><label for="ncName">Nombre</label><input type="text" id="ncName" maxlength="60" autocomplete="off" placeholder="Ej. Mascotas"></div>
       </div>
-      <div class="field"><label for="ncAmount" id="ncAmountLabel">Presupuesto al mes (opcional)</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="number" id="ncAmount" class="amount-input" inputmode="decimal" min="0" max="99999999.99" step="0.01" placeholder="0.00" autocomplete="off"></div><small class="muted" id="ncFrom"></small></div>
+      <div class="field"><label for="ncAmount" id="ncAmountLabel">Presupuesto al mes (opcional)</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="text" id="ncAmount" data-money class="amount-input" inputmode="decimal" min="0" max="99999999.99" placeholder="0.00" autocomplete="off"></div><small class="muted" id="ncFrom"></small></div>
     </div>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div>
   </form>
@@ -498,7 +499,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     <div class="dlg-head"><h3 style="margin:0" id="wdTitle">Retirar de la meta</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
       <p class="small muted" id="wdHint" style="margin:0"></p>
-      <div class="field"><label for="wdAmount">Monto a retirar</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="number" id="wdAmount" class="amount-input" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00"></div></div>
+      <div class="field"><label for="wdAmount">Monto a retirar</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="text" id="wdAmount" data-money class="amount-input" inputmode="decimal" min="0.01" placeholder="0.00" autocomplete="off"></div></div>
       <div class="field"><label>Fecha</label><input type="date" id="wdDate"></div>
       <div class="field"><label>Motivo (opcional)</label><input type="text" id="wdNote" placeholder="Ej. Emergencia médica"></div>
     </div>

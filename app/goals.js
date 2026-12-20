@@ -111,7 +111,7 @@ $('#gPrio').addEventListener('click', e => { const b = e.target.closest('[data-p
 function paintGoalIcon(){ const b = $('#gIcon'); b.innerHTML = iconHTML(gIcon, gColor); b.style.background = soft(gColor); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
 // Cuánto ahorrar al mes con los datos del formulario; el mismo cálculo que «Ahorra al mes» en la tarjeta.
 function paintGoalPlan(){
-  const target = Number($('#gTarget').value) || 0, initial = Number($('#gInitial').value) || 0, date = $('#gDeadline').value, g = goalEdit && state.goals.find(x => x.id === goalEdit);
+  const target = parseAmount($('#gTarget').value) || 0, initial = parseAmount($('#gInitial').value) || 0, date = $('#gDeadline').value, g = goalEdit && state.goals.find(x => x.id === goalEdit);
   const left = target - initial - (g ? goalSaved(g) - (Number(g.initial) || 0) : 0), months = date && date >= todayISO() ? monthsBetween(thisMonth(), date.slice(0, 7)) + 1 : 0;
   $('#gPlan').textContent = date && !months ? 'La fecha ya pasó.' : !(target > 0) || !date ? 'Con un monto y una fecha verás cuánto ahorrar al mes.'
     : left <= 0 ? 'Ya tienes el monto completo.' : months === 1 ? `Ahorra ${fmt(left)} este mes.` : `Ahorra ${fmt(left / months)} al mes durante ${months} meses.`;
@@ -121,8 +121,8 @@ function openGoal(id){
   const g = id ? state.goals.find(x => x.id === id) : null; goalEdit = g ? g.id : null;
   gIcon = g ? g.icon : 'svg:target'; gColor = g ? g.color : PALETTE[(state.goals.length + 2) % PALETTE.length];
   $('#goalTitle').textContent = g ? 'Editar meta' : 'Nueva meta';
-  $('#gName').value = g ? g.name : ''; $('#gTarget').value = amountField(g?.target);
-  $('#gInitial').value = amountField(g?.initial); $('#gDeadline').value = (g && g.deadline) || '';
+  $('#gName').value = g ? g.name : ''; $('#gTarget').value = amountGrouped(g?.target);
+  $('#gInitial').value = amountGrouped(g?.initial); $('#gDeadline').value = (g && g.deadline) || '';
   $('#goalDelete').style.display = g ? '' : 'none';
   gPrio = g ? prioOf(g) : 'norm'; paintPrio(); $('#gMore').open = !!g?.initial || gPrio !== 'norm'; paintGoalPlan();
   $('#gShared').checked = !!(g && g.shared); $('#gShared').closest('.share-field').hidden = !hasPartner(); $('#gSharedLbl').textContent = 'Compartir con ' + profOf(otherProfile()).name;
@@ -131,12 +131,12 @@ function openGoal(id){
 $('#gIcon').onclick = () => openIcon(ic => { gIcon = ic; paintGoalIcon(); }, {color:gColor, soft:true, themeColor: curThemeColorGoal(goalEdit), onColor: col => { gColor = col; paintGoalIcon(); }}, gIcon);
 $('#goalForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#gName').value.trim(), target = Math.round(parseFloat($('#gTarget').value) * 100) / 100;
+  const name = $('#gName').value.trim(), target = parseAmount($('#gTarget').value);
   if (!name) return fieldError($('#gName'), 'Ponle un nombre a la meta');
   const targetIssue = amountError($('#gTarget'), 'Ingresa el monto objetivo'), initialIssue = amountError($('#gInitial'), '');
   if (targetIssue) return fieldError($('#gTarget'), targetIssue);
   if (initialIssue) return fieldError($('#gInitial'), initialIssue);
-  const data = {name, target, initial: Math.max(0, parseFloat($('#gInitial').value) || 0), deadline: $('#gDeadline').value || '', icon:gIcon, color:gColor, prio:gPrio, shared:$('#gShared').checked || undefined};
+  const data = {name, target, initial: parseAmount($('#gInitial').value) || 0, deadline: $('#gDeadline').value || '', icon:gIcon, color:gColor, prio:gPrio, shared:$('#gShared').checked || undefined};
   const previous = goalEdit && state.goals.find(g => g.id === goalEdit);
   if (goalEdit && !previous) return toast('⚠️ La meta ya no está disponible.');
   const otherContribution = previous?.shared && !data.shared ? goalSplit(previous)[otherProfile()] : 0;
@@ -188,7 +188,7 @@ $('#wdForm').addEventListener('submit', e => {
   const date = $('#wdDate').value || todayISO();
   if (date > todayISO()) return toast('El retiro debe tener fecha de hoy o anterior');
   // Céntimos enteros: el saldo mostrado, el máximo del campo y esta validación coinciden.
-  const cents = Math.round(parseFloat($('#wdAmount').value) * 100), haveCents = Math.round(goalSaved(g) * 100), a = cents / 100;
+  const cents = Math.round(parseAmount($('#wdAmount').value) * 100), haveCents = Math.round(goalSaved(g) * 100), a = cents / 100;
   const issue = cents > haveCents ? '' : amountError($('#wdAmount'));
   if (issue) return fieldError($('#wdAmount'), issue);
   if (cents > haveCents) return fieldError($('#wdAmount'), `Solo tienes ${fmt(haveCents / 100)} en esta meta`);
@@ -219,14 +219,14 @@ function maybeMonthClose(){
   const inc = sum(txs.filter(t => t.type === 'income')), exp = spendSum(txs), bExp = planSpendTotal(pm, cy), sv = cy?cycleSavings(pm):savingsOf(pm), cash = cy?cycleBalance(pm):balanceOfMonth(pm);
   const result = cash.result, positive = result > .005;
   $('#clTitle').textContent = cy?'Cierre del ciclo':'Cierre de ' + monthLong(pm).toLowerCase();
-  const k = (l,v,cls='',tone='neutral') => `<div data-tone="${tone}"><span>${l}</span><b class="${cls}">${v}</b></div>`;
+  const row = (l,v,neg) => `<li><span>${l}</span><b${neg ? ' class="neg"' : ''}>${v}</b></li>`;
   $('#clBody').innerHTML = `<p class="cl-context">${esc(profOf(activeProfile).name)} · ${cy?cycleLabel(pm):"Movimientos registrados de "+monthLong(pm).toLowerCase()}</p>
-    <div class="cl-hero" data-tone="${result < -.005 ? 'bad' : positive ? 'good' : 'neutral'}">${ic(result < -.005 ? 'triangle-alert' : positive ? 'check' : 'minus')}<div><span>Resultado ${cy?"del ciclo":"del mes"}</span><b>${fmt(result)}</b><span>${result < -.005 ? 'Los gastos superaron los ingresos del período.' : positive ? 'Ingresos menos gastos registrados.' : 'Ingresos y gastos en equilibrio.'}</span></div></div>
-    <div class="cd-stats">${k('Ingresos',fmt(inc),'pos','income')}${k('Gastos',fmt(exp),'neg','expense')}${k(saveMode() === 'set' ? 'Ahorro separado' : 'Ahorro del mes',fmt(sv.saved),sv.saved < 0 ? 'neg' : '',sv.saved < 0 ? 'deficit' : 'saving')}</div>
-    <div class="cl-balances">${k('Saldo anterior',fmt(cash.previous),'','previous')}${k('Saldo al cierre',fmt(cash.total),cash.total < 0 ? 'neg' : '',cash.total < 0 ? 'deficit' : 'previous')}</div>
+    <div class="cl-hero"><span>Resultado ${cy?"del ciclo":"del mes"}</span><b${result < -.005 ? ' class="neg"' : ''}>${fmt(result)}</b><span>${result < -.005 ? 'Los gastos superaron los ingresos del período.' : positive ? 'Ingresos menos gastos registrados.' : 'Ingresos y gastos en equilibrio.'}</span></div>
     <ul class="cl-summary" aria-label="Balance del mes">
-      <li><span>Presupuesto</span><b class="${bExp > 0 && exp > bExp + .005 ? 'neg' : ''}">${bExp <= 0 ? 'Sin definir' : Math.abs(exp-bExp)<.005 ? 'Completo' : exp > bExp ? fmt(exp-bExp) + ' de exceso' : fmt(bExp-exp) + ' disponibles'}</b></li>
-      ${sv.pct ? `<li><span>Meta de ahorro · ${sv.pct}%</span><b>${sv.base <= 0 ? 'Sin ingresos' : sv.saved >= sv.target-.005 ? 'Cumplida' : 'Faltan ' + fmt(sv.target-sv.saved)}</b></li>` : ''}
+      ${row('Ingresos',fmt(inc))}${row('Gastos',fmt(exp))}${row(saveMode() === 'set' ? 'Ahorro separado' : 'Ahorro del mes',fmt(sv.saved),sv.saved < 0)}
+      ${row('Saldo anterior',fmt(cash.previous),cash.previous < 0)}${row('Saldo al cierre',fmt(cash.total),cash.total < 0)}
+      ${row('Presupuesto',bExp <= 0 ? 'Sin definir' : Math.abs(exp-bExp)<.005 ? 'Completo' : exp > bExp ? fmt(exp-bExp) + ' de exceso' : fmt(bExp-exp) + ' disponibles',bExp > 0 && exp > bExp + .005)}
+      ${sv.pct ? row(`Meta de ahorro · ${sv.pct}%`,sv.base <= 0 ? 'Sin ingresos' : sv.saved >= sv.target-.005 ? 'Cumplida' : 'Faltan ' + fmt(sv.target-sv.saved)) : ''}
     </ul>`;
   dialog.dataset.month = pm;dialog.dataset.cycle=String(cy);dialog.querySelector('[data-cl=an]').textContent=cy?'Ver presupuesto':'Ver análisis';
   dialog.showModal();

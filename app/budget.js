@@ -151,13 +151,7 @@ $('#tab-budget').addEventListener('input', e => {
   inp.setCustomValidity('');
   inp.closest('tr').style.setProperty('--budget-plan-ch',amountCh(inp.value));
 });
-// Al editar, el monto va sin comas; en reposo, con separador de miles.
-$('#tab-budget').addEventListener('focusin', e => {
-  const inp = e.target.closest('.budget-input'); if (!inp || !inp.value.includes(',')) return;
-  const all = inp.selectionStart === 0 && inp.selectionEnd === inp.value.length;
-  inp.value = inp.value.replaceAll(',', '');
-  if (all) inp.select();
-});
+// En reposo el monto lleva separador de miles; al editar lo quita el manejador común de ui.js.
 $('#tab-budget').addEventListener('focusout', e => {
   const inp = e.target.closest('.budget-input'), amount = inp ? parseAmount(inp.value) : NaN;
   if (Number.isNaN(amount)) return;
@@ -205,7 +199,8 @@ $('#btnCopyPrev').onclick = async () => {
   }});
 };
 $('#btnSetDefault').onclick = () => {
-  const cycle = cycleView();
+  const cycle = cycleView(), profile = activeProfile, day = cycle && cycleDay();
+  const before = cycle ? cycleConfig().defaults?.[day] : new Map(state.categories.map(c => [c.id, c.defaultBudget]));
   if(!saveChange(() => {
     if(cycle){
       const config=cycleConfig(),defaults={...(config.defaults||{})};
@@ -215,7 +210,21 @@ $('#btnSetDefault').onclick = () => {
       state.categories.forEach(c => { if (payActive(c, currentMonth) && !isArch(c, currentMonth)) c.defaultBudget = getBudget(currentMonth, c.id); });
     }
   }))return;
-  renderAll();toast(cycle?'Base guardada para los próximos ciclos':'Guardado como presupuesto base 📌');
+  renderAll();toast(cycle?'Base guardada para los próximos ciclos':'Guardado como presupuesto base 📌',{action:'Deshacer',onAction:()=>{
+    if(activeProfile!==profile || localRecovery || localTabChanged)return;
+    const restored = saveChange(()=>{
+      if(cycle){
+        const config=cycleConfig(),defaults={...(config.defaults||{})};
+        if(before)defaults[day]=before; else delete defaults[day];
+        state.settings.budgetCycle={...config,defaults};
+      }else for(const c of state.categories){
+        if(!before.has(c.id))continue;
+        if(before.get(c.id)===undefined)delete c.defaultBudget; else c.defaultBudget=before.get(c.id);
+      }
+    });
+    renderAll();
+    if(restored)toast('Presupuesto base anterior restaurado');
+  }});
 };
 
 /* ---------- Categorías ---------- */
@@ -421,8 +430,8 @@ $('#tab-cats').addEventListener('click', async e => {
   if (ua){ const c = state.categories.find(x => x.id === ua.dataset.unarch); if (c){ const ok = saveChange(() => { delete state.categories.find(x => x.id === c.id).archived; }); renderAll(); if (ok) toast(`«${c.name}» restaurada`, {icon:'archive-restore'}); } return; }
   const ar = e.target.closest('[data-act="arch"]');
   if (ar){ setMenuDisclosure(ar.closest('.cat-actions'),false); const c = state.categories.find(x => x.id === ar.closest('.cat-row').dataset.id); if (!c) return;
-    const row = ar.closest('.cat-row'); await fadeOut(row);
-    const id = c.id, archived = saveChange(() => { c.archived = currentMonth < thisMonth() ? thisMonth() : currentMonth; }); renderAll();
+    const row = ar.closest('.cat-row'), index = [...document.querySelectorAll('#tab-cats .cat-row')].indexOf(row); await fadeOut(row);
+    const id = c.id, archived = saveChange(() => { c.archived = currentMonth < thisMonth() ? thisMonth() : currentMonth; }); renderAll(); focusRowAt('#tab-cats .cat-row', index, '.cat-actions>summary');
     // Tras una reversión el objeto cambia; Deshacer busca la categoría por id.
     if (archived) toast(`«${c.name}» archivada: ya no aparece al registrar ni en el presupuesto`, {icon:'archive', action:'Deshacer', onAction: () => { saveChange(() => { const x = state.categories.find(y => y.id === id); if (x) delete x.archived; }); renderAll(); }});
     return; }
@@ -499,7 +508,7 @@ $('#ncSeg').addEventListener('click', e => { const b = e.target.closest('[data-t
 $('#ncIcon').onclick = () => openIcon(icon => { ncIcon = icon; paintNewCategory(); }, {color:ncColor, soft:true, onColor: color => { ncColor = color; paintNewCategory(); }}, ncIcon);
 $('#newCatForm').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#ncName').value.trim(), issue = amountError($('#ncAmount'), ''), amount = Math.round((Number($('#ncAmount').value) || 0) * 100) / 100;
+  const name = $('#ncName').value.trim(), issue = amountError($('#ncAmount'), ''), amount = parseAmount($('#ncAmount').value) || 0;
   if (!name) return fieldError($('#ncName'), 'Escribe un nombre para la categoría.');
   if (catsOf(ncType).some(c => c.name.toLocaleLowerCase() === name.toLocaleLowerCase())) return fieldError($('#ncName'), 'Ya existe una categoría con ese nombre, incluso si está archivada.');
   if (issue) return fieldError($('#ncAmount'), issue);
@@ -533,15 +542,21 @@ function paintPreview(){
 }
 // Íconos por grupos plegables: solo se dibuja el grupo abierto (evita pintar 277 íconos de golpe)
 const CHEV_D = `<svg class="vi chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${VICONS['chevron-down']}</svg>`;
-const groupHTML = names => names.map(n => `<button type="button" data-icon="svg:${n}" title="${n}">${svgIcon(n, 'currentColor')}</button>`).join('');
+const iconName = n => L((ICON_ES[n] || n).split(',')[0], n.replaceAll('-', ' ')), iconTitle = n => { const t = iconName(n); return t[0].toUpperCase() + t.slice(1); };
+const groupHTML = names => names.map(n => `<button type="button" data-icon="svg:${n}" title="${iconTitle(n)}" aria-label="${iconTitle(n)}">${svgIcon(n, 'currentColor')}</button>`).join('');
 function iconInk(){ return frameCfg && frameCfg.soft ? strokeOn(frameCfg.color) : ''; }
 function renderIconGrid(){
   const g = $('#emojiGrid'), cur = isV(previewIcon) ? previewIcon.slice(4) : '';
+  // Con búsqueda, una sola cuadrícula: coincide el comienzo de cualquier palabra del nombre, sus sinónimos o el grupo.
+  const words = searchText($('#iconSearch').value.trim()).split(/\s+/).filter(Boolean);
+  const found = words.length ? [...new Set(VGROUPS.flatMap(([group, names]) => names.filter(n => { const text = ' ' + searchText([n.replaceAll('-', ' '), ICON_ES[n], group, tr(group)].join(' ')).replaceAll(',', ''); return words.every(w => text.includes(' ' + w)); })))] : null;
+  $('#iconNone').textContent = found && !found.length ? 'Ningún ícono coincide con tu búsqueda.' : '';
+  g.style.color = iconInk();
+  if (found){ g.innerHTML = found.length ? `<div class="ig"><div class="emoji-grid">${groupHTML(found)}</div></div>` : ''; return markSel(); }
   const openIdx = Math.max(0, VGROUPS.findIndex(([, names]) => names.includes(cur)));
   g.innerHTML = VGROUPS.map(([gname, names], i) => `<div class="ig${i === openIdx ? ' open' : ''}" data-g="${i}">
     <button type="button" class="ig-head" aria-expanded="${i === openIdx}"><span class="ig-prev">${names.slice(0, 4).map(n => svgIcon(n, 'currentColor')).join('')}</span><span class="ig-name">${gname}</span><span class="small muted">${names.length}</span>${CHEV_D}</button>
     <div class="acc-body"${i === openIdx ? '' : ' inert'}><div class="acc-in"><div class="emoji-grid">${i === openIdx ? groupHTML(names) : ''}</div></div></div></div>`).join('');
-  g.style.color = iconInk();
   markSel();
   const sel = g.querySelector('.sel'); if (sel) requestAnimationFrame(() => sel.scrollIntoView({block:'nearest'}));
 }
@@ -560,9 +575,11 @@ $('#frameReset').onclick = () => { if (!frameCfg || !frameCfg.themeColor) return
 let iconDirty = false;
 function openIcon(cb, frame, current){
   iconCb = cb; frameCfg = frame || null; previewIcon = current || ''; iconDirty = false;
+  $('#iconSearch').value = '';
   paintPreview(); renderFrameRow(); renderIconGrid(); iconDialog.showModal();
 }
 $('#frameHead').onclick=openFrameColor;
+$('#iconSearch').addEventListener('input', renderIconGrid);
 $('#emojiGrid').addEventListener('click', e => {
   const h = e.target.closest('.ig-head'); if (!h) return;
   const ig = h.parentElement, open = !ig.classList.contains('open');

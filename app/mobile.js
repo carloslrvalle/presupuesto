@@ -190,15 +190,17 @@ function syncMobileTxUI(){
   if(selCat)mobileTxCategory.classList.remove('tx-invalid');
   const category=getCat(selCat),picking=txDialog.classList.contains('category-open');
   // Como en Dime: la píldora toma el color de la categoría y, con el selector abierto, se convierte en «Cerrar».
-  mobileTxCategory.innerHTML=picking?'<span>Cerrar</span>':`${iconHTML(category.icon,category.color)}<span>${selCat?esc(category.name):'Categoría'}</span>`;
+  const pill=picking?'<span>Cerrar</span>':`${iconHTML(category.icon,category.color)}<span>${selCat?esc(category.name):'Categoría'}</span>`;
+  if(mobileTxCategory._pill!==pill)mobileTxCategory.innerHTML=mobileTxCategory._pill=pill;
   mobileTxCategory.classList.toggle('closing',picking);
   mobileTxCategory.setAttribute('aria-label',picking?'Cerrar categorías':'Categoría: '+(selCat?category.name:'Elegir'));
   txDialog.querySelector('.dlg-foot [type=submit]').textContent=editingId?'Guardar cambios':txType==='income'?'Guardar ingreso':'Guardar gasto';
   const amountField=$('#fAmount'),characters=Math.max(1,(amountField.value||'0').length),amountBox=amountField.closest('.tx-amount');
   amountField.style.setProperty('--amount-characters',String(characters));
   // El importe se reduce para caber en una línea, como el escalado mínimo de Dime.
-  const room=Math.max(120,amountBox.clientWidth-130);
-  amountField.style.fontSize=amountBox.clientWidth?Math.round(Math.max(26,Math.min(60,room/(characters*.62))))+'px':'';
+  // Cerrada no tiene ancho, y leerlo obligaría a recalcular la página en cada paso de la apertura.
+  const width=txDialog.open?amountBox.clientWidth:0,room=Math.max(120,width-130);
+  amountField.style.fontSize=width?Math.round(Math.max(26,Math.min(60,room/(characters*.62))))+'px':'';
   const date=$('#fDate').value;
   const shortDate=date?Number(date.slice(8,10))+' '+L(MONTHS_ES[Number(date.slice(5,7))-1].toLowerCase(),MONTHS_ES[Number(date.slice(5,7))-1])+(date.slice(0,4)===todayISO().slice(0,4)?'':' '+date.slice(0,4)):'';
   const dateLabel=date===todayISO()?L('Hoy, ','Today, ')+shortDate:shortDate,trigger=$('#fDateField .dp-trigger');
@@ -210,7 +212,7 @@ function prepareMobileTxUI(){
   txDialog.classList.remove('category-open','options-open');
   txDialog.classList.toggle('note-open',!!$('#fDesc').value);
   mobileTxOptions.setAttribute('aria-expanded','false');mobileTxCategory.setAttribute('aria-expanded','false');
-  txCategoryField.scrollTop=0;mobileTxExtras.scrollTop=0;
+  requestAnimationFrame(()=>{txCategoryField.scrollTop=0;mobileTxExtras.scrollTop=0;}); // con la hoja ya abierta: antes obligaba a un recálculo más
   setMobileTxPanel(txDialog.classList.contains('needs-saving-category')?'category':null,{focus:false});
   syncMobileTxUI();
 }
@@ -788,7 +790,7 @@ mobileBudgetChart.addEventListener('keydown', event => stepMobileChartWeek(event
 const mobileBudgetEditor = document.createElement('dialog');
 mobileBudgetEditor.id = 'mobileBudgetEditor';
 mobileBudgetEditor.setAttribute('aria-labelledby','mobileBudgetEditorTitle');
-mobileBudgetEditor.innerHTML = `<form><div class="dlg-head"><h3 id="mobileBudgetEditorTitle">Editar presupuesto</h3><button type="button" class="iconbtn" aria-label="Cerrar">${ic('x')}</button></div><div class="dlg-body"><p id="mobileBudgetEditorCategory"></p><div class="field"><label for="mobileBudgetAmount">Presupuesto en soles</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input id="mobileBudgetAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" required></div></div><p class="small muted">Se aplica al período que estás viendo.</p></div><div class="dlg-foot"><button type="button" class="btn" data-mobile-budget-cancel>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>`;
+mobileBudgetEditor.innerHTML = `<form novalidate><div class="dlg-head"><h3 id="mobileBudgetEditorTitle">Editar presupuesto</h3><button type="button" class="iconbtn" aria-label="Cerrar">${ic('x')}</button></div><div class="dlg-body"><p id="mobileBudgetEditorCategory"></p><div class="field"><label for="mobileBudgetAmount">Presupuesto en soles</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input id="mobileBudgetAmount" type="text" data-money inputmode="decimal" min="0" max="99999999.99" placeholder="0" autocomplete="off"></div></div><p class="small muted">Se aplica al período que estás viendo.</p></div><div class="dlg-foot"><button type="button" class="btn" data-mobile-budget-cancel>Cancelar</button><button type="submit" class="btn primary">Guardar</button></div></form>`;
 document.body.append(mobileBudgetEditor);
 let mobileBudgetDraft = null;
 mobileBudgetView.addEventListener('click', event => {
@@ -797,7 +799,7 @@ mobileBudgetView.addEventListener('click', event => {
   const id = button.dataset.mobileBudgetEdit;
   mobileBudgetDraft = {id,profile:activeProfile,month:currentMonth,cycle:cycleView()?cycleDay():null};
   $('#mobileBudgetEditorCategory').textContent = getCat(id).name;
-  $('#mobileBudgetAmount').value = amountField(planBudget(currentMonth,id));
+  $('#mobileBudgetAmount').value = amountGrouped(planBudget(currentMonth,id));
   mobileBudgetEditor.showModal();
 });
 mobileBudgetEditor.querySelector('.dlg-head button').onclick = () => mobileBudgetEditor.close();
@@ -808,7 +810,9 @@ mobileBudgetEditor.querySelector('form').onsubmit = event => {
   if (!draft || draft.profile!==activeProfile || draft.month!==currentMonth || draft.cycle!==(cycleView()?cycleDay():null) || !state.categories.some(c=>c.id===draft.id)){
     mobileBudgetEditor.close();toast('El período o perfil cambió. Abre el presupuesto de nuevo.');return;
   }
-  if (!saveBudgetAmount(draft.id,$('#mobileBudgetAmount').value,mobileBudgetEditor)) return;
+  const input = $('#mobileBudgetAmount'), issue = input.value.trim() === '' ? 'Ingresa el monto.' : amountError(input,'');
+  if (issue) return fieldError(input, issue);
+  if (!saveBudgetAmount(draft.id,parseAmount(input.value),mobileBudgetEditor)) return;
   mobileBudgetEditor.close();renderAll();
 };
 mobileBudgetEditor.addEventListener('close', () => {

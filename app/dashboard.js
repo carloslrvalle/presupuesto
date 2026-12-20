@@ -92,21 +92,23 @@ function renderDashboard(){
   }
   renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv});
 
+  const pm = shiftMonth(m, -1), prevRate = planSavings(pm).rate;
+  $('#kBalancePreview').innerHTML = deltaTxt(cash.total, cash.previous, 'balance', pm) || 'Al cierre del período';
+  $('#kSavingsPreview').innerHTML = sv.rate != null && prevRate != null ? deltaTxt(sv.rate, prevRate, 'rate', pm) : (cycleView()?'Sobre tus ingresos del ciclo':'Sobre tus ingresos del mes');
+
   if (mobileLayout.matches){
     if (movView==='cal') renderMobileHomeChart(txOfMonth(m),'month');
     else if (!dirty.has('movs')) renderMovs(false);
+    renderBalanceTrends(trendPeriods(txs, planTx(pm)));
     if (activeTab()==='dashboard') loadChartFor(); // Prepara el script sin crear los gráficos de PC ocultos.
     return;
   }
 
-  const pm = shiftMonth(m, -1), previous = planTx(pm);
+  const previous = planTx(pm);
   $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(previous.filter(t=>t.type==='income')), 'income', pm) || 'Aún sin ingresos';
   const expensePreview = $('#kExpensePreview');
   expensePreview.classList.remove('neg');
   expensePreview.innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
-  $('#kBalancePreview').innerHTML = deltaTxt(cash.total, cash.previous, 'balance', pm) || 'Al cierre del período';
-  const prevRate = planSavings(pm).rate;
-  $('#kSavingsPreview').innerHTML = sv.rate != null && prevRate != null ? deltaTxt(sv.rate, prevRate, 'rate', pm) : (cycleView()?'Sobre tus ingresos del ciclo':'Sobre tus ingresos del mes');
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderCharts(txs, previous);
   renderActivity(false);
@@ -341,30 +343,37 @@ function revealTrend(plot) {
   return motionAnimate(plot, [{opacity:.5,clipPath:'inset(0 100% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
 }
 
-function renderCharts(txs,previous){
-  renderCharts.last = [txs, previous];
-  const m = currentMonth;
+// Los últimos seis períodos, desde el primero con datos.
+function trendPeriods(txs,previous){
   const periods = Array.from({length:6}, (_,i) => {
-    const month = shiftMonth(m,i-5);
+    const month = shiftMonth(currentMonth,i-5);
     return {month, items:i===5 ? txs : i===4 ? previous : planTx(month)};
   });
-  const first = periods.findIndex(p=>p.items.length);
-  const series = periods.slice(Math.max(0, first));
+  return periods.slice(Math.max(0, periods.findIndex(p=>p.items.length)));
+}
+// Saldo y tasa de ahorro llevan la misma curva en PC y en el teléfono.
+function renderBalanceTrends(series){
+  const labels = series.map(p=>monthLong(p.month));
+  renderMetricTrend('kBalance', series.map(p=>p.items.length ? planBalance(p.month).total : null), 'balance', labels);
+  renderMetricTrend('kSavings', series.map(p=>p.items.length ? planSavings(p.month).rate : null), 'savings', labels);
+}
+function renderCharts(txs,previous){
+  renderCharts.last = [txs, previous];
+  const m = currentMonth, series = trendPeriods(txs,previous), empty = !series.some(p=>p.items.length);
   const months = series.map(p=>p.month), labels = months.map(monthLong);
   const income = series.map(p=>p.items.length ? sum(p.items.filter(t=>t.type==='income')) : null);
   const expense = series.map(p=>p.items.length ? spendSum(p.items) : null);
   renderMetricTrend('kIncome', income, 'income', labels);
   renderMetricTrend('kExpense', expense, 'expense', labels);
-  renderMetricTrend('kBalance', series.map(p=>p.items.length ? planBalance(p.month).total : null), 'balance', labels);
-  renderMetricTrend('kSavings', series.map(p=>p.items.length ? planSavings(p.month).rate : null), 'savings', labels);
+  renderBalanceTrends(series);
   const values = [{label:tr('Ingresos'),data:income}, {label:tr('Gastos'),data:expense}];
-  renderDesktopChartValues($('#dashboardEvolutionValues'), cycleView() ? months.map(month=>cycleLabel(month)) : labels, values, first >= 0);
+  renderDesktopChartValues($('#dashboardEvolutionValues'), cycleView() ? months.map(month=>cycleLabel(month)) : labels, values, !empty);
   const start = months[0], end = months.at(-1);
   const startLabel = start.slice(0,4) === end.slice(0,4) ? monthLong(start).split(' ')[0] : labels[0];
   $('#dashboardEvolutionPeriod').textContent = months.length === 1 ? planLabel(m) :
     `${startLabel} – ${L(labels.at(-1).toLocaleLowerCase('es-PE'), labels.at(-1))}${cycleView() ? ' · Ciclos' : ''}`;
   const wrap = $('#barsWrap');
-  if (first < 0) {
+  if (empty) {
     chBars?.destroy();
     chBars = null;
     wrap.innerHTML = emptyBox('chart-line','Aún no hay movimientos en estos períodos.','tx','Nuevo movimiento');

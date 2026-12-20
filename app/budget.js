@@ -12,11 +12,11 @@ function budgetTable(type){
     const status=budgetStatus(r,b),alert=isE&&!sav?(status==='over'?'over':status==='near'?'warn':status==='complete'?'complete':''):'';
     const usageHint = alert === 'warn' ? ' title="Cerca del límite"' : alert === 'over' ? ' title="Presupuesto superado"' : '';
     const largeAmounts = Math.max(Math.abs(b), Math.abs(r)) >= 100000;
-    const incomeLabel = !b ? (r ? 'No previsto' : 'Sin plan') : diff > .005 ? 'Adicional' : diff < -.005 ? 'Por recibir' : 'Completo';
+    const incomeLabel = !b ? (r ? 'No previsto' : 'Sin definir') : diff > .005 ? 'Adicional' : diff < -.005 ? 'Por recibir' : 'Completo';
     const incomeDiff = diff > .005 ? `<b class="pos">+ ${fmt(diff)}</b>` : diff < -.005 ? `<span class="muted">− ${fmt(-diff)}</span>` : `<span class="muted">${fmt(0)}</span>`;
     return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${amountCh(amountGrouped(b))}">
       <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
-      <td class="num" data-mobile-label="Plan">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" class="budget-input" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountGrouped(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
+      <td class="num" data-mobile-label="${isE?'Presupuesto':'Esperado'}">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" class="budget-input" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountGrouped(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
       <td class="num${r ? '' : ' muted'}" data-mobile-label="Real"><span class="budget-real">${fmt(r)}</span>${planned ? `<div class="plan-line">+ ${fmt(planned)} prog.</div>` : ''}</td>
       <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="pos">${diff > .005 ? '+ ' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}</td>
       <td class="av"><span class="av-pct ${alert}${sav && raw >= 100 ? ' good' : ''}"${usageHint}>${alert === 'over' ? ic('triangle-alert') : ''}${b > 0 ? pctTxt(raw) : '—'}</span><span class="budget-row-progress" aria-hidden="true"><i style="width:${pct}%;background:${barFill(null,sav?(raw>=100?'income':'saving'):isE?alert:'income')}"></i></span></td>
@@ -29,17 +29,17 @@ function budgetTable(type){
   // Gastos: la cabecera de PC ya reúne plan, gasto, disponible y porcentaje (esta tabla solo se pinta en PC).
   const total = isE ? '' : `<tbody class="bud-total"><tr><td>Total</td><td class="num">${fmt(tb)}</td><td class="num">${fmt(tr)}</td><td class="num ${td > .005 ? 'pos' : 'muted'}">${td > .005 ? '+ ' : td < -.005 ? '− ' : ''}${fmt(Math.abs(td))}</td><td class="av"><span class="av-pct">${tb ? pctTxt(tr / tb * 100) : '—'}</span></td></tr></tbody>`;
   const wideValues = [tb,tr,td,...rows.map(r=>r.budget),...rows.map(r=>r.real)].some(v=>Math.abs(v)>=100000);
-  const mobileTotal = isE ? '' : `<div class="budget-mobile-total" aria-label="Totales de ingresos"><strong>Total de ingresos</strong><div><span>Plan</span><b data-budget-total="plan">${fmt(tb)}</b></div><div><span>Real</span><b data-budget-total="real">${fmt(tr)}</b></div><div><span>${tb<=0?(tr>0?'No previsto':'Sin plan'):td>.005?'Adicional':td<-.005?'Por recibir':'Completo'}</span><b data-budget-total="remaining" class="${td>0?'pos':'muted'}">${fmt(Math.abs(td))}</b></div><div><span>Avance</span><b>${tb ? pctTxt(tr / tb * 100) : '—'}</b></div></div>`;
+  const mobileTotal = isE ? '' : `<div class="budget-mobile-total" aria-label="Totales de ingresos"><strong>Total de ingresos</strong><div><span>Esperado</span><b data-budget-total="plan">${fmt(tb)}</b></div><div><span>Real</span><b data-budget-total="real">${fmt(tr)}</b></div><div><span>${tb<=0?(tr>0?'No previsto':'Sin definir'):td>.005?'Adicional':td<-.005?'Por recibir':'Completo'}</span><b data-budget-total="remaining" class="${td>0?'pos':'muted'}">${td>.005?'+ ':''}${fmt(Math.abs(td))}</b></div><div><span>Avance</span><b>${tb ? pctTxt(tr / tb * 100) : '—'}</b></div></div>`;
   return mobileTotal + `<table class="bud-table${wideValues?' wide-values':''}">
-    <thead><tr><th>Categoría</th><th class="num c-plan"><span class="hide-m">${isE ? 'Presupuesto' : 'Esperado'}</span><span class="show-m">Plan</span></th><th class="num c-real">Real</th><th class="num c-diff"><span class="hide-m">${isE ? 'Disponible' : 'Variación'}</span><span class="show-m">${isE ? 'Queda' : 'Variación'}</span></th><th class="num c-av">Avance</th></tr></thead>
+    <thead><tr><th>Categoría</th><th class="num c-plan">${isE ? 'Presupuesto' : 'Esperado'}</th><th class="num c-real">Real</th><th class="num c-diff">${isE ? 'Disponible' : 'Variación'}</th><th class="num c-av">Avance</th></tr></thead>
     <tbody>${body}</tbody>${total}${saveBody}</table>`;
 }
-// En PC los ajustes de la meta van plegados bajo «Ajustar meta»; se conserva si estaba abierto al volver a pintar.
+// Los ajustes de la meta van plegados bajo «Ajustar meta»; se conserva si estaba abierto al volver a pintar.
 function renderSaveCard(){
   const prev = $('#budSave .sv-adjust'), wasOpen = prev ? (prev._disclosure?.open ?? prev.open) : false;
   drawSaveCard();
   const form = $('#budSave .sv-form');
-  if (!form || mobileLayout.matches) return;
+  if (!form) return;
   const fold = document.createElement('details');
   fold.className = 'sv-adjust'; fold.open = wasOpen; fold.innerHTML = '<summary>Ajustar meta</summary>';
   form.before(fold); fold.append(form);
@@ -137,7 +137,7 @@ $('#tab-budget').addEventListener('change', e => {
     error.textContent = 'No se guardó. Vuelve a ingresar el importe para reintentar.';
     return;
   }
-  keepFocus(() => tickChanges($('#tab-budget'), 'td.num:not([data-mobile-label="Plan"]),td.av,#budSave .sv-tip b', () => { renderBudget(); renderDashboard(); }));
+  keepFocus(() => tickChanges($('#tab-budget'), 'td.num:not(:nth-child(2)),td.av,#budSave .sv-tip b', () => { renderBudget(); renderDashboard(); }));
 });
 $('#tab-budget').addEventListener('click', e => {
   const use = e.target.closest('[data-use-prev]'); if (!use) return;

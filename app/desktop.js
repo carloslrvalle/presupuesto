@@ -133,7 +133,7 @@ desktopSidebar.addEventListener('focusout',hideNavTip);
 const desktopSectionTitle=document.createElement('h1');
 desktopSectionTitle.id='desktopSectionTitle';
 $('.topbar>.wrap').prepend(desktopSectionTitle);
-// De quién son los datos: bajo el título de Resumen en el teléfono.
+// De quién son los datos: bajo el título de Inicio en el teléfono.
 const mobileOwner=document.createElement('span');
 mobileOwner.className='mobile-only mobile-owner';
 $('#tab-dashboard>.mobile-view-heading').after(mobileOwner);
@@ -154,11 +154,6 @@ function positionHomePeriod() {
  else if (!inHeader && homePeriodControls.previousSibling !== homePeriodAnchor) homePeriodAnchor.after(homePeriodControls);
 }
 function updateDesktopNavigation(){
- const homeTab = $('#tabs [data-tab="dashboard"]'), homeName = desktopSurface.matches ? 'Inicio' : 'Resumen';
- if (homeTab.getAttribute('aria-label') !== homeName) {
-  homeTab.setAttribute('aria-label',homeName);
-  homeTab.querySelector('.tb-t').textContent = homeName;
- }
  positionHomePeriod();
  const active=activeTab()==='settings';desktopSettings.classList.toggle('active',active);
  if(active)desktopSettings.setAttribute('aria-current','page');else desktopSettings.removeAttribute('aria-current');
@@ -181,8 +176,8 @@ function updateDesktopNavigation(){
 function positionDesktopNavigation(){
  const side=desktopSurface.matches;
  document.documentElement.dataset.desktopNav=side?'side':'top';
- // En PC las cifras de Inicio son tarjetas fijas: no se despliegan ni reciben foco.
- document.querySelectorAll('#tab-dashboard .dashboard-kpis>.metric-disclosure').forEach(card=>{const summary=card.querySelector('summary');if(side){card.open=false;summary.tabIndex=-1;}else summary.removeAttribute('tabindex');});
+ // Las cifras de Inicio son tarjetas fijas: no se despliegan ni reciben foco.
+ document.querySelectorAll('#tab-dashboard .dashboard-kpis>.metric-disclosure').forEach(card=>{const summary=card.querySelector('summary');if(side||mobileLayout.matches){card.open=false;summary.tabIndex=-1;}else summary.removeAttribute('tabindex');});
  positionHomePeriod();
  const focused=document.activeElement;
  for(const {node,parent,anchor} of desktopNodes){

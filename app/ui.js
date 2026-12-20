@@ -11,10 +11,10 @@ function syncPlanningNavigation(name){
 function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
- // Compras, Metas, Categorías y Ajustes no dependen del mes: tampoco muestran el período en el teléfono.
- $('#monthLabel').closest('.month-nav').hidden=['shop','goals','cats','settings'].includes(activeTab())||!compact&&activeTab()==='analysis';
- // En PC el año de Análisis va en la fila del título, como el período en las demás secciones; en el móvil vuelve a su barra.
- const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=!compact&&activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
+ // Compras, Metas, Categorías y Ajustes no dependen del mes, y Análisis va por año: no muestran el período.
+ $('#monthLabel').closest('.month-nav').hidden=['shop','goals','cats','settings','analysis'].includes(activeTab());
+ // El año de Análisis ocupa el sitio del período en la cabecera; al salir vuelve a su sección.
+ const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
  if(yearNav&&yearNav.parentElement!==yearHome)yearHome.append(yearNav);
  const cy=cycleView(),headerCycle=displayedCycle();
  // Las vistas por mes no usan el ciclo: ahí solo se muestra el mes. Metas no muestra ninguno de los dos.
@@ -617,8 +617,9 @@ new MutationObserver(updateTextScale).observe(document.documentElement,{attribut
 function fitMetricValues(){
  document.querySelectorAll('.tab.active .kpi .value,.tab.active #mobileBudgetTotal,.tab.active #budgetOverview b,.tab.active #analysisAvailable').forEach(el=>fitMetricValue(el));
  // Los indicadores del grupo comparten tamaño, incluso si un importe necesita ajustarse.
- document.querySelectorAll('.tab.active .dashboard-kpis,.tab.active .both-kpis,.tab.active #budgetOverview').forEach(group=>{
-  const values=[...group.querySelectorAll(group.id==='budgetOverview'?':scope>div>b':'.value')].filter(el=>el.getBoundingClientRect().width>0);
+ // En Inicio móvil la cifra de la serie manda: se iguala aparte de Saldo y Tasa de ahorro.
+ ['.home-metric>.value','.dashboard-kpis .metric-disclosure .value','.both-kpis .value','#budgetOverview>div>b'].forEach(group=>{
+  const values=[...document.querySelectorAll(`.tab.active ${group}`)].filter(el=>el.getBoundingClientRect().width>0);
   const size=Math.min(...values.map(el=>parseFloat(getComputedStyle(el).fontSize)));
   if(Number.isFinite(size))values.forEach(el=>el.style.fontSize=size+'px');
  });
@@ -737,8 +738,6 @@ function showTab(name, scrollTop = 0){
   });
   if(entering && showTab.booted && section && !reduceMotion()){section._motion?.cancel();section._motion=section.animate([{opacity:0},{opacity:1}],{duration:220,easing:'cubic-bezier(.2,0,0,1)'});}
   showTab.booted=true;
-  const enterMobileBudget = name === 'budget' && entering && mobileLayout.matches;
-  if (enterMobileBudget) resetMobileBudgetWeek();
   if (name === 'analysis' && currentMonth !== analysisSelectedMonth) dirty.add(name);
   planningHeader();
   renderView(name);
@@ -766,11 +765,10 @@ function showTab(name, scrollTop = 0){
     // Las secciones se visitan decenas de veces al día: sus gráficos entran solo la primera vez por sesión; después, los datos se leen quietos.
     if (firstVisit && mobileLayout.matches) {
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
-      if (enterMobileBudget) revealBudgetBars(mobileBudgetChart);
     }
     if (firstVisit) {
       if (name === 'dashboard' && !mobileLayout.matches) { revealDashboardCards(); document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
-      if (name === 'budget' && !mobileLayout.matches) { revealPlanMeter($('#budgetOverview')); }
+      if (name === 'budget') revealPlanMeter($(mobileLayout.matches ? '#mobileBudgetMeter' : '#budgetOverview'));
       if (name === 'goals') revealGoalProgress();
       if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
       if (name === 'analysis' && chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();

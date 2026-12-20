@@ -83,7 +83,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
   <div class="wrap">
     <nav class="tabs" id="tabs" aria-label="Navegación principal">
       <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
-      <button data-tab="dashboard" type="button" aria-label="Resumen" aria-current="page" class="active"><span class="tb-i"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span><span class="tb-t">Resumen</span></button>
+      <button data-tab="dashboard" type="button" aria-label="Inicio" aria-current="page" class="active"><span class="tb-i"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span><span class="tb-t">Inicio</span></button>
       <button data-tab="movs" type="button" aria-label="Movimientos"><span class="tb-i"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/></svg></span><span class="tb-t">Movimientos</span></button>
       <button data-tab="budget" type="button" aria-label="Presupuesto"><span class="tb-i"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></span><span class="tb-t">Presupuesto</span></button>
       <button data-tab="goals" type="button" aria-label="Metas"><span class="tb-i"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg></span><span class="tb-t">Metas</span></button>
@@ -96,7 +96,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 
 <main class="wrap" id="mainContent" tabindex="-1">
   <!-- DASHBOARD -->
-  <section class="tab active" id="tab-dashboard"><h2 class="mobile-only section-title mobile-view-heading">Resumen</h2><div class="plan-period" data-plan-controls></div>
+  <section class="tab active" id="tab-dashboard"><h2 class="mobile-only section-title mobile-view-heading">Inicio</h2><div class="plan-period" data-plan-controls></div>
     <div class="card first-movement" id="firstMovement" hidden>
       <div><h2>Empieza tu presupuesto</h2><p>Registra un ingreso o un gasto. Tus datos se guardan en este dispositivo.</p></div>
       <div class="first-movement-actions"><button type="button" class="btn primary" data-empty="tx">Registrar primer movimiento</button><button type="button" class="btn" id="firstConnect">Iniciar sesión</button></div>
@@ -187,8 +187,8 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     <div class="bud-grid">
       <div class="card"><h2 class="section-title">Gastos</h2><div class="table-wrap" id="budExpense"></div></div>
       <div class="bud-side">
-        <div class="card" id="budSave"></div>
         <div class="card"><h2 class="section-title">Ingresos</h2><div class="table-wrap" id="budIncome"></div></div>
+        <div class="card" id="budSave"></div>
       </div>
     </div>
   </section>

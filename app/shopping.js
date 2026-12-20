@@ -17,6 +17,18 @@ const shopPhotoUrl = u => {
   if (host === 'dropbox.com'){ url.searchParams.delete('dl'); url.searchParams.set('raw', '1'); return url.href; }
   return u;
 };
+// La misma foto en su mayor tamaño, para la cabecera del ítem: las tiendas y servicios comunes sirven una versión chica por defecto.
+const shopHiRes = u => {
+  try {
+    const url = new URL(u), host = url.hostname;
+    if (host === 'drive.google.com' && url.searchParams.has('sz')){ url.searchParams.set('sz', 'w2000'); return url.href; }
+    if (/(^|\.)(googleusercontent|ggpht)\.com$/.test(host)) return url.href.replace(/=[swh]\d+[^/]*$/, '=s0');
+    if (/(^|\.)media-amazon\.com$|(^|\.)ssl-images-amazon\.com$/.test(host)) url.pathname = url.pathname.replace(/\._[^/]+_(\.(?:jpe?g|png|webp))$/i, '$1');
+    else if (/(^|\.)alicdn\.com$/.test(host)) url.pathname = url.pathname.replace(/(\.(?:jpe?g|png|webp))_[^/]*$/i, '$1');
+    else if (/(^|\.)shopify\.com$/.test(host)) url.pathname = url.pathname.replace(/_(?:\d+x\d*|x\d+)(?:_crop_\w+)?(?:@\dx)?(\.(?:jpe?g|png|webp))$/i, '$1');
+    return url.href;
+  } catch(e) { return u; }
+};
 const shopImgs = x => [x.img, ...(x.links || []).filter(u => { try { return shopPhotoUrl(u) !== u && shopHost(u) !== 'dropbox.com' || SHOP_IMG_EXT.test(new URL(u).pathname + new URL(u).search); } catch(e) { return false; } })].filter(u => u && shopUrl(u)).map(shopPhotoUrl);
 const shopImg = x => shopImgs(x).find(u => !shopBadImg.has(u));
 const shopNoPhoto = () => `<span class="shop-thumb shop-no-photo" role="img" aria-label="La foto no cargó" title="La foto no cargó. Abre el ítem para cambiar el link.">${ic('camera')}</span>`;
@@ -74,17 +86,16 @@ function renderShopping(){
     main.innerHTML = `<section class="shop-summary" id="shopSummary" aria-labelledby="shopSumLabel">
       <div class="shop-sum-head"><span class="shop-sum-label" id="shopSumLabel"></span><b class="shop-sum-total" data-sum="total"></b></div>
       <dl class="shop-sum-stats"><div><dt>Por comprar</dt><dd data-sum="left"></dd></div><div><dt>Comprado</dt><dd data-sum="bought"></dd></div></dl>
-      <div class="shop-sum-bar" role="meter" aria-labelledby="shopSumNote" aria-valuemin="0"><i></i></div>
-      <p class="shop-sum-note" id="shopSumNote"></p>
+      <div class="shop-sum-bar" role="meter" aria-label="Comprado" aria-valuemin="0"><i></i></div>
     </section><div id="shopLists"></div>`;
     sum = main.querySelector('#shopSummary');
   }
-  const pct = t.total > 0 ? Math.round(t.bought / t.total * 100) : 0, noCost = items.filter(x => !(Number(x.cost) > 0)).length;
+  const pct = t.total > 0 ? Math.round(t.bought / t.total * 100) : 0;
   sum.querySelector('#shopSumLabel').textContent = active ? `Total estimado · ${active.name}` : 'Total estimado';
   for (const k of ['total', 'left', 'bought']) countUp(sum.querySelector(`[data-sum="${k}"]`), t[k]);
   const bar = sum.querySelector('.shop-sum-bar');
-  bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', pct); bar.style.setProperty('--p', pct / 100);
-  sum.querySelector('.shop-sum-note').textContent = `${done.length} de ${items.length} comprados · ${pct}% del total` + (noCost ? ` · ${noCost} sin costo` : '');
+  // Importes, barra y los contadores de cada lista ya lo dicen todo: sin nota de resumen.
+  bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', pct); bar.setAttribute('aria-valuetext', `${pct}% del total`); bar.style.setProperty('--p', pct / 100);
   main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(x => shopImgs(x).length) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}${items.length > 1 ? `<button type="button" class="chip shop-order" data-shop-order aria-pressed="${shopOrdering}">${shopOrdering ? 'Listo' : 'Ordenar'}</button>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
     ${done.length ? `<details class="shop-list shop-done" id="shopDone"${wasOpen ? ' open' : ''}><summary class="section-title">Comprados · ${done.length}${ic('chevron-down')}</summary><div>${done.map(row).join('')}</div></details>` : ''}`;
 }
@@ -109,6 +120,8 @@ function openShop(x){
   const listId = x ? shopListOf(x).id : shopFilter || shopLists()[0].id;
   $('#sList').innerHTML = shopLists().map(l => `<option value="${esc(l.id)}"${l.id === listId ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
   $('#sListField').hidden = shopLists().length < 2;
+  // Con foto conocida, la cabecera se reserva desde el primer cuadro; previewShopPhoto la confirma o la quita.
+  showShopHero(x && shopImg(x));
   renderShopCatSugs(); previewShopPhoto();
   shopDialog.showModal(); $('#sName').focus();
 }
@@ -117,16 +130,30 @@ function openShop(x){
 // también los que no terminan en .jpg: el que resulte ser una foto se guarda como imagen.
 const loadsPhoto = u => new Promise(done => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.onload = () => { shopBadImg.delete(u); done(true); }; i.onerror = () => done(false); i.src = u; });
 let shopPhotoTry = 0, shopPhotoFound = '';
+// Cabecera del ítem: la foto en su mayor tamaño (sin agrandarla más que su tamaño real) sobre un fondo con la misma foto desenfocada,
+// que baja en degradado hasta el formulario. Si la versión grande no carga, queda la del link.
+const shopHero = $('#shopHero'), shopHeroImg = $('#shopHeroImg'), shopHeroBg = shopHero.querySelector('.shop-hero-bg');
+shopHeroImg.onload = () => shopHero.classList.add('loaded');
+shopHeroBg.onload = () => shopHero.classList.add('bg-loaded'); // el fondo entra con su propio fundido, sin saltar del gris al color
+shopHeroImg.onerror = () => { const u = shopHero.dataset.src; if (u && shopHeroImg.getAttribute('src') !== u) shopHeroImg.src = u; };
+function showShopHero(u){
+  shopHero.hidden = !u; shopDialog.classList.toggle('has-hero', !!u);
+  if (!u){ delete shopHero.dataset.src; shopHero.classList.remove('loaded', 'bg-loaded'); shopHeroImg.removeAttribute('src'); shopHeroBg.removeAttribute('src'); return; }
+  shopHeroImg.alt = $('#sName').value.trim() ? `Foto de ${$('#sName').value.trim()}` : 'Foto del ítem';
+  if (shopHero.dataset.src === u) return;
+  shopHero.dataset.src = u; shopHero.classList.remove('loaded', 'bg-loaded');
+  shopHeroBg.src = u; shopHeroImg.src = shopHiRes(u);
+}
 async function previewShopPhoto(){
-  const turn = ++shopPhotoTry, own = $('#sImg').value.trim(), box = $('#shopPhoto'), hint = $('#shopPhotoHint');
+  const turn = ++shopPhotoTry, own = $('#sImg').value.trim(), hint = $('#shopPhotoHint');
   const urls = (own ? [own] : $('#sLinks').value.split(/\s+/)).filter(shopUrl).map(shopPhotoUrl);
   shopPhotoFound = '';
   let found = '';
   for (const u of urls){ if (await loadsPhoto(u)){ found = u; break; } if (turn !== shopPhotoTry) return; }
   if (turn !== shopPhotoTry) return;
   shopPhotoFound = found;
-  box.hidden = !found; if (found) box.src = found; else box.removeAttribute('src');
-  hint.textContent = found ? 'Esta es la foto que se verá en la lista.'
+  showShopHero(found);
+  hint.textContent = found ? 'La foto de arriba es la que se verá en la lista.'
     : own && navigator.onLine ? 'Este link no carga como foto: puede ser el de la página o de una tienda que no permite usar sus fotos. Abre la foto, elige «Copiar dirección de imagen» y pega ese link.'
     : 'Si uno de tus links ya es una imagen, se usa ese.';
 }
@@ -140,8 +167,10 @@ function placeShopInd(previousRect){
   if (!on || !ind || !on.offsetWidth) return;
   moveIndicator(ind, {left: on.offsetLeft + 'px', width: on.offsetWidth + 'px'}, previousRect, 220);
   ind.parentElement.classList.add('ready');
-  // Si las listas no caben, la pastilla se desliza por dentro: la lista elegida entra entera a la vista, sin mover la página.
-  const bar = ind.parentElement, r = on.getBoundingClientRect(), b = bar.getBoundingClientRect(), pad = 16;
+  // Si las listas no caben, se desliza la fila (la pastilla en PC, toda la fila en el móvil): la elegida entra entera, sin mover la página.
+  const bar = [on.parentElement, on.parentElement.parentElement].find(el => el.scrollWidth > el.clientWidth);
+  if (!bar) return;
+  const r = on.getBoundingClientRect(), b = bar.getBoundingClientRect(), pad = parseFloat(getComputedStyle(bar).scrollPaddingInlineStart) || 16;
   const dx = r.left < b.left + pad ? r.left - b.left - pad : r.right > b.right - pad ? r.right - b.right + pad : 0;
   if (dx) bar.scrollBy({left: dx, behavior: reduceMotion() ? 'auto' : 'smooth'});
 }

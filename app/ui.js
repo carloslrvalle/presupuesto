@@ -736,7 +736,8 @@ function showTab(name, scrollTop = 0){
     s.classList.toggle('active', s === section);
     if(s !== section && s._motion){s._motion.cancel();s._motion=null;}
   });
-  if(entering && showTab.booted && section && !reduceMotion()){section._motion?.cancel();section._motion=section.animate([{opacity:0},{opacity:1}],{duration:220,easing:'cubic-bezier(.2,0,0,1)'});}
+  // En el móvil la sección cambia en seco, como una barra de pestañas nativa: un fundido sobre el dibujo de la sección nueva se veía a saltos.
+  if(entering && showTab.booted && section && !reduceMotion() && !mobileLayout.matches){section._motion?.cancel();section._motion=section.animate([{opacity:0},{opacity:1}],{duration:220,easing:'cubic-bezier(.2,0,0,1)'});}
   showTab.booted=true;
   if (name === 'analysis' && currentMonth !== analysisSelectedMonth) dirty.add(name);
   planningHeader();
@@ -881,7 +882,7 @@ function tickChanges(root, selector, render){ render(); }
     if (!phone.matches || event.button>0 || drag || (event.isTrusted && !event.isPrimary)) return;
     const dialog = event.target.closest('dialog[open]');
     if (!dialog || outsideDialog(event,dialog) || event.target.closest('button,input,select,textarea,a,label,[contenteditable]')) return;
-    const handle = event.target.closest('.dlg-head,.pp-h') || (event.target === dialog ? dialog : null);
+    const handle = event.target.closest('.dlg-head,.pp-h,.shop-hero') || (event.target === dialog ? dialog : null);
     if (!handle) return;
     const {transform,translate} = getComputedStyle(dialog);
     const y = translate.split(' ')[1] || '0';

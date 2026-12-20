@@ -427,6 +427,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
 
 <dialog id="shopDialog" aria-labelledby="shopTitle">
   <form id="shopForm" novalidate>
+    <figure class="shop-hero" id="shopHero" hidden><img class="shop-hero-bg" alt="" aria-hidden="true" referrerpolicy="no-referrer"><img class="shop-hero-img" id="shopHeroImg" alt="" referrerpolicy="no-referrer" decoding="async" fetchpriority="high"></figure>
     <div class="dlg-head"><h3 style="margin:0" id="shopTitle">Nuevo ítem</h3><button type="button" class="iconbtn" data-close><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
     <div class="dlg-body">
       <div class="field"><label for="sName">Nombre</label><input type="text" id="sName" maxlength="80" placeholder="Ej. Monitor 27″"></div>
@@ -438,7 +439,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <div class="shop-cat-sugs" id="shopCatSugs" role="group" aria-label="Categorías usadas" hidden></div>
       <details class="dlg-more" id="sMore"><summary>Links, imagen y notas</summary><div class="dlg-more-body">
       <div class="field"><label for="sLinks">Links (uno por línea)</label><textarea id="sLinks" rows="2" placeholder="https://tienda…&#10;https://reseña…"></textarea></div>
-      <div class="field"><label for="sImg">Imagen</label><input type="url" id="sImg" inputmode="url" placeholder="https://…/foto.jpg" aria-describedby="shopPhotoHint"><div class="shop-photo-try"><img class="shop-thumb" id="shopPhoto" alt="" referrerpolicy="no-referrer" hidden><small class="muted" id="shopPhotoHint" role="status">Si uno de tus links ya es una imagen, se usa ese.</small></div></div>
+      <div class="field"><label for="sImg">Imagen</label><input type="url" id="sImg" inputmode="url" placeholder="https://…/foto.jpg" aria-describedby="shopPhotoHint"><small class="muted" id="shopPhotoHint" role="status">Si uno de tus links ya es una imagen, se usa ese.</small></div>
       <div class="field"><label for="sNotes">Notas</label><textarea id="sNotes" rows="2" maxlength="1000" placeholder="Ej. Esperar oferta; comparar con el modelo anterior"></textarea></div>
       </div></details>
       <div class="field"><label class="check"><input type="checkbox" id="sDone"> <span>Ya lo compré</span></label></div>

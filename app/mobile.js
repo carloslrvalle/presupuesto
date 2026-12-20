@@ -20,8 +20,7 @@ mobileMore.innerHTML = `<div class="dlg-head"><h2 id="mobileMoreTitle">Más opci
   + mobileDestinations.map(([tab,label,icon]) => `<button type="button" data-mobile-destination="${tab}">${ic(icon)}<span>${label}${tab==='both'?'<small>Resumen de los dos perfiles</small>':''}</span>${ic('chevron-right')}</button>`).join('') + '</div>';
 document.body.append(mobileMore);
 
-function updateMobileNavigation() {
-  const current = activeTab();
+function updateMobileNavigation(current = activeTab()) {
   if (current !== 'dashboard' && mobileMovementPanel) setMobileMovementPanel('');
   mobileNav.querySelectorAll('[data-mobile-tab]').forEach(button => {
     const active = button.dataset.mobileTab === current;
@@ -51,11 +50,15 @@ function navigateMobile(tab) {
     return;
   }
   tabScroll[from] = window.scrollY;
-  if (tab === 'both') {
-    if (bothMode) showTab('both', tabScroll.both || 0);
-    else switchProfile('both');
-  }
-  else showTab(tab, tabScroll[tab] || 0);
+  // La barra marca el destino en el cuadro del toque; la sección, que tarda más en dibujarse, entra en el cuadro siguiente.
+  updateMobileNavigation(tab);
+  requestAnimationFrame(() => setTimeout(() => {
+    if (tab === 'both') {
+      if (bothMode) showTab('both', tabScroll.both || 0);
+      else switchProfile('both');
+    }
+    else showTab(tab, tabScroll[tab] || 0);
+  }));
 }
 
 mobileNav.addEventListener('click', event => {
@@ -419,6 +422,10 @@ function selectMobileHomeWeek(index){
   readout.querySelector('strong').innerHTML = week.values.length > 1
     ? `<span class="pos">+ ${fmt(week.values[1])}</span><span>− ${fmt(week.values[0])}</span>`
     : fmt(week.values[0]);
+  // La cifra va bajo la semana elegida, sin salirse de los márgenes; la fecha queda solo para lectores de pantalla.
+  const strong = readout.querySelector('strong');
+  readout.style.setProperty('--x', (index + .5) / mobileHomeWeeks.length * 100 + '%');
+  if (strong.offsetWidth) readout.style.setProperty('--w', strong.offsetWidth + 'px');
 }
 function revealMobileHomeChart(){
   motionAnimate(mobileHomeChart.querySelector('svg'), [{opacity:.65,clipPath:'inset(0 50% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
@@ -493,7 +500,7 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
       <div class="mobile-home-weeks" role="group" aria-label="${label}" style="--week-count:${series.length}">
         ${series.map((week,i) => `<button type="button" data-home-week="${i}" aria-label="${week.label||weekRange(week)}: ${weekLabel(week)}"><span aria-hidden="true">${periodTick(week)}</span></button>`).join('')}
       </div>
-    </div><div class="mobile-home-readout" role="status"><span></span><strong></strong></div>`;
+    </div><div class="mobile-home-readout" role="status"><span class="visually-hidden"></span><strong></strong></div>`;
     mobileHomePlots.set(kind, {key, nodes:[...mobileHomeChart.children]});
   }
   const selected = focused ? Math.min(Number(focused.dataset.homeWeek),series.length-1) : Math.max(0, series.findLastIndex(week => week.values.some(Boolean)));

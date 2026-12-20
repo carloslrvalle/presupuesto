@@ -30,13 +30,7 @@ function budgetStatus(real,budget){
 // El saldo anterior es derivado: nunca crea ingresos ni cierres duplicados.
 function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv}){
  const row=(label,value,cls='')=>`<div class="metric-detail-row"><span>${label}</span><b class="${cls}">${value}</b></div>`;
- const incomeRemaining=Math.max(0,bInc-inc),expenseRemaining=bExp-exp;
- $('#kIncomePreview').textContent=inc?'Ingresos recibidos':'Aún sin ingresos';
- const expensePreview=$('#kExpensePreview'),overBudget=bExp&&expenseRemaining<-.005;
- expensePreview.textContent=!bExp?'Sin presupuesto':overBudget?`Te pasaste ${fmt(-expenseRemaining)} del presupuesto`:`Disponible del presupuesto: ${fmt(expenseRemaining)}`;
- expensePreview.classList.toggle('neg',!!overBudget);
- $('#kBalancePreview').textContent='Al cierre del período';
- $('#kSavingsPreview').textContent=(cycleView()?'Sobre tus ingresos del ciclo':'Sobre tus ingresos del mes');
+ const incomeRemaining=Math.max(0,bInc-inc);
  $('#kIncomeSub').innerHTML=row('Esperado',bInc?fmt(bInc):'Sin definir')+row(!bInc&&inc?'No previsto':inc>bInc&&bInc?'Adicional':'Por recibir',bInc?fmt(inc>bInc?inc-bInc:incomeRemaining):inc?fmt(inc):'—');
  const incomeFoot=$('#kIncomeFoot');
  incomeFoot.innerHTML=bInc?`${Math.round(inc/bInc*100)}% de lo esperado`:pInc?`${fmt(pInc)} programados`:'Sin expectativa de ingresos';
@@ -106,9 +100,7 @@ function renderDashboard(){
 
   const previous = planTx(pm);
   $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(previous.filter(t=>t.type==='income')), 'income', pm) || 'Aún sin ingresos';
-  const expensePreview = $('#kExpensePreview');
-  expensePreview.classList.remove('neg');
-  expensePreview.innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
+  $('#kExpensePreview').innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderCharts(txs, previous);
   renderActivity(false);

@@ -681,7 +681,6 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  #tab-dashboard .metric-expanded{padding:0 var(--metric-padding) var(--metric-padding)}
 }
 /* Gastos sobre el presupuesto: el aviso del indicador no depende solo del texto gris. */
-#tab-dashboard .metric-preview.neg{color:var(--expense)}
 #mobileHomeSync,#mobileHomeProfile{display:none}
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  #tab-dashboard>.dashboard-kpis{order:1;grid-template-columns:minmax(0,1fr);gap:8px}
@@ -709,7 +708,8 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  html[data-large-text] #tab-dashboard .mobile-home-selector button{padding-inline:8px;overflow-wrap:normal}
  .dp:has(.dp-g.months) :is(button.dp-t,.dp-c,.dp-f>button){min-height:var(--control-height-touch)}
  html[data-large-text] #tab-dashboard .dashboard-kpis[data-home-kind=both]>.kpi.home-metric{align-content:start;grid-template-rows:1.05rem minmax(34px,max-content) auto}
- #tab-dashboard .home-metric>.home-ratio,[data-home-kind=both]>.home-metric.k-exp>.metric-preview{display:none}
+ /* El disponible ya está en Presupuesto (a un toque) y la variación va en la pastilla: Inicio no repite una línea más. */
+ #tab-dashboard .home-metric>:is(.home-ratio,.metric-preview){display:none}
  #tab-dashboard [data-home-kind=both]>.home-metric.k-exp>.home-ratio{display:block}
  /* Gutter fijo: cambiar de modo (listas de distinto largo) no mueve el encabezado. */
  html{scrollbar-gutter:stable}
@@ -744,9 +744,9 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  .mobile-home-weeks{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--week-count),minmax(0,1fr))}
  .mobile-home-weeks button{min-width:0;padding:0;border:0;background:transparent;color:inherit;cursor:pointer;touch-action:manipulation}
  .mobile-home-weeks button:focus-visible{outline:2px solid currentColor;outline-offset:-4px;border-radius:var(--radius)}
- .mobile-home-readout{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding-inline:var(--page-gutter);font-size:var(--type-meta);font-variant-numeric:tabular-nums}
- .mobile-home-readout span{color:var(--muted)}
- .mobile-home-readout strong{color:var(--text);font-weight:600}
+ /* La cifra de la semana elegida va en una pastilla Niebla bajo su columna (--x), sin pasar los márgenes (--w: su ancho). */
+ .mobile-home-readout{font-size:var(--type-meta);font-variant-numeric:tabular-nums}
+ .mobile-home-readout strong{width:max-content;max-width:calc(100% - 2 * var(--page-gutter));margin-inline-start:clamp(var(--page-gutter),calc(var(--x,100%) - var(--w,0px) / 2),calc(100% - var(--page-gutter) - var(--w,0px)));padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-weight:600;line-height:18px}
  html[data-motion-input=keyboard] :is(.mobile-home-point,.mobile-home-core,.mobile-home-guide){transition:none}
  @media(prefers-reduced-motion:reduce){:is(.mobile-home-point,.mobile-home-core,.mobile-home-guide){transition:none}}
  @media(min-width:601px) and (max-height:500px) and (pointer:coarse){
@@ -4752,7 +4752,7 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
 /* Resumen: un solo panel en Niebla, sin borde ni sombra: el total manda, lo pendiente y lo comprado lo acompañan y la barra dice cuánto falta. */
 #tab-shop .shop-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:20px 32px;margin-bottom:var(--section-card-gap,12px);padding:24px;background:var(--surface-2);border-radius:var(--radius-card)}
 .shop-sum-head{display:grid;gap:4px;min-width:0}
-.shop-sum-label,.shop-sum-stats dt,.shop-sum-note{color:var(--muted);font-size:var(--type-meta);line-height:1.4}
+.shop-sum-label,.shop-sum-stats dt{color:var(--muted);font-size:var(--type-meta);line-height:1.4}
 .shop-sum-total{font-size:clamp(2rem,3.2vw,2.75rem);font-weight:600;line-height:1.1;letter-spacing:-.035em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .shop-sum-stats{display:flex;gap:32px;margin:0}
 .shop-sum-stats>div{display:grid;gap:4px;min-width:0}
@@ -4760,7 +4760,6 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
 .shop-sum-bar{grid-column:1/-1;height:8px;border-radius:999px;background:color-mix(in srgb,var(--text) 10%,transparent);overflow:hidden}
 .shop-sum-bar>i{display:block;height:100%;border-radius:inherit;background:var(--text);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:transform var(--motion-panel) var(--motion-ease)}
 [dir=rtl] .shop-sum-bar>i{transform-origin:100% 50%}
-.shop-sum-note{grid-column:1/-1;margin:-12px 0 0}
 @media(forced-colors:active){.shop-sum-bar{border:1px solid CanvasText}.shop-sum-bar>i{background:CanvasText}}
 #tab-shop .shop-list{display:block;margin-bottom:var(--section-card-gap,12px)}
 #tab-shop .shop-list :is(.section-title,summary){display:flex;align-items:center;gap:8px;min-height:32px;margin:0 0 4px}
@@ -4793,10 +4792,9 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
 /* Las flechas aparecen al pasar o con el foco; en pantallas táctiles quedan siempre visibles. */
 @media(hover:hover) and (pointer:fine){.shop-move{opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}.shop-row:is(:hover,:focus-within) .shop-move{opacity:1}}
 @media(max-width:600px){
- /* El panel apila en orden: total, lo pendiente y lo comprado en dos mitades iguales, barra y nota. */
+ /* El panel apila en orden: total, lo pendiente y lo comprado en dos mitades iguales, y la barra. */
  #tab-shop .shop-summary{grid-template-columns:minmax(0,1fr);gap:16px;padding:20px}
  .shop-sum-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
- .shop-sum-note{margin-top:-8px}
  #tab-shop .shop-list{padding:16px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card)}
  /* Fila: casilla, texto e importe; debajo, links a la izquierda y flechas a la derecha. */
  .shop-row{grid-template-columns:28px minmax(0,1fr) auto}
@@ -4937,7 +4935,6 @@ html[data-desktop-nav=side] #tab-goals>.toolbar{display:none}
 /* La foto que no cargó se avisa con un ícono apagado en su lugar. */
 .shop-no-photo{display:grid;place-items:center;overflow:hidden;color:var(--muted)}
 .shop-no-photo svg{width:20px;height:20px}
-.shop-photo-try{--thumb:56px;--thumb-radius:8px;display:flex;align-items:center;gap:12px}
 #shopBody[data-photos=off] .shop-thumb{opacity:0;transform:scale(.6);outline-color:transparent}
 .shop-row:has(.shop-thumb) .shop-links{padding-inline-start:calc(var(--thumb) + var(--thumb-gap))}
 @media(prefers-reduced-motion:no-preference){
@@ -4990,7 +4987,7 @@ html[data-desktop-nav=side] .analysis-metrics-label{position:absolute;width:1px;
 /* 1.10.260: filtros de listas en una pastilla con la profundidad de «Del mes / Acumulado»: fondo Niebla, 3 px de holgura y una
    tapa blanca con sombra mínima que se desliza a la lista elegida en 220 ms. Hasta medirse, la elegida lleva su propio fondo. */
 /* Solo se desplazan las listas; el lápiz y «Nueva lista» quedan siempre a la vista. */
-#tab-shop .shop-seg{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;gap:4px;padding:3px;border-radius:var(--radius-pill);background:var(--surface-2)}
+#tab-shop .shop-seg{position:relative;display:inline-flex;flex:0 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;scroll-padding-inline:16px;gap:4px;padding:3px;border-radius:var(--radius-pill);background:var(--surface-2)}
 #tab-shop .shop-seg-ind{position:absolute;z-index:0;top:3px;bottom:3px;left:0;width:0;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow-xs);transform-origin:top left;pointer-events:none;opacity:0}
 #tab-shop .shop-seg.ready>.shop-seg-ind{opacity:1}
 #tab-shop .shop-seg>.shop-chip{position:relative;z-index:1;min-height:40px;padding-inline:14px;background:transparent;transition:color var(--motion-fast) var(--motion-ease)}
@@ -5817,4 +5814,50 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
 @media(min-width:601px) and (max-height:500px) and (pointer:coarse){
  /* Teléfono en horizontal: el selector ocupa su fila, como en vertical. */
  #tab-dashboard .dashboard-kpis>.mobile-home-selector.mobile-home-selector{grid-template-columns:repeat(3,minmax(0,1fr));justify-self:stretch}
+}
+
+/* 1.10.280 · Listas de compras en el móvil: pastillas sueltas en una fila que se desliza de borde a borde, sin la caja que las
+   recortaba. La elegida va en tinta; el lápiz y «+» siguen al final de la fila. */
+@media(max-width:600px){
+ #tab-shop .shop-filter{gap:8px;margin-inline:calc(-1 * var(--page-gutter));padding-inline:var(--page-gutter);overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;scroll-padding-inline:var(--page-gutter)}
+ #tab-shop .shop-filter::-webkit-scrollbar{display:none}
+ #tab-shop .shop-filter .shop-seg{display:contents}
+ #tab-shop .shop-filter .shop-seg-ind{display:none}
+ #tab-shop .shop-filter .shop-seg>.shop-chip{background:var(--surface-2);color:var(--text);box-shadow:none;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease)}
+ #tab-shop .shop-filter .shop-seg>.shop-chip[aria-pressed=true]{background:var(--text);color:var(--bg)}
+ #tab-shop .shop-filter .shop-seg>.shop-chip:active{transform:scale(.97);transition-duration:0s}
+ #tab-shop .shop-filter .shop-chip-new{margin-inline-start:0}
+ #tab-shop .shop-filter>.iconbtn{border-radius:var(--radius-pill)}
+}
+
+/* 1.10.280 · Un solo radio para todo lo que flota (desplegables, menús de acciones, de usuarios y de meses, calendarios):
+   el de las tarjetas, con las opciones concéntricas (radio de la tarjeta menos el relleno). */
+:is(.fsel-menu,.mov-action-menu,.cat-actions-menu,.prof-menu,.analysis-month-menu,.dp,.pp){border-radius:var(--radius-card)}
+.mov-action-menu{padding:6px}
+:is(.fsel-opt,.mov-action-menu button,.cat-actions-menu button){border-radius:calc(var(--radius-card) - 6px)}
+.analysis-month-options button{border-radius:calc(var(--radius-card) - 12px)}
+
+/* 1.10.281 · Foto del ítem en la cabecera de su diálogo: la foto entera, sin recortes ni agrandarse más que su tamaño real, sobre la
+   misma foto desenfocada; abajo, un degradado suave la funde con el formulario y el título queda sobre él. */
+#shopDialog{--shop-hero-h:min(380px,44svh)}
+#shopDialog .shop-hero{position:relative;isolation:isolate;display:flex;flex:none;align-items:center;justify-content:center;height:var(--shop-hero-h);margin:0;padding:28px 28px 56px;overflow:hidden;background:var(--surface-2)}
+#shopDialog .shop-hero[hidden]{display:none}
+/* El fondo sobra 120 px por lado: el desenfoque no alcanza el borde de la imagen y no deja un halo claro en las esquinas. */
+.shop-hero-bg{position:absolute;z-index:-1;inset:-120px;width:calc(100% + 240px);height:calc(100% + 240px);max-width:none;object-fit:cover;filter:blur(40px) saturate(1.3);opacity:0;transition:opacity var(--motion-panel) var(--motion-ease)}
+.shop-hero.bg-loaded .shop-hero-bg{opacity:.85}
+/* Esquinas limpias: solo el diálogo recorta, y bajo la foto su fondo blanco no existe (local: baja con el contenido al desplazar).
+   Con el blanco detrás, el suavizado del borde curvo dejaba un filo claro alrededor de la foto. */
+#shopDialog.has-hero{background:linear-gradient(transparent calc(var(--shop-hero-h) - 1px),var(--surface) 0) local}
+.shop-hero-img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--radius-lg);filter:drop-shadow(0 18px 28px oklch(0 0 0 / .16));opacity:0;transition:opacity var(--motion-panel) var(--motion-ease)}
+.shop-hero.loaded .shop-hero-img{opacity:1}
+.shop-hero::after{content:"";position:absolute;inset:auto 0 0;height:88px;background:linear-gradient(to bottom,color-mix(in oklab,var(--surface) 0%,transparent),color-mix(in oklab,var(--surface) 15%,transparent) 45%,color-mix(in oklab,var(--surface) 70%,transparent) 75%,var(--surface));pointer-events:none}
+#shopDialog.has-hero .dlg-head{position:relative;z-index:1;margin-top:-40px}
+@media(prefers-reduced-motion:reduce){:is(.shop-hero-img,.shop-hero-bg){transition:none}}
+@media(forced-colors:active){.shop-hero-bg,.shop-hero::after{display:none}}
+@media(max-width:600px){
+ /* El asa de la hoja sube a la foto (que también sirve para arrastrar la hoja), en blanco translúcido para verse sobre ella. */
+ html #shopDialog.has-hero .dlg-head::before{content:none}
+ #shopDialog .shop-hero::before{content:"";position:absolute;z-index:2;top:8px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:var(--radius-sm);background:color-mix(in srgb,var(--surface) 85%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 6%,transparent)}
+ #shopDialog{--shop-hero-h:min(340px,42svh)}
+ #shopDialog .shop-hero{padding:24px 24px 48px}
 }

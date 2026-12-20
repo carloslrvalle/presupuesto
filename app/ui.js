@@ -408,8 +408,9 @@ function fieldError(input,message){
  input.focus();
 }
 function clearFieldErrors(root){
- for(const note of root.querySelectorAll('.field-error'))note.remove();
- for(const input of root.querySelectorAll('[aria-invalid]')){input.removeAttribute('aria-invalid');input.removeAttribute('aria-describedby');}
+ // Los avisos fijos del HTML (span) solo se vacían: su diálogo los vuelve a usar.
+ for(const note of root.querySelectorAll('.field-error'))note.matches('p')?note.remove():note.textContent='';
+ for(const input of root.querySelectorAll('[aria-invalid]')){input.removeAttribute('aria-invalid');if(!document.getElementById(input.getAttribute('aria-describedby')))input.removeAttribute('aria-describedby');}
 }
 // Mensaje para un importe no válido, o '' si es correcto. empty: aviso si falta ('' = opcional).
 function amountError(input,empty='Ingresa el monto.'){

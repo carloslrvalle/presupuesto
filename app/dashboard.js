@@ -396,9 +396,7 @@ function renderCharts(txs,previous){
   const barWidth = months.length > 3 ? 16 : 24;
   if (bars) datasets.forEach((d,i) => Object.assign(d, {borderWidth:0, borderRadius:99, borderSkipped:'start', barThickness:barWidth+4, maxBarThickness:barWidth, hoverBackgroundColor:colors[i],
     backgroundColor:({type,chart,raw,dataIndex}) => type !== 'data' || !raw || dataIndex === months.length-1 ? colors[i] : barFade(chart,raw,colors[i])}));
-  // En líneas, como las curvas de las cifras: los datos ocupan la franja alta y el relleno cae hasta el pie de la cápsula.
-  const shown = income.concat(expense).filter(Number.isFinite), low = Math.min(...shown), high = Math.max(...shown), span = (high - low) || Math.abs(high) || 1;
-  const yRange = bars ? {min:undefined, max:undefined, beginAtZero:true} : {min:low - span * .8, max:high + span * .12, beginAtZero:false};
+  const yRange = bars ? {min:undefined, max:undefined, beginAtZero:true} : {...lineRange(income.concat(expense).filter(Number.isFinite)), beginAtZero:false};
   wrap.dataset.view = view;
   const signature = JSON.stringify([labels, income, expense, colors, cssVar('--border'), cycleView(), view]);
   if (chBars && chBars.canvas === wrap.querySelector('canvas') && chBars.config.type === view) {
@@ -466,12 +464,18 @@ const insideMonths = {id:'insideMonths', afterDatasetsDraw(chart) {
 }};
 // Sin eje propio, la escala va dentro: hasta tres montos redondos con línea tenue. El eje y empieza bajo cero para que
 // las curvas floten, así que sus marcas no sirven; los pasos salen del máximo (1, 2, 2.5 o 5 por potencia de 10).
-const scaleSteps = chart => {
-  const {chartArea:{top}, scales:{y}} = chart, raw = y.max / 3;
+const niceSteps = max => {
+  const raw = max / 3;
   if (!(raw > 0)) return [];
   const mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw), out = [];
-  for (let v = step; v < y.max; v += step) { const py = y.getPixelForValue(v); if (py > top + 16) out.push([v, py]); }
+  for (let v = step; v < max; v += step) out.push(v);
   return out;
+};
+const scaleSteps = ({chartArea:{top}, scales:{y}}) => niceSteps(y.max).map(v => [v, y.getPixelForValue(v)]).filter(([, py]) => py > top + 16);
+// Las curvas ocupan la franja alta y el relleno cae hasta el pie. La usan PC y Resumen móvil.
+const lineRange = values => {
+  const low = Math.min(...values), high = Math.max(...values), span = (high - low) || Math.abs(high) || 1;
+  return {min:low - span * .8, max:high + span * .12};
 };
 const insideScale = {id:'insideScale',
   // La guía va sobre el relleno: debajo, el degradado la tapaba y la etiqueta quedaba suelta.

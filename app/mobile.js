@@ -8,14 +8,14 @@ const mobileNavItem = (tab, label, icon) => `<button type="button" data-mobile-t
 mobileNav.innerHTML = mobileNavItem('dashboard', 'Resumen', 'house')
   + mobileNavItem('budget', 'Presupuesto', 'wallet')
   + `<button type="button" id="mobileNew" aria-label="Nuevo movimiento"><span class="mobile-nav-glyph">${ic('plus')}</span></button>`
-  + mobileNavItem('goals', 'Metas', 'target')
-  + `<button type="button" id="mobileMoreButton" aria-label="Más opciones" title="Más opciones" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileMore"><span class="mobile-nav-glyph">${ic('list')}</span></button>`;
+  + mobileNavItem('shop', 'Lista de compras', 'shopping-cart')
+  + `<button type="button" id="mobileMoreButton" aria-label="Más opciones" title="Más opciones" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileMore"><span class="mobile-nav-glyph">${ic('menu')}</span></button>`;
 document.body.append(mobileNav);
 const mobileMore = document.createElement('dialog');
 mobileMore.id = 'mobileMore';
 mobileMore.className = 'mobile-more';
 mobileMore.setAttribute('aria-labelledby', 'mobileMoreTitle');
-const mobileDestinations = [['shop','Lista de compras','shopping-cart'],['analysis','Análisis','chart-column'],['both','Ambos','users'],['cats','Categorías','tags'],['settings','Ajustes','settings']];
+const mobileDestinations = [['goals','Metas','target'],['analysis','Análisis','chart-column'],['both','Ambos','users'],['cats','Categorías','tags'],['settings','Ajustes','settings']];
 mobileMore.innerHTML = `<div class="dlg-head"><h2 id="mobileMoreTitle">Más opciones</h2><button type="button" class="iconbtn" aria-label="Cerrar opciones">${ic('x')}</button></div><div class="mobile-more-list">`
   + mobileDestinations.map(([tab,label,icon]) => `<button type="button" data-mobile-destination="${tab}">${ic(icon)}<span>${label}${tab==='both'?'<small>Resumen de los dos perfiles</small>':''}</span>${ic('chevron-right')}</button>`).join('') + '</div>';
 document.body.append(mobileMore);
@@ -317,14 +317,16 @@ mobileHomeSelector.className = 'seg mobile-only mobile-home-selector';
 mobileHomeSelector.setAttribute('role', 'group');
 mobileHomeSelector.setAttribute('aria-label', 'Serie de la gráfica y de Movimientos');
 // Ambos compara las dos curvas; Gastos e Ingresos además filtran la lista de abajo.
-// Gastos primero; Ambos (icono) al lado de Ingresos. Un indicador se desliza entre opciones.
+// Gastos primero; Todo al final. Un indicador se desliza entre opciones.
 mobileHomeSelector.innerHTML = `<span class="home-seg-ind" aria-hidden="true"></span><button type="button" data-home-kind="expense" class="active" aria-pressed="true" aria-controls="mobileHomeChart movBody">Gastos</button>
   <button type="button" data-home-kind="income" aria-pressed="false" aria-controls="mobileHomeChart movBody">Ingresos</button>
-  <button type="button" data-home-kind="both" aria-pressed="false" aria-controls="mobileHomeChart movBody" aria-label="Gastos e ingresos" title="Gastos e ingresos">${ic('arrow-down-up')}</button>`;
+  <button type="button" data-home-kind="both" aria-pressed="false" aria-controls="mobileHomeChart movBody">Todo</button>`;
 const homeSegIndicator = mobileHomeSelector.firstElementChild;
 function moveHomeSegIndicator(animate = true, active = mobileHomeSelector.querySelector('button.active')){
   if (!active?.offsetWidth) return;
-  const geometry = {left: active.offsetLeft+'px', width: active.offsetWidth+'px'};
+  // Con decimales: offsetLeft redondea y el icono quedaba fuera del centro de la píldora.
+  const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1, box = active.getBoundingClientRect();
+  const geometry = {left: (box.left - mobileHomeSelector.getBoundingClientRect().left) / zoom + 'px', width: box.width / zoom + 'px'};
   if (!animate || !homeSegIndicator.style.width){ homeSegIndicator._motion?.cancel(); Object.assign(homeSegIndicator.style, geometry); return; }
   moveIndicator(homeSegIndicator, geometry, undefined, MOTION.panel);
   // Al terminar, se ajusta al ancho final (la opción activa pasa a 600 y cambia de ancho).
@@ -442,25 +444,13 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   countUp($('#kIncome'),sum(txs.filter(t=>t.type==='income')));
   const longRange=scope==='all'||scope==='year';
   const series = homeChartPeriods(scope,txs).map(week => ({...week, values: byKind.map(list => weekTotal(list, week))}));
-  // Ambos compara acumulados por día (como un saldo que crece): ingreso y gasto se cruzan si el mes se pasa.
-  let days = [], daily = [];
-  if (kind === 'both' && longRange){
-    const accumulated=kinds.map(()=>0);
-    days=series.map(p=>p.end);
-    daily=series.map(p=>{p.cumulative=true;p.values=p.values.map((v,i)=>accumulated[i]+=v);return p.values;});
-  } else if (kind === 'both' && series.length){
-    const totals = byKind.map(list => {
-      const byDay = new Map();
-      for (const tx of list) byDay.set(tx.date, (byDay.get(tx.date) || 0) + Number(tx.amount || 0));
-      return byDay;
-    });
-    const accumulated = totals.map(() => 0);
-    for (let d = series[0].start; d <= series.at(-1).end; d = dateOffset(d,1)) days.push(d);
-    daily = days.map(day => totals.map((byDay,i) => accumulated[i] += byDay.get(day) || 0));
-    for (const week of series){ week.values = daily[days.indexOf(week.end)]; week.cumulative = true; }
+  // Ambos compara acumulados (como un saldo que crece): ingreso y gasto se cruzan si el mes se pasa.
+  if (kind === 'both'){
+    const accumulated = kinds.map(() => 0);
+    for (const period of series){ period.cumulative = true; period.values = period.values.map((v,i) => accumulated[i] += v); }
   }
-  const width = 360, height = parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 144, band = 10;
-  const key = JSON.stringify([kind, height, scope, filtered, series, daily]);
+  const width = 360, height = parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 200;
+  const key = JSON.stringify([kind, height, scope, filtered, series]);
   if (mobileHomeSeriesKey === key) return;
   mobileHomeSeriesKey = key;
   mobileHomeWeeks = series;
@@ -471,10 +461,10 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   if (oldPlot) oldPlot._motion = null;
   const max = Math.max(0, ...series.flatMap(week => week.values));
   const noun = kind === 'both' ? 'movimientos' : kind === 'income' ? 'ingresos' : 'gastos';
-  const scopeLabel={cycle:'Del ciclo',month:'Del mes',year:'Del año',all:'Del historial'}[scope];
+  const scopeLabel={cycle:L('Del ciclo','Cycle total'),month:L('Del mes','Month total'),year:L('Del año','Year total'),all:'Del historial'}[scope];
   for (const el of mobileHomeMetrics.querySelectorAll('.home-scope')) el.textContent = scopeLabel+(filtered?' · Filtrado':'');
   if (kind === 'both'){
-    const [periodSpend,periodIncome] = daily.at(-1) || [0,0];
+    const [periodSpend,periodIncome] = series.at(-1)?.values || [0,0];
     mobileHomeMetrics.querySelector('.home-ratio').textContent = periodIncome > 0 ? `${pctTxt(periodSpend / periodIncome * 100)} de tus ingresos` : 'Sin ingresos en el período';
   }
   if (!max){
@@ -487,17 +477,14 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   if (cached?.key === key){
     mobileHomeChart.replaceChildren(...cached.nodes);
   }else{
-    const lines = kinds.map((k, s) => ({kind:k, points: series.map(({values}, i) => ({
-      x: (i + .5) * width / series.length,
-      y: height - 12 - (height - 18 - band) * values[s] / max
-    }))}));
     const label = kind === 'both' ? 'Ingresos y gastos acumulados' : `${kind === 'income' ? 'Ingresos' : 'Gastos'} por ${longRange?(series[0]?.label?.length===4?'año':'mes'):'semana'}`;
     const weekLabel = week => kind === 'both' ? `hasta ${week.label||weekDate(week.end)}, ingresos ${fmt(week.values[1])}, gastos ${fmt(week.values[0])}` : fmt(week.values[0]);
-    const plot = kind === 'both' ? mobileCumulativeSvg(width, height, kinds, days, daily, series, max, label, band) : mobileTrendSvg(width, height, lines, label);
+    const {svg, steps} = mobileTrendSvg(width, height, kinds, series, label);
     mobileHomeChart.innerHTML = `<div class="mobile-home-plot">
-      ${plot}
+      ${svg}
+      ${steps.map(([v,y]) => `<span class="mobile-home-scale" style="top:${y}px" aria-hidden="true">${compactS(v)}</span>`).join('')}
       <div class="mobile-home-weeks" role="group" aria-label="${label}" style="--week-count:${series.length}">
-        ${series.map((week,i) => `<button type="button" data-home-week="${i}" aria-label="${week.label||weekRange(week)}: ${weekLabel(week)}"></button>`).join('')}
+        ${series.map((week,i) => `<button type="button" data-home-week="${i}" aria-label="${week.label||weekRange(week)}: ${weekLabel(week)}"><span aria-hidden="true">${periodTick(week)}</span></button>`).join('')}
       </div>
     </div><div class="mobile-home-readout" role="status"><span></span><strong></strong></div>`;
     mobileHomePlots.set(kind, {key, nodes:[...mobileHomeChart.children]});
@@ -949,6 +936,8 @@ document.addEventListener('click',event=>{
 },true);
 const weekDate = date => date.slice(8,10)+'/'+date.slice(5,7);
 const weekRange = ({start,end}) => start === end ? weekDate(start) : weekDate(start)+'–'+weekDate(end);
+// Bajo la curva: «1–7», el mes («Dic») o el año.
+const periodTick = ({start,end,label}) => label ? (label.length > 4 ? label.slice(0,3) : label) : [...new Set([start,end].map(date => Number(date.slice(8))))].join('–');
 const weekTotal = (transactions, {start,end}) => sum(transactions.filter(t => t.date >= start && t.date <= end));
 
 function mobilePeriodWeeks(cycle, whole = false){
@@ -969,35 +958,27 @@ function mobilePeriodWeeks(cycle, whole = false){
 
 
 
-// El difuminado va del punto más alto de la serie a la base.
-const mobileFade = (kind, top, height) => `<linearGradient id="mobileHomeFade-${kind}" x1="0" x2="0" y1="${Math.min(top, height - 1)}" y2="${height}" gradientUnits="userSpaceOnUse">${washStops(`var(--${kind}-chart)`)}</linearGradient>`;
-function mobileCumulativeSvg(width, height, kinds, days, daily, weeks, max, label, band = 0){
-  // Líneas rectas por día desde cero. Lo rojo es lo gastado y lo verde, lo que queda encima; la semana elegida usa la misma guía y el mismo anillo que Gastos e Ingresos.
-  const firstX = 16, lastX = width - 32;
-  const x = i => days.length > 1 ? firstX + i * (lastX - firstX) / (days.length - 1) : width / 2;
-  const y = v => height - 12 - (height - 18 - band) * v / max;
-  const lines = kinds.map((_, s) => `M0 ${y(0)} ${daily.map((v,i) => `L${x(i)} ${y(v[s])}`).join(' ')} H${width}`);
-  return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
-    <defs><clipPath id="mobileHomeOverExpense"><path d="${lines[kinds.indexOf('expense')]} V0 H0 Z"/></clipPath>${kinds.map((kind, s) => mobileFade(kind, y(Math.max(...daily.map(v => v[s]))), height)).join('')}</defs>
-    ${weeks.map((week,i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x(days.indexOf(week.end))} 0V${height}" vector-effect="non-scaling-stroke"/>`).join('')}
-    ${kinds.map((kind, s) => `<path class="mobile-weekly-area" d="${lines[s]} V${height} H0 Z" fill="url(#mobileHomeFade-${kind})"${kind === 'income' ? ' clip-path="url(#mobileHomeOverExpense)"' : ''}/>`).join('')}
-    ${kinds.map((kind, s) => `<g class="mobile-home-series" data-kind="${kind}">
-      <path class="mobile-weekly-line mobile-linear-line" d="${lines[s]}" fill="none" vector-effect="non-scaling-stroke"/>
-      ${weeks.map((week,i) => { const d = days.indexOf(week.end), at = `M${x(d)} ${y(daily[d][s])}h.01`; return `<path class="mobile-home-point" data-week="${i}" d="${at}" vector-effect="non-scaling-stroke"/><path class="mobile-home-core" data-week="${i}" d="${at}" vector-effect="non-scaling-stroke"/>`; }).join('')}
+// El mismo aspecto que «Ingresos y gastos» de PC (1.10.278): curva con halo de borde a borde, relleno que cae hasta cero, escala
+// en línea punteada y un solo punto, el de la semana elegida. Una serie sola va en tinta; en Ambos, ingresos en tinta y gastos en gris.
+function mobileTrendSvg(width, height, kinds, periods, label){
+  const {min, max} = lineRange(periods.flatMap(({values}) => values)), top = 8;
+  const y = v => top + (max - v) * (height - top) / (max - min), x = i => (i + .5) * width / periods.length;
+  const steps = niceSteps(max).map(v => [v, y(v)]).filter(([, at]) => at > top + 16 && at < height - 40);
+  const lines = kinds.map((kind, s) => ({kind, color:`var(--${kind}-chart)`, high:Math.max(...periods.map(({values}) => values[s])),
+    points:periods.map(({values}, i) => ({x:x(i), y:y(values[s])}))})).map(line => ({...line, path:trendLine(line.points, width)}));
+  const mark = (name, i, point) => `<path class="${name}" data-week="${i}" d="M${point.x} ${point.y}h.01" vector-effect="non-scaling-stroke"/>`;
+  const svg = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+    <defs><clipPath id="mobileHomeOverExpense"><path d="${lines[0].path} V0 H0 Z"/></clipPath>${lines.map(({kind, color, high}) =>
+      `<linearGradient id="mobileHomeFade-${kind}" x1="0" x2="0" y1="${Math.min(y(high), y(0) - 1)}" y2="${y(0)}" gradientUnits="userSpaceOnUse">${washStops(color)}</linearGradient>`).join('')}</defs>
+    ${periods.map((_, i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x(i)} ${top}V${height - 34}" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${lines.map(({kind, path}, s) => `<path class="mobile-weekly-area" d="${path} V${y(0)} H0 Z" fill="url(#mobileHomeFade-${kind})"${s ? ' clip-path="url(#mobileHomeOverExpense)"' : ''}/>`).join('')}
+    ${steps.map(([, at]) => `<path class="mobile-home-grid" d="M0 ${at}H${width}" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${lines.map(({kind, color, path, points}) => `<g class="mobile-home-series" data-kind="${kind}" style="color:${color}">
+      <path class="mobile-weekly-line" d="${path}" fill="none" vector-effect="non-scaling-stroke"/>
+      ${points.map((point, i) => mark('mobile-home-core', i, point) + mark('mobile-home-point', i, point)).join('')}
     </g>`).join('')}
   </svg>`;
-}
-function mobileTrendSvg(width, height, lines, label){
-  // Cada serie lleva su color por clase; el degradado se define por serie porque currentColor no cruza al <defs>.
-  // Estilo actual: sin puntos fijos; la semana elegida muestra guía vertical y un anillo.
-  return `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}" style="--edge-fade:${Math.min(8, 40 / lines[0].points.length)}%">
-    <defs>${lines.map(({kind, points}) => mobileFade(kind, Math.min(...points.map(p => p.y)), height)).join('')}</defs>
-    ${lines.map(({kind, points}) => { const line = trendLine(points, width); return `<g class="mobile-home-series" data-kind="${kind}">
-      <path class="mobile-weekly-area" d="${line} V${height} H0 Z" fill="url(#mobileHomeFade-${kind})"/>
-      <path class="mobile-weekly-line" d="${line}" fill="none" vector-effect="non-scaling-stroke"/>
-      ${points.map(({x,y},i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x} ${y}V${height}" vector-effect="non-scaling-stroke"/><path class="mobile-home-point" data-week="${i}" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/><path class="mobile-home-core" data-week="${i}" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`).join('')}
-    </g>`; }).join('')}
-  </svg>`;
+  return {svg, steps};
 }
 
 function syncMobileHomeKind(){

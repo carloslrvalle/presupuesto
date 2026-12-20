@@ -387,7 +387,7 @@ function renderBoth(){
     };
   });
   chBoth = new Chart($('#chBoth'), {type:'bar', plugins:[legendGap],
-    data:{labels:months.map(m=>innerWidth<=700?monthAbbr(m):monthShort(m)), datasets:previous?.length === datasets.length ? datasets.map((d,i) => ({...d,data:previous[i]})) : datasets},
+    data:{labels:months.map(m=>innerWidth<=700?monthShort(m).slice(0,3):monthShort(m)), datasets:previous?.length === datasets.length ? datasets.map((d,i) => ({...d,data:previous[i]})) : datasets},
     options:{maintainAspectRatio:false, animation:previous ? false : stagger(), interaction:{mode:'index', intersect:false},
       plugins:{legend:LEGEND, tooltip:{callbacks:{label: c => [` ${c.dataset.label}: ${fmt(c.parsed.y)}`,c.dataset.periods?.[c.dataIndex]?.label||'Sin datos disponibles'], footer: items => 'Total: ' + fmt(items.reduce((a, i) => a + i.parsed.y, 0))}}},
       scales:{x:{stacked:false, grid:{display:false}, border:{display:false}}, y:{stacked:false, beginAtZero:true, afterBuildTicks:trimTicks, grid:chartGrid('--bg'), border:{display:false}, ticks:{callback:compactS, maxTicksLimit:5, padding:8}}}}});

@@ -39,7 +39,8 @@ function analysisDisplayValue(month){
   return analysisData.cumulative[analysisMetric][index];
 }
 function analysisPreviousLabel(month){
-  if (analysisChartMode !== 'total') return 'Mes anterior · '+monthLong(shiftMonth(month,-1));
+  // En el teléfono «Mes anterior · Noviembre 2025» ocupa dos líneas; debajo ya dice «vs. mes anterior».
+  if (analysisChartMode !== 'total') return (mobileLayout.matches ? '' : 'Mes anterior · ')+monthLong(shiftMonth(month,-1));
   return month.endsWith('-01') ? 'Inicio de '+month.slice(0,4) : 'Hasta '+monthLong(shiftMonth(month,-1));
 }
 function analysisCumulativeSeries(totals, savings, available){
@@ -385,7 +386,7 @@ function renderAnalysis(){
   const nData = tot.filter(t => t.inc || t.exp).length, withData = nData || 1;
   const yInc = tot.reduce((a,t) => a + t.inc, 0), yExp = tot.reduce((a,t) => a + t.exp, 0);
   $('#analysisAvailable').textContent = fmt(yInc - yExp);
-  $('#analysisAvailable').classList.toggle('neg', yInc < yExp);
+  $('#analysisAvailable').classList.toggle('neg', yInc < yExp); fitMetricValue($('#analysisAvailable'));
 
   // KPIs del año (el ahorro se mide igual que en el Resumen: lo que separo o lo que sobra)
   const savings = months.map(savingsOf);

@@ -63,7 +63,7 @@ function renderGoals(){
       let eta = '';
       if (pace > 0 && rem <= pace) eta = `<div class="goal-eta ok">${ic('check')} Casi lista: con un aporte de ${fmt(rem)} la completas</div>`;
       else if (pace > 0){
-        const n = Math.ceil(rem / pace), when = shiftMonth(tm, n), w = monthLong(when).toLowerCase();
+        const n = Math.ceil(rem / pace), when = shiftMonth(tm, n), w = L(monthLong(when).toLowerCase(), monthLong(when));
         const late = g.deadline && when > g.deadline.slice(0, 7) ? monthsBetween(g.deadline.slice(0, 7), when) : 0;
         eta = late ? `<div class="goal-eta warn">${ic('clock')} Si mantienes tu promedio, llegarías en ${w}, después de la fecha objetivo</div>`
                    : `<div class="goal-eta ok">${ic('trending-up')} Si mantienes tu promedio, llegarías en ${w}</div>`;

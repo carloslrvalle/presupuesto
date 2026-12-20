@@ -28,7 +28,7 @@ function planningHeader(){
   const [,dates,year='']=range.match(/^(.*?),?(?: (\d{4}))?$/);
   monthLabel.innerHTML=`<span class="month-cycle"><small>${tr('Ciclo')} ${year}</small><span>${dates}</span></span>`;
  }
- else monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):range||(compact?monthShort(currentMonth):monthLong(currentMonth));
+ else monthLabel.textContent=bothCycles?'Cierre · '+monthShort(currentMonth):range||monthLong(currentMonth);
  monthLabel.title=bothCycles?'Elegir mes de cierre de los períodos de ambos usuarios':headerCycle?cycleLabel(currentMonth):'Elegir mes';
  if(compact){
    monthLabel.setAttribute('aria-label',(range?tr('Ciclo')+' '+range:monthLabel.textContent)+', elegir período');
@@ -164,6 +164,7 @@ function toneHex(hex, light, minSat){
 // El trazo toma la tinta del marco (--icon-ink), igual en claro y oscuro.
 const strokeOn = () => 'currentColor';
 const isV = ic => typeof ic === 'string' && ic.startsWith('svg:');
+VICONS.menu = '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>';
 VICONS.ellipsis = '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>';
 const svgIcon = (name, stroke) => VICONS[name = VICONS[name] ? name : 'circle-help'] ? `<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VICONS[name]}</svg>` : '❔';
 // Ícono de categoría/meta: emoji o vectorial, siempre en currentColor (el contenedor decide el color)
@@ -614,7 +615,7 @@ updateTextScale();
 window.addEventListener('resize',updateTextScale);
 new MutationObserver(updateTextScale).observe(document.documentElement,{attributes:true,attributeFilter:['style']});
 function fitMetricValues(){
- document.querySelectorAll('.tab.active .kpi .value,.tab.active #mobileBudgetTotal,.tab.active #budgetOverview b').forEach(el=>fitMetricValue(el));
+ document.querySelectorAll('.tab.active .kpi .value,.tab.active #mobileBudgetTotal,.tab.active #budgetOverview b,.tab.active #analysisAvailable').forEach(el=>fitMetricValue(el));
  // Los indicadores del grupo comparten tamaño, incluso si un importe necesita ajustarse.
  document.querySelectorAll('.tab.active .dashboard-kpis,.tab.active .both-kpis,.tab.active #budgetOverview').forEach(group=>{
   const values=[...group.querySelectorAll(group.id==='budgetOverview'?':scope>div>b':'.value')].filter(el=>el.getBoundingClientRect().width>0);

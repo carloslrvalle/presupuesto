@@ -161,7 +161,7 @@ $('#shopBody').addEventListener('error', e => {
 }, true);
 addEventListener('online', () => { shopBadImg.clear(); if ($('#shopBody .shop-thumb')) renderShopping(); });
 
-$('#shopBody').addEventListener('click', e => {
+$('#shopBody').addEventListener('click', async e => {
   if (e.target.closest('[data-shop-order]')){ shopOrdering = !shopOrdering; renderShopping(); $('[data-shop-order]')?.focus({preventScroll: true}); return; }
   const f = e.target.closest('[data-shop-filter]');
   if (f){ if (shopFilter !== f.dataset.shopFilter){ shopFilter = f.dataset.shopFilter; renderShopping(); } return; }
@@ -177,7 +177,11 @@ $('#shopBody').addEventListener('click', e => {
   let j = i;
   if (act !== 'done'){ const step = act === 'up' ? -1 : 1; do j += step; while (items[j] && !!items[j].done !== !!x.done); if (!items[j]) return; }
   if (!saveChange(() => { if (act === 'done') x.done = !x.done; else [items[i], items[j]] = [items[j], items[i]]; })) return;
-  if (act === 'done') playSound(x.done ? 'on' : 'off');
+  if (act === 'done'){
+    playSound(x.done ? 'on' : 'off');
+    // En el móvil la casilla se ve marcada y la fila se despide antes de cambiar de grupo.
+    if (mobileLayout.matches){ rowEl.toggleAttribute('data-done', x.done); await exitRow(rowEl); }
+  }
   renderShopping();
   const again = $(`[data-shop="${CSS.escape(id)}"] [data-shop-act="${act}"]`);
   (again?.disabled ? again.parentElement.querySelector(':not(:disabled)') : again)?.focus();

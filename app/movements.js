@@ -721,7 +721,7 @@ function renderSelUI(){
   selBar.hidden = !selMode; selBar.inert = !selMode; document.body.classList.toggle('sel-on', selMode);
   // Mantén la cifra visible hasta terminar el cierre.
   if (!selMode) return;
-  const selTot = selSet.size ? ' · ' + fmt(sum(state.transactions.filter(t => selSet.has(t.id)))) : '';
+  const selTot = selSet.size ? `<span class="sel-total"><i> · </i>${fmt(sum(state.transactions.filter(t => selSet.has(t.id))))}</span>` : '';
   selBar.innerHTML = `<span><b>${selSet.size}</b> ${selSet.size === 1 ? 'seleccionado' : 'seleccionados'}${selTot}</span>` +
     `<button class="btn sm" data-sel="all" title="Seleccionar todos">${ic('check-check')}<span class="hide-m"> Todos</span></button><button class="btn sm danger" data-sel="del"${selSet.size ? '' : ' disabled'}>${ic('trash-2')} Eliminar</button>`;
 }
@@ -1054,9 +1054,8 @@ $('#txMore').onclick = () => {
 };
 for (const ev of ['input','change']){ $('#fDate').addEventListener(ev, txDetailsLabel); $('#fDesc').addEventListener(ev, txDetailsLabel); }
 // Borra con opción de deshacer (sin pedir confirmación)
-// Solo al eliminar: la fila se funde y cierra su hueco antes de redibujar; filtrar o cambiar de mes sigue siendo instantáneo.
-function exitMovementRow(id){
-  const row = document.querySelector(`#movBody [data-row="${CSS.escape(id)}"]`);
+// Solo al eliminar (y, en el móvil, al marcar una compra): la fila se funde y cierra su hueco antes de redibujar; filtrar o cambiar de mes sigue siendo instantáneo.
+function exitRow(row){
   if (!row?.offsetHeight) return Promise.resolve();
   const reduced = reduceMotion(), h = row.offsetHeight + 'px';
   row.inert = true; row.style.overflow = 'hidden';
@@ -1079,7 +1078,7 @@ function delTxUndo(id){
     renderAll();
     return false;
   }
-  exitMovementRow(id).then(() => { renderAll(); focusRowAt('#movBody [data-row]', index, '.history-edit'); });
+  exitRow(document.querySelector(`#movBody [data-row="${CSS.escape(id)}"]`)).then(() => { renderAll(); focusRowAt('#movBody [data-row]', index, '.history-edit'); });
   toast('Movimiento eliminado', {icon:'trash-2', action:'Deshacer', onAction: () => {
     if (activeProfile !== profile || !saveChange(restore)) return;
     const month = displayedCycle() ? cycleMonthForDate(t.date) : t.date.slice(0,7);

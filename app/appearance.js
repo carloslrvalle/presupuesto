@@ -318,7 +318,7 @@ function dpPlace(){
   const x=vv?.offsetLeft||0, y=vv?.offsetTop||0, width=vv?.width||innerWidth, height=vv?.height||innerHeight;
   dpEl.style.maxHeight=Math.max(0,(height-16)/zoom)+'px';
   const r = dpS.anchor.getBoundingClientRect(), w = dpEl.offsetWidth*zoom, h = dpEl.offsetHeight*zoom;
-  const gutter = dpS.cycle && mobileLayout.matches ? parseFloat(getComputedStyle(document.body).getPropertyValue('--page-gutter'))*zoom : 8;
+  const gutter = (dpS.cycle || dpS.anchor.closest('.month-nav')) && mobileLayout.matches ? parseFloat(getComputedStyle(document.body).getPropertyValue('--page-gutter'))*zoom : 8;
   let left = dpS.align === 'center' ? r.left + r.width / 2 - w / 2 : r.left;
   // El mes de la cabecera no pasa del borde derecho de su selector (antes centrado, sobresalía de la página).
   const nav=dpS.anchor.closest('.month-nav');

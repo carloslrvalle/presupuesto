@@ -133,10 +133,10 @@ desktopSidebar.addEventListener('focusout',hideNavTip);
 const desktopSectionTitle=document.createElement('h1');
 desktopSectionTitle.id='desktopSectionTitle';
 $('.topbar>.wrap').prepend(desktopSectionTitle);
-const mobileGreeting=document.createElement('div');
-mobileGreeting.className='mobile-only mobile-greeting';
-mobileGreeting.innerHTML='<span class="home-hello">Hola,</span><span class="home-name"></span>';
-desktopSectionTitle.after(mobileGreeting);
+// De quién son los datos: bajo el título de Resumen en el teléfono.
+const mobileOwner=document.createElement('span');
+mobileOwner.className='mobile-only mobile-owner';
+$('#tab-dashboard>.mobile-view-heading').after(mobileOwner);
 const desktopSectionNames={settings:'Ajustes',both:'Ambos'};
 const desktopNodes=[[$('#tabs'),desktopSidebar.querySelector('.side-nav')],[$('.top-pair'),desktopSidebar.querySelector('.side-account')]].map(([node,parent])=>{
  const anchor=document.createComment('Posición de la navegación superior');node.before(anchor);return {node,parent,anchor};
@@ -167,7 +167,7 @@ function updateDesktopNavigation(){
  if(desktopSectionTitle.textContent&&nextTitle!==desktopSectionTitle.textContent&&!reduceMotion())desktopSectionTitle.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,0,0,1)'});
  desktopSectionTitle.textContent=nextTitle;
  queueRecentFit();
- mobileGreeting.lastElementChild.textContent=mobileGreeting.lastElementChild.title=profOf(activeProfile).name;
+ mobileOwner.textContent=profOf(activeProfile).name;
  // Fila de cuenta: el correo con sesión; sin ella, este dispositivo.
  const chip=$('#profChip');let mail=chip.querySelector('.prof-mail');
  if(!mail){mail=document.createElement('span');mail.className='prof-mail';$('#profNm').after(mail);}

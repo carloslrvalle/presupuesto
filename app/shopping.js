@@ -17,18 +17,22 @@ const shopPhotoUrl = u => {
   if (host === 'dropbox.com'){ url.searchParams.delete('dl'); url.searchParams.set('raw', '1'); return url.href; }
   return u;
 };
-// La misma foto en su mayor tamaño, para la cabecera del ítem: las tiendas y servicios comunes sirven una versión chica por defecto.
-const shopHiRes = u => {
+// La misma foto a otro ancho: w = 0 pide la mayor (cabecera del ítem) y un número, una miniatura de ese ancho (lista).
+// Las tiendas y servicios comunes eligen el tamaño en el link; en los demás se usa el link tal cual.
+const shopSized = (u, w = 0) => {
   try {
-    const url = new URL(u), host = url.hostname;
-    if (host === 'drive.google.com' && url.searchParams.has('sz')){ url.searchParams.set('sz', 'w2000'); return url.href; }
-    if (/(^|\.)(googleusercontent|ggpht)\.com$/.test(host)) return url.href.replace(/=[swh]\d+[^/]*$/, '=s0');
-    if (/(^|\.)media-amazon\.com$|(^|\.)ssl-images-amazon\.com$/.test(host)) url.pathname = url.pathname.replace(/\._[^/]+_(\.(?:jpe?g|png|webp))$/i, '$1');
-    else if (/(^|\.)alicdn\.com$/.test(host)) url.pathname = url.pathname.replace(/(\.(?:jpe?g|png|webp))_[^/]*$/i, '$1');
-    else if (/(^|\.)shopify\.com$/.test(host)) url.pathname = url.pathname.replace(/_(?:\d+x\d*|x\d+)(?:_crop_\w+)?(?:@\dx)?(\.(?:jpe?g|png|webp))$/i, '$1');
+    const url = new URL(u), host = url.hostname, ext = /(\.(?:jpe?g|png|webp))$/i;
+    if (host === 'drive.google.com' && url.searchParams.has('sz')){ url.searchParams.set('sz', 'w' + (w || 2000)); return url.href; }
+    if (/(^|\.)(googleusercontent|ggpht)\.com$/.test(host)) return url.href.replace(/=[swh]\d+[^/]*$/, '') + '=s' + w;
+    if (/(^|\.)media-amazon\.com$|(^|\.)ssl-images-amazon\.com$/.test(host)) url.pathname = url.pathname.replace(/\._[^/]+_(\.(?:jpe?g|png|webp))$/i, '$1').replace(ext, w ? `._SL${w}_$1` : '$1');
+    else if (/(^|\.)alicdn\.com$/.test(host)) url.pathname = url.pathname.replace(/(\.(?:jpe?g|png|webp))_[^/]*$/i, '$1').replace(ext, w ? `$1_${w}x${w}$1` : '$1');
+    else if (/(^|\.)shopify\.com$/.test(host)) url.pathname = url.pathname.replace(/_(?:\d+x\d*|x\d+)(?:_crop_\w+)?(?:@\dx)?(\.(?:jpe?g|png|webp))$/i, '$1').replace(ext, w ? `_${w}x$1` : '$1');
+    // Wikimedia solo sirve miniaturas en anchos fijos: 250 px es el menor que cubre la miniatura en pantallas 3×.
+    else if (host === 'upload.wikimedia.org' && w) url.pathname = url.pathname.replace(/\/\d+px-([^/]+)$/, '/250px-$1').replace(/^(\/wikipedia\/[^/]+)\/([\da-f]\/[\da-f]{2}\/([^/]+))$/, '$1/thumb/$2/250px-$3');
     return url.href;
   } catch(e) { return u; }
 };
+const SHOP_THUMB_W = 200; // miniatura de 56 px por 3 de densidad, con margen
 const shopImgs = x => [x.img, ...(x.links || []).filter(u => { try { return shopPhotoUrl(u) !== u && shopHost(u) !== 'dropbox.com' || SHOP_IMG_EXT.test(new URL(u).pathname + new URL(u).search); } catch(e) { return false; } })].filter(u => u && shopUrl(u)).map(shopPhotoUrl);
 const shopImg = x => shopImgs(x).find(u => !shopBadImg.has(u));
 const shopNoPhoto = () => `<span class="shop-thumb shop-no-photo" role="img" aria-label="La foto no cargó" title="La foto no cargó. Abre el ítem para cambiar el link.">${ic('camera')}</span>`;
@@ -73,7 +77,7 @@ function renderShopping(){
     const l = shopListOf(x), tag = many && !active ? `<span class="shop-tag" style="--list:${shopColor(l.color)}"><i aria-hidden="true"></i>${esc(l.name)}</span>` : '';
     return `<div class="shop-row" data-shop="${esc(x.id)}"${x.done ? ' data-done' : ''}>
       <button type="button" class="shop-check" data-shop-act="done" aria-pressed="${!!x.done}" aria-label="${x.done ? 'Desmarcar' : 'Marcar'} ${esc(x.name)} como comprado">${ic('check')}</button>
-      <button type="button" class="shop-copy" data-shop-act="edit" title="Editar ítem">${img ? `<img class="shop-thumb" src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : shopImgs(x).length ? shopNoPhoto() : ''}<span class="shop-copy-text"><b>${esc(x.name)}</b>${meta || tag ? `<small>${tag}${tag && meta ? ' · ' : ''}${meta}</small>` : ''}</span></button>
+      <button type="button" class="shop-copy" data-shop-act="edit" title="Editar ítem">${img ? `<img class="shop-thumb" src="${esc(shopSized(img, SHOP_THUMB_W))}" data-src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : shopImgs(x).length ? shopNoPhoto() : ''}<span class="shop-copy-text"><b>${esc(x.name)}</b>${meta || tag ? `<small>${tag}${tag && meta ? ' · ' : ''}${meta}</small>` : ''}</span></button>
       <span class="shop-move"><button type="button" class="iconbtn" data-shop-act="up" aria-label="Subir ${esc(x.name)}"${k ? '' : ' disabled'}>${ic('arrow-up')}</button><button type="button" class="iconbtn" data-shop-act="down" aria-label="Bajar ${esc(x.name)}"${k < list.length - 1 ? '' : ' disabled'}>${ic('arrow-down')}</button></span>
       <span class="shop-amt">${Number(x.cost) > 0 ? fmt(x.cost) : '—'}</span>
       ${links.length ? `<span class="shop-links">${links.map(u => `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(shopHost(u))}</a>`).join('')}</span>` : ''}
@@ -123,7 +127,8 @@ function openShop(x){
   // Con foto conocida, la cabecera se reserva desde el primer cuadro; previewShopPhoto la confirma o la quita.
   showShopHero(x && shopImg(x));
   renderShopCatSugs(); previewShopPhoto();
-  shopDialog.showModal(); $('#sName').focus();
+  // Al abrir un ítem no se enfoca un campo, así el teléfono no abre el teclado; al crear uno sí: lo primero es escribir el nombre.
+  shopDialog.showModal(); (x ? shopDialog.querySelector('[data-close]') : $('#sName')).focus({preventScroll: true});
 }
 
 // Al pegar un link se prueba la foto y se muestra; si no carga, se dice qué link copiar. Sin foto propia se prueban los links del ítem,
@@ -142,7 +147,7 @@ function showShopHero(u){
   shopHeroImg.alt = $('#sName').value.trim() ? `Foto de ${$('#sName').value.trim()}` : 'Foto del ítem';
   if (shopHero.dataset.src === u) return;
   shopHero.dataset.src = u; shopHero.classList.remove('loaded', 'bg-loaded');
-  shopHeroBg.src = u; shopHeroImg.src = shopHiRes(u);
+  shopHeroBg.src = shopSized(u, SHOP_THUMB_W); shopHeroImg.src = shopSized(u); // el fondo va desenfocado: le basta la miniatura
 }
 async function previewShopPhoto(){
   const turn = ++shopPhotoTry, own = $('#sImg').value.trim(), hint = $('#shopPhotoHint');
@@ -184,9 +189,11 @@ $('#shopBody').addEventListener('change', e => {
 // Una foto que no carga prueba el siguiente link; si no queda ninguno, la fila lo avisa en lugar de ocultarlo. Sin conexión no se descarta.
 $('#shopBody').addEventListener('error', e => {
   const el = e.target; if (!el.matches?.('img.shop-thumb')) return;
-  if (navigator.onLine) shopBadImg.add(el.getAttribute('src'));
+  // Si falla la miniatura de la tienda, primero se prueba la foto del link tal cual.
+  if (el.dataset.src && el.getAttribute('src') !== el.dataset.src){ el.src = el.dataset.src; return; }
+  if (navigator.onLine) shopBadImg.add(el.dataset.src || el.getAttribute('src'));
   const x = shopItems().find(i => i.id === el.closest('[data-shop]')?.dataset.shop), next = navigator.onLine && x && shopImg(x);
-  if (next) el.src = next; else el.outerHTML = shopNoPhoto();
+  if (next){ el.dataset.src = next; el.src = next; } else el.outerHTML = shopNoPhoto();
 }, true);
 addEventListener('online', () => { shopBadImg.clear(); if ($('#shopBody .shop-thumb')) renderShopping(); });
 

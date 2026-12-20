@@ -5845,9 +5845,15 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
 /* El fondo sobra 120 px por lado: el desenfoque no alcanza el borde de la imagen y no deja un halo claro en las esquinas. */
 .shop-hero-bg{position:absolute;z-index:-1;inset:-120px;width:calc(100% + 240px);height:calc(100% + 240px);max-width:none;object-fit:cover;filter:blur(40px) saturate(1.3);opacity:0;transition:opacity var(--motion-panel) var(--motion-ease)}
 .shop-hero.bg-loaded .shop-hero-bg{opacity:.85}
-/* Esquinas limpias: solo el diálogo recorta, y bajo la foto su fondo blanco no existe (local: baja con el contenido al desplazar).
+/* Con foto se desplaza todo el formulario (la foto sube con él) y el pie queda fijo: si solo bajara el cuerpo, quedarían
+   unos 260 px para los campos en el teléfono, y casi nada con el teclado abierto. */
+#shopDialog.has-hero #shopForm{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+#shopDialog.has-hero .dlg-body{flex:none;overflow:visible}
+#shopDialog.has-hero .dlg-foot{position:sticky;bottom:0;z-index:2;background:var(--surface)}
+/* Esquinas limpias: solo el diálogo recorta, y bajo la foto no hay fondo blanco (local: el fondo baja con el contenido).
    Con el blanco detrás, el suavizado del borde curvo dejaba un filo claro alrededor de la foto. */
-#shopDialog.has-hero{background:linear-gradient(transparent calc(var(--shop-hero-h) - 1px),var(--surface) 0) local}
+#shopDialog.has-hero{background:transparent}
+#shopDialog.has-hero #shopForm{background:linear-gradient(transparent calc(var(--shop-hero-h) - 1px),var(--surface) 0) local}
 .shop-hero-img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--radius-lg);filter:drop-shadow(0 18px 28px oklch(0 0 0 / .16));opacity:0;transition:opacity var(--motion-panel) var(--motion-ease)}
 .shop-hero.loaded .shop-hero-img{opacity:1}
 .shop-hero::after{content:"";position:absolute;inset:auto 0 0;height:88px;background:linear-gradient(to bottom,color-mix(in oklab,var(--surface) 0%,transparent),color-mix(in oklab,var(--surface) 15%,transparent) 45%,color-mix(in oklab,var(--surface) 70%,transparent) 75%,var(--surface));pointer-events:none}

@@ -90,10 +90,13 @@ document.addEventListener('click', e => {
   state.settings.saveMode = b.dataset.svmode; save(); dirty.add('analysis'); dirty.add('both');
   renderSaveCard(); renderDashboard(); if (activeTab() === 'analysis') renderView('analysis');
 });
+// Con importes de seis cifras las tablas pasan a una distribución más ancha.
+const markWideBudget = () => $('#tab-budget').classList.toggle('has-wide', !!$('#tab-budget .wide-values'));
 function renderBudget(){
   ensureCyclePlan(currentMonth);renderPeriodControls();
   renderSaveCard();
   $('#budIncome').innerHTML = budgetTable('income');
+  markWideBudget();
   if (mobileLayout.matches){renderMobileBudget();return;}
   const budget = planSpendTotal(currentMonth), expense = spendSum(planTx(currentMonth)), remaining = budget - expense;
   const overview = $('#budgetOverview'), previousFill = visiblePlanFill(overview);
@@ -103,6 +106,7 @@ function renderBudget(){
     <p class="bo-facts"><span>Presupuesto de gastos <b>${budget ? fmt(budget) : 'Sin definir'}</b></span><span>Gasto registrado <b>${fmt(expense)}</b></span></p>`;
   revealPlanMeter(overview,previousFill);
   $('#budExpense').innerHTML = budgetTable('expense');
+  markWideBudget();
 }
 function saveBudgetAmount(id, value, dialog){
   const amount=Number(value), cents=Math.round(amount*100);

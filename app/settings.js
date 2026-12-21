@@ -38,7 +38,7 @@ document.addEventListener('touchmove', e => {
 document.addEventListener('touchend', e => {
   if (!sw) return; const s0 = sw; sw = null; const t = e.changedTouches[0], dx = t.clientX - s0.x, dy = t.clientY - s0.y;
   if (s0.pull){ if (s0.pull >= 60) pullRefresh(); else returnRefreshIndicator(); return; }
-  if (s0.h && Math.abs(dx) > 70 && Math.abs(dy) < 50 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - s0.t < 600 && !['settings', 'cats'].includes(activeTab()))
+  if (s0.h && Math.abs(dx) > 70 && Math.abs(dy) < 50 && Math.abs(dx) > Math.abs(dy) * 2 && Date.now() - s0.t < 600 && !PERIODLESS_TABS.includes(activeTab()))
     goMonth(shiftMonth(currentMonth, dx < 0 ? 1 : -1));
 });
 document.addEventListener('touchcancel',cancelTouchGesture,{passive:true});
@@ -233,7 +233,7 @@ function setupSettings(){
  $('#settingsMethods').resetEditor=resetMethodEditor;
  panel('data').append(connection,backup,danger);
  const stack=connection.querySelector('.stack');
- const advanced=document.createElement('div');advanced.append($('#btnSyncPush'),$('#btnSyncPull'));advanced.className='toolbar';
+ const advanced=document.createElement('div');advanced.append($('#btnSyncPush'),$('#btnSyncPull'),$('#btnSignOutOthers'));advanced.className='toolbar';
  const advancedDetails=disclosure('Opciones avanzadas',advanced);advancedDetails.id='settingsSyncAdvanced';
  connection.querySelector('p').textContent=account?'Tus cambios se guardan en este dispositivo y se sincronizan con la nube cuando hay conexión.':'Inicia sesión para usar tu cuenta en varios dispositivos. Se abrirá con sus propios datos; los de este dispositivo se quedan aquí y no se mezclan.';
  const emptyToolbar=stack.querySelector('.toolbar');if(emptyToolbar)emptyToolbar.remove();

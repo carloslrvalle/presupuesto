@@ -27,6 +27,15 @@ function importBackup(d){
   }
   schedulePush();return true;
 }
+// El aviso ofrece volver a los datos de antes mientras no haya cambios posteriores que se perderían.
+function offerUndo(message,previous){
+  const profile=activeProfile,stamp=state.updatedAt;
+  toast(message,{icon:'undo-2',action:'Deshacer',onAction:()=>{
+    if(activeProfile!==profile||localTabChanged||state.updatedAt!==stamp)return toast('⚠️ No se pudo deshacer: los datos cambiaron después.');
+    try{importBackup(previous);toast('Datos recuperados');}
+    catch(err){toast('⚠️ No se pudo deshacer: '+err.message);}
+  }});
+}
 $('#btnImport').onclick = () => $('#fileImport').click();
 $('#fileImport').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;
@@ -35,7 +44,7 @@ $('#fileImport').addEventListener('change', e => {
     try{
       const d = validateBackup(JSON.parse(r.result));
       if (!(await ask({title:'¿Importar este respaldo?', msg:`Reemplazará los datos actuales por los del archivo (${d.transactions.length} movimientos).`, ok:'Importar', danger:false, icon:'📥'}))){ e.target.value = ''; return; }
-      importBackup(d);toast('Respaldo importado ✅');
+      const previous=SyncCore.clone(state);importBackup(d);offerUndo('Respaldo importado',previous);
     }catch(err){ toast('⚠️ No se pudo importar el archivo: '+err.message+'. Elige un respaldo .json exportado desde esta app.'); }
     e.target.value = '';
   };
@@ -56,6 +65,43 @@ methodsInput.addEventListener('change', () => {
 $('#btnWipe').onclick = async () => {
   const profile = activeProfile;
   if (!(await ask({title:'¿Eliminar todo?', msg:'Se eliminarán todos los movimientos y presupuestos (también en la nube si está conectado). Te recomiendo exportar un respaldo antes.', ok:'Eliminar todo', icon:'🧹'}))) return;
+  const previous = SyncCore.clone(state);
   if (activeProfile !== profile || !saveChange(() => { state.transactions = []; state.budgets = {}; })) return;
-  renderAll(); toast('Datos borrados');
+  renderAll(); offerUndo('Datos borrados', previous);
 };
+/* ---------- Versiones anteriores de la nube ---------- */
+const versionsDialog = $('#versionsDialog'), versionsBody = $('#versionsBody');
+const VERSIONS_PAGE = 10;
+const versionDate = at => new Date(at).toLocaleString(LOCALE, {weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+const versionCount = n => n === 1 ? L('1 movimiento', '1 transaction') : L(`${n} movimientos`, `${n} transactions`);
+let versions = [], versionsShown = VERSIONS_PAGE;
+function renderVersions(){
+  versionsBody.innerHTML = `<ul class="version-list">${versions.slice(0, versionsShown).map((v, i) => `<li><span><b>${esc(versionDate(v.savedAt))}</b><small>${esc(versionCount(v.count))}</small></span>${i ? `<button type="button" class="btn sm" data-version="${i}" aria-label="${esc(L('Restaurar la versión del ', 'Restore the version from ') + versionDate(v.savedAt))}">Restaurar</button>` : '<span class="muted small">Actual</span>'}</li>`).join('')}</ul>${versions.length > versionsShown ? '<button type="button" class="btn" data-versions-more>Ver más</button>' : ''}`;
+}
+$('#btnVersions').onclick = async () => {
+  versions = []; versionsShown = VERSIONS_PAGE;
+  versionsBody.innerHTML = '<p class="muted" role="status">Consultando la nube…</p>';
+  versionsDialog.showModal();
+  let message = 'Todavía no hay versiones guardadas en la nube.';
+  try { versions = (await rpc('list_versions')).versions; }
+  catch(err){ message = err.status === 404 ? 'Esta función todavía no está disponible en la nube.' : err.message; }
+  if (versions.length) renderVersions(); else versionsBody.innerHTML = `<p class="muted" role="status">${esc(message)}</p>`;
+};
+versionsBody.addEventListener('click', async e => {
+  if (e.target.closest('[data-versions-more]')){
+    const next = versionsShown; versionsShown += VERSIONS_PAGE; renderVersions();
+    versionsBody.querySelector(`[data-version="${next}"]`)?.focus(); return;
+  }
+  const button = e.target.closest('[data-version]'); if (!button || button.disabled) return;
+  const version = versions[button.dataset.version];
+  if (!(await ask({title:'¿Restaurar esta versión?', msg:L(`Tus datos volverán a como estaban el ${versionDate(version.savedAt)} (${versionCount(version.count)}). Podrás deshacerlo.`, `Your data will go back to how it was on ${versionDate(version.savedAt)} (${versionCount(version.count)}). You can undo it.`), ok:'Restaurar', danger:false, icon:'svg:undo-2'}))) return;
+  button.disabled = true;
+  try {
+    const {data} = await rpc('load_version', {version:version.rev});
+    const previous = SyncCore.clone(state), restored = otherStateFromRemote('p1', data, state);
+    // Se conserva el registro de cambios vigente: la restauración se sincroniza como una edición más.
+    Object.assign(restored, {rev:state.rev, meta:previous.meta, shopping:data.shopping || state.shopping, shopLists:data.shopLists || state.shopLists});
+    importBackup(restored); versionsDialog.close(); offerUndo('Versión restaurada', previous);
+  } catch(err){ toast('⚠️ No se pudo restaurar la versión: ' + err.message); }
+  finally { button.disabled = false; }
+});

@@ -8,11 +8,12 @@ function syncPlanningNavigation(name){
  else if(!was&&next){cycleCalendarMonths[activeProfile]=currentMonth;currentMonth=cycleSelectedMonths[activeProfile]||cycleMonthForDate();}
  if(was!==next){monthInput.value=currentMonth;dirty=new Set(Object.keys(VIEWS));}
 }
+// Compras, Metas, Categorías y Ajustes no dependen del mes, y Análisis va por año: no muestran el período ni lo cambian al deslizar.
+const PERIODLESS_TABS=['shop','goals','cats','settings','analysis'];
 function planningHeader(){
  const bothCycles=bothMode&&bothUsesCycles();
  const compact=mobileLayout.matches;
- // Compras, Metas, Categorías y Ajustes no dependen del mes, y Análisis va por año: no muestran el período.
- $('#monthLabel').closest('.month-nav').hidden=['shop','goals','cats','settings','analysis'].includes(activeTab());
+ $('#monthLabel').closest('.month-nav').hidden=PERIODLESS_TABS.includes(activeTab());
  // El año de Análisis ocupa el sitio del período en la cabecera; al salir vuelve a su sección.
  const yearNav=$('#tab-analysis .year-nav')||$('.topbar .year-nav'),yearHome=activeTab()==='analysis'?$('#monthLabel').closest('.head-right'):$('#tab-analysis .analysis-toolbar');
  if(yearNav&&yearNav.parentElement!==yearHome)yearHome.append(yearNav);
@@ -753,6 +754,11 @@ $('#cfNo').onclick = () => cfDone(false);
 // El aviso de un cierre anterior puede llegar con otra confirmación ya abierta.
 cfDialog.addEventListener('close', () => { if (!cfDialog.open) cfDone(null); });
 
+// El CSS lee estos estados en <html>: un «:has()» desde la raíz obliga a revisar toda la página en cada cambio.
+document.documentElement.dataset.section = 'dashboard';
+new MutationObserver(() => document.documentElement.toggleAttribute('data-modal', !!document.querySelector('dialog[open]')))
+  .observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
+
 /* ---------- Tabs y mes ---------- */
 function showTab(name, scrollTop = 0){
   if (name !== activeTab()) $('#toast')._dismiss?.(); // un aviso fijo se cierra cuando la persona cambia de sección
@@ -786,6 +792,7 @@ function showTab(name, scrollTop = 0){
     else button.removeAttribute('aria-current');
   }
   $('#btnSettings').classList.toggle('active', name === 'settings');
+  document.documentElement.dataset.section = name;
   document.querySelectorAll('.tab').forEach(s => {
     s.classList.toggle('active', s === section);
     if(s !== section && s._motion){s._motion.cancel();s._motion=null;}

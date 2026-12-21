@@ -120,8 +120,18 @@ $('#firstConnect').onclick = () => {
 };
 renderAll();
 updateSyncInfo();
-// App instalable (GitHub Pages u otro sitio https): funciona sin conexión y toma la versión nueva al abrir con internet
-if ('serviceWorker' in navigator && !window.__BUDGET_PREVIEW && (location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext))) navigator.serviceWorker.register('sw.js').catch(() => {});
+// App instalable (GitHub Pages u otro sitio https): abre desde la copia instalada y avisa cuando hay una versión nueva
+if ('serviceWorker' in navigator && !window.__BUDGET_PREVIEW && (location.protocol === 'https:' || (location.protocol === 'http:' && window.isSecureContext))) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let checked = Date.now();
+  // La app instalada puede pasar días abierta: al volver también busca una versión nueva, como máximo cada hora.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || Date.now() - checked < 3600000) return;
+    checked = Date.now(); navigator.serviceWorker.ready.then(r => r.update()).catch(() => {});
+  });
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () =>
+    toast('Hay una versión nueva de la app', {icon:'refresh-cw', action:'Actualizar', onAction:() => location.reload()}));
+}
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('#btnInstall').hidden = false; });
 $('#btnInstall').onclick = async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) {} installEvt = null; $('#btnInstall').hidden = true; };

@@ -35,8 +35,8 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  /* Navegación flotante en teléfono. Todos los controles inferiores comparten su altura y separación. */
  :root{--mobile-panel-padding:16px;--mobile-grid-gap:12px;--mobile-chart-height:248px;--dock-left:max(18px,calc(env(safe-area-inset-left,0px) + 12px));--dock-right:max(18px,calc(env(safe-area-inset-right,0px) + 12px));--dock-max-width:392px;--dock-columns:6;--dock-rows:1;--dock-row-size:48px;--dock-row-gap:4px;--dock-padding:6px;--dock-border:1px;--dock-inset:max(24px,calc(env(safe-area-inset-bottom,0px) + 12px));--dock-height:calc(var(--dock-rows)*var(--dock-row-size) + (var(--dock-rows) - 1)*var(--dock-row-gap) + 2*(var(--dock-padding) + var(--dock-border)));--dock-bottom:calc(var(--dock-inset) + var(--visible-bottom,0px));--dock-controls-bottom:calc(var(--dock-bottom) + var(--dock-height) + 12px);--dock-extra:0px;scroll-padding-bottom:calc(var(--dock-controls-bottom) + var(--dock-extra))}
- :root:has(:where(#fab:not([hidden],.calendar-create))){--dock-extra:calc(var(--creation-size) + 10px)}
- :root:has(body.sel-on){--dock-extra:calc(max(44px,2.75rem) + 40px)}
+ :root:where([data-fab-floating]){--dock-extra:calc(var(--creation-size) + 10px)}
+ html:root[data-selecting]{--dock-extra:calc(max(44px,2.75rem) + 40px)}
  @media(prefers-contrast:more){
   :root{--dock-border:2px}
  }
@@ -50,7 +50,7 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  html{scrollbar-gutter:auto}
- :root:has(body){--dock-extra:0px;--dock-inset:calc(16px + env(safe-area-inset-bottom,0px));--dock-height:56px;--dock-max-width:320px;--dock-padding:4px;--dock-controls-bottom:calc(var(--dock-inset) + var(--dock-height) + 16px)}
+ html:root{--dock-extra:0px;--dock-inset:calc(16px + env(safe-area-inset-bottom,0px));--dock-height:56px;--dock-max-width:320px;--dock-padding:4px;--dock-controls-bottom:calc(var(--dock-inset) + var(--dock-height) + 16px)}
 }
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  /* Escala de escritorio más contenida (1.10.156): al 100 % de zoom la densidad equivale a la que antes se lograba al 80 %, sin bajar el texto de 12 px. */
@@ -674,7 +674,7 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  #tab-dashboard.active{display:flex;flex-direction:column;gap:12px}
  /* Al salir conserva su composición: con display:block perdía el espacio de 12 px y Movimientos subía de golpe. */
  #tab-dashboard>.plan-period{order:0;justify-content:space-between;gap:8px;padding:0;display:none}
- #tab-dashboard:has(>#firstMovement:not([hidden]))>:is(.dashboard-kpis,#tab-movs){display:none}
+ #tab-dashboard.no-movements>:is(.dashboard-kpis,#tab-movs){display:none}
  #firstMovement{display:grid;gap:16px;padding:18px}
  #firstMovement p{font-size:.875rem;line-height:1.5}
  #firstMovement .first-movement-actions{display:grid}
@@ -1147,10 +1147,10 @@ html[data-large-text] #view-list .mov-extra-filters{grid-row:3}
  #tab-budget #budSave .sv-l{margin-top:6px}
  #tab-budget #budSave .sv-c{min-width:0}
  #tab-budget #budSave .sv-seg .seg button{white-space:normal}
- #tab-budget .bud-grid:has(.wide-values){grid-template-columns:minmax(0,1fr)}
- #tab-budget .bud-grid:has(.wide-values) .bud-side{display:grid}
- #tab-budget .bud-grid:has(.wide-values) #budSave,#tab-budget .bud-grid:has(.wide-values) .bud-side>.card:last-child{grid-column:auto;grid-row:auto}
- #tab-budget .bud-grid:has(.wide-values) #budSave .sv-form{grid-template-columns:150px minmax(0,1fr)}
+ #tab-budget.has-wide .bud-grid{grid-template-columns:minmax(0,1fr)}
+ #tab-budget.has-wide .bud-grid .bud-side{display:grid}
+ #tab-budget.has-wide .bud-grid #budSave,#tab-budget.has-wide .bud-grid .bud-side>.card:last-child{grid-column:auto;grid-row:auto}
+ #tab-budget.has-wide .bud-grid #budSave .sv-form{grid-template-columns:150px minmax(0,1fr)}
 }
 #tab-budget .bud-table .cname{max-width:none;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 @supports(field-sizing:content){
@@ -1470,7 +1470,7 @@ dialog[open] .dlg-body>*{animation:none!important;animation-delay:0ms!important}
 /* Etiquetas de una o dos líneas no desplazan los campos de una misma fila. */
 :is(#txDialog,#goalDialog) .row2>.field{display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
 :is(#txDialog,#goalDialog) .row2>.field>input:not(.dp-native),:is(#txDialog,#goalDialog) .row2>.field>.dp-trigger{min-height:44px;width:100%;box-sizing:border-box}
-html:has(dialog:modal),body:has(dialog:modal){overflow:hidden;overscroll-behavior:none}
+html[data-modal],html[data-modal] body{overflow:hidden;overscroll-behavior:none}
 dialog:has(>form),dialog:has(>.dlg-body){overflow:hidden}
 dialog[open]:has(>.dlg-body){display:flex;flex-direction:column}
 dialog>form{display:flex;flex-direction:column;min-height:0;max-height:inherit;overflow:hidden}
@@ -1566,7 +1566,7 @@ dialog{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contai
 }
 @supports not (overlay:auto){
  html dialog::backdrop,html dialog[open]::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
- body:has(dialog[open])::after{opacity:1;visibility:visible;transition-delay:0s}
+ html[data-modal] body::after{opacity:1;visibility:visible;transition-delay:0s}
 }
 html[data-motion-input=keyboard] *,html[data-motion-input=keyboard] *::before,html[data-motion-input=keyboard] *::after,html[data-motion-input=keyboard] dialog::backdrop{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 /* Manipulación directa: el dedo y el resorte son los únicos dueños de la posición. */
@@ -1824,7 +1824,6 @@ h3,.section-title{font-size:var(--type-section)}
 .sv-amt>b,.sv-amt>.muted{min-width:0;max-width:100%;overflow-wrap:anywhere}
 .sv-amt b{font-size:20px;letter-spacing:-.015em;color:var(--savings-figure)}
 .sv-amt .muted{font-size:13px}
-.sv-rate{margin-inline-start:auto;font-weight:600;font-size:14px;color:var(--muted)}
 .sv-prog .bar{margin:0;height:8px}
 .sv-tip{font-size:13px;color:var(--muted);line-height:1.5}
 @media(max-width:600px){
@@ -1913,6 +1912,12 @@ tr.over td{background:color-mix(in srgb,var(--expense) 6%,transparent)}
 .conn-box{margin-top:14px;padding:14px;border-radius:var(--radius);background:var(--surface-2);display:grid;gap:8px}
 .conn-box p{margin:0;line-height:1.45}
 .conn-box-body{display:grid;gap:8px}
+.version-list{list-style:none;margin:0;padding:0}
+.version-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding-block:4px}
+.version-list li+li{border-top:1px solid var(--border)}
+.version-list li>span:first-child{display:grid;gap:2px}
+.version-list small{color:var(--muted);font-size:12px}
+#versionsBody>.btn{justify-self:start}
 #circleBox{margin-top:20px}
 #circleStatus:empty,.no-partner [data-mobile-destination=both]{display:none}
 #accountName{min-width:0;overflow-wrap:anywhere}
@@ -2110,7 +2115,7 @@ body.sel-on .toast{bottom:150px}
  .to-top.show{opacity:1;visibility:visible;transform:none;transition:opacity var(--motion-move) var(--motion-ease),transform var(--motion-move) var(--motion-ease),visibility 0s var(--motion-ease)}
 }
 @media(max-width:960px){
- body:not(.sel-on):has(.fab:not([hidden])) .toast{bottom:calc(88px + env(safe-area-inset-bottom) + var(--visible-bottom,0px))}
+ [data-fab][data-fab] body:not(.sel-on) .toast{bottom:calc(88px + env(safe-area-inset-bottom) + var(--visible-bottom,0px))}
 }
 #calDayTitle{margin:0;font-size:var(--type-control);line-height:1.4;overflow-wrap:anywhere}
 #calDay .vs-avg{justify-self:start;max-width:100%;margin:0;padding:4px 8px;font-size:var(--type-meta);font-weight:500;overflow-wrap:anywhere}
@@ -3158,7 +3163,7 @@ html[data-large-text] .month-nav{height:auto}
  #mobileNav>#mobileNew .mobile-nav-glyph{width:52px;height:52px;border-radius:50%;translate:0 -16px;background:var(--primary-fill,var(--primary));color:var(--on-primary);box-shadow:0 0 0 4px var(--surface),0 6px 16px -4px oklch(0 0 0 / .32),inset 0 1px 0 oklch(1 0 0 / .18)}
  @media(forced-colors:active){#mobileNav>#mobileNew .mobile-nav-glyph{background:ButtonText;color:Canvas;box-shadow:0 0 0 4px Canvas}}
  .topbar .gear-btn{display:none}
- body:not(.sel-on):has(.fab:not([hidden])) .toast,.toast{bottom:calc(var(--dock-controls-bottom) + var(--visible-bottom,0px))}
+ [data-fab][data-fab] body:not(.sel-on) .toast,.toast{bottom:calc(var(--dock-controls-bottom) + var(--visible-bottom,0px))}
  .sel-bar{width:calc(100% - 24px);max-width:440px;justify-content:space-between;bottom:var(--dock-controls-bottom)}
  @media(forced-colors:active){
   #mobileNav{background:Canvas;border-color:ButtonText}
@@ -3546,9 +3551,6 @@ html[data-large-text] .month-nav{height:auto}
 }
 #anKpis .analysis-metric .label{gap:6px;color:var(--text);font-size:var(--metric-title-size);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 #anKpis .analysis-metric .dot{width:24px;height:24px;flex:none}
-.metric-selection{display:grid;place-items:center;flex:none;margin-inline-start:auto;color:var(--text)}
-.metric-selection .vi{width:14px;height:14px}
-.analysis-metric:not(.selected) .metric-selection{visibility:hidden}
 #anKpis .analysis-metric>.value{display:block;margin:0;font-size:clamp(var(--type-item),16cqi,var(--metric-value-size));font-weight:600;line-height:1.2;letter-spacing:-.02em;white-space:normal;overflow-wrap:anywhere}
 #anKpis .analysis-metric>.value:not(.neg){color:var(--text)}
 #anKpis .analysis-metric>.small{min-height:0;line-height:1.35;overflow-wrap:anywhere}
@@ -3558,7 +3560,6 @@ html[data-large-text] #anKpis{grid-template-columns:minmax(0,1fr)}
 #yearChartCard .section-title{margin:0;font-size:var(--type-section);letter-spacing:-.02em;overflow-wrap:anywhere}
 .year-chart-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 12px;margin-bottom:8px}
 .year-chart-heading{display:flex;align-items:center;flex:1 1 max-content;gap:4px;min-width:0}
-#yearChartHelp{flex:none}
 #yearChartModes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;flex:none;width:fit-content;max-width:100%;margin:0;padding:3px;background:var(--surface-2)}
 #yearChartCard #yearChartModes button{padding-inline:10px;font-size:var(--type-meta)}
 .year-chart-body{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
@@ -3585,8 +3586,6 @@ html[data-large-text] #anKpis{grid-template-columns:minmax(0,1fr)}
 .analysis-month-picker{position:relative;min-width:0}
 .analysis-month-picker>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:var(--control-height-touch);padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);font-size:var(--type-item);font-weight:500;cursor:pointer;transition:border-color var(--motion-fast) var(--motion-ease)}
 .analysis-month-picker>summary::-webkit-details-marker{display:none}
-.analysis-month-icon{display:flex;flex:none;color:var(--muted)}
-.analysis-month-icon .vi{width:16px;height:16px}
 .analysis-month-picker .chev{width:15px;height:15px;flex:none;color:var(--muted);transition:transform var(--motion-fast) var(--motion-ease)}
 .analysis-month-picker[open]:not([data-menu-closing]) .chev{transform:rotate(180deg)}
 .analysis-month-menu{position:absolute;top:calc(100% + 8px);inset-inline-start:0;z-index:40;width:min(320px,calc(100vw - 2 * var(--page-gutter)));padding:12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-float);transform-origin:top left}
@@ -3805,7 +3804,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  .movement-timeline[data-kind=Ahorro]{--timeline-ink:var(--savings-chart)}
  .movement-timeline[data-kind=Programado]{--timeline-ink:var(--balance-chart)}
  .movement-timeline[data-kind=Categoría]{--timeline-ink:var(--data-ink-strong)}
- .timeline-heading,.timeline-dates{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:var(--type-meta);color:var(--muted)}
+ .timeline-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;font-size:var(--type-meta);color:var(--muted)}
  .timeline-heading output{color:var(--text)}
  .timeline-plot{position:relative;margin:8px 0 4px}
  .timeline-bars{display:flex;gap:2px;height:72px;align-items:flex-end;border-bottom:1px solid var(--border)}
@@ -3941,7 +3940,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  /* Cabecera y contenido forman una cápsula como la barra lateral. */
  html[data-desktop-nav=side] main.wrap{margin-bottom:var(--sidebar-inset);padding-bottom:32px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-kpis,#firstMovement){margin:0;padding:4px var(--page-gutter) 24px;background:var(--bg);border:1px solid var(--border);border-top:0;border-radius:0 0 var(--radius-card) var(--radius-card);box-shadow:var(--card-lift)}
- html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),html[data-desktop-nav=side] #tab-dashboard:has(>#firstMovement:not([hidden]))>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #tab-dashboard>:is(.dashboard-charts,.dashboard-activity),html[data-desktop-nav=side] #tab-dashboard.no-movements>.dashboard-kpis{margin:var(--sidebar-inset) 0 0;padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] #tab-dashboard>#firstMovement[hidden]{display:none}
  html[data-mode=dark][data-desktop-nav=side]{--card-lift:inset 0 1px oklch(1 0 0 / .06),0 1px 2px oklch(0 0 0 / .5),0 16px 36px -12px oklch(0 0 0 / .7)}
  /* Nombre y correo completos: bajan de línea (el correo, después de «@») en vez de recortarse. */
@@ -3983,7 +3982,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 /* Inicio: cada cifra en su propia tarjeta, cabecera sin título ni ayuda y la curva a la derecha; la columna izquierda queda libre para otro gráfico. */
 .visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html:has(#tab-dashboard.active) .topbar .plan-period .info-tip{display:none}
+ html[data-section=dashboard] .topbar .plan-period .info-tip{display:none}
  #tab-dashboard>.dashboard-kpis{gap:12px}
  #tab-dashboard .dashboard-kpis>.kpi{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);transition:border-color var(--motion-fast) var(--motion-ease)}
  #tab-dashboard .dashboard-kpis>.kpi>summary{padding:16px 16px 0;gap:0}
@@ -4196,7 +4195,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side]{--canvas:var(--surface-2)}
  html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--bg) 50%,oklch(0 0 0))}
- html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap .card{box-shadow:none}
+ html[data-desktop-nav=side]:is([data-section=dashboard],#_) main.wrap .card{box-shadow:none}
 }
 /* Borrador: menú izquierdo más aireado. Barra de 240 px, filas de 40 px con texto de 14 px, ritmo de 4/8/16 px,
    radios coherentes (filas y botones 12 px, tarjetas 16 px con interiores de 12 px) y títulos de sección con aire arriba. */
@@ -4349,7 +4348,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #tab-movs #view-list #movementInsight{grid-row:1/span 2}
 }
 /* Profundidad sutil: todas las tarjetas de Inicio comparten la sombra de las demás superficies. */
-html[data-desktop-nav=side]:has(#tab-dashboard.active) main.wrap :is(#tab-dashboard .dashboard-kpis>.kpi.card,#tab-dashboard>.dashboard-activity){box-shadow:var(--card-lift)}
+html[data-desktop-nav=side]:is([data-section=dashboard],#_) main.wrap :is(#tab-dashboard .dashboard-kpis>.kpi.card,#tab-dashboard>.dashboard-activity){box-shadow:var(--card-lift)}
 /* Gráfico de ingresos y gastos en grises, como Actividad: el color queda para las cifras de arriba. withAlpha necesita hex. */
 :root{--evo-income:oklch(.27394 .00548 286.03);--evo-expense:oklch(.71181 .01294 286.07)}
 :root[data-mode=dark]{--evo-income:oklch(.91973 .00403 286.32);--evo-expense:oklch(.55166 .01381 285.94)}
@@ -4666,8 +4665,8 @@ html[dir=rtl] .insight-cat-bar>i{transform-origin:right}
   html[data-mode=dark][data-desktop-nav=side] #tab-goals .goal-card:has(>summary:hover){box-shadow:0 10px 24px -12px oklch(0 0 0 / .7),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
  }
  /* Categorías es corta: su cápsula termina con el contenido en lugar de llegar al pie de la ventana. */
- html[data-desktop-nav=side]:has(#tab-cats.active) main.wrap{flex:0 0 auto}
- html[data-desktop-nav=side]:has(#tab-cats.active) body{justify-content:flex-start}
+ html[data-desktop-nav=side][data-section=cats] main.wrap{flex:0 0 auto}
+ html[data-desktop-nav=side][data-section=cats] body{justify-content:flex-start}
 }
 @media(min-width:601px) and (hover:hover) and (prefers-reduced-motion:no-preference){html[data-desktop-nav=side] #tab-goals .goal-card:has(>summary:hover){translate:0 -2px}}
 
@@ -5223,41 +5222,41 @@ html[data-desktop-nav=side] #budSave .sv-prog{padding:0;background:transparent;b
 #budSave .sv-adjust>.sv-form{padding-bottom:4px}
 /* Con importes de seis cifras o más la página vuelve a una columna para no partirlos. */
 @media(min-width:1200px){
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)).active{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:var(--section-card-gap);align-items:start}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>*{grid-column:1/-1}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>.bud-grid{display:contents}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-grid>.card{grid-column:1;grid-row:2}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:var(--section-card-gap)}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide).active{display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:var(--section-card-gap);align-items:start}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide)>*{grid-column:1/-1}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide)>.bud-grid{display:contents}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) .bud-grid>.card{grid-column:1;grid-row:2}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) .bud-side{grid-column:2;grid-row:2;display:flex;flex-direction:column;gap:var(--section-card-gap)}
  /* En la columna, cada ajuste lleva su rótulo encima: «Lo que separo» no se parte en dos líneas. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-form{grid-template-columns:minmax(0,1fr);gap:6px}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-form>.sv-l:not(:first-child){margin-top:10px}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-seg .seg{width:100%}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-seg .seg button{white-space:nowrap}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave .sv-form{grid-template-columns:minmax(0,1fr);gap:6px}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave .sv-form>.sv-l:not(:first-child){margin-top:10px}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave .sv-seg .seg{width:100%}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave .sv-seg .seg button{white-space:nowrap}
  /* La columna acompaña a la tabla larga mientras se recorre (solo si cabe entera, también con «Ajustar meta» abierto). */
- @media(min-height:860px){html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-side{position:sticky;top:var(--section-card-pad)}}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>.budget-actions{grid-column:1;grid-row:2;justify-self:end;align-self:start;position:relative;z-index:1;margin:var(--section-card-pad) var(--section-card-pad) 0 0}
+ @media(min-height:860px){html[data-desktop-nav=side] #tab-budget:not(.has-wide) .bud-side{position:sticky;top:var(--section-card-pad)}}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide)>.budget-actions{grid-column:1;grid-row:2;justify-self:end;align-self:start;position:relative;z-index:1;margin:var(--section-card-pad) var(--section-card-pad) 0 0}
  /* Los títulos miden lo mismo que los botones y dejan 12 px hasta la tabla: Gastos e Ingresos empiezan a la misma altura. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-grid :is(.card,#budSave)>.section-title{display:flex;align-items:center;min-height:32px;margin:0 0 12px}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave>.section-title{margin-bottom:4px}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) .bud-grid :is(.card,#budSave)>.section-title{display:flex;align-items:center;min-height:32px;margin:0 0 12px}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave>.section-title{margin-bottom:4px}
  /* «Cumplida» va en la fila del título: junto al importe no cabía y quedaba suelta. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave{position:relative}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budSave .sv-badge{position:absolute;top:calc(var(--section-card-pad) + 4px);inset-inline-end:var(--section-card-pad)}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values))>.budget-actions .btn{min-height:32px;padding-block:5px}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) :is(.budget-actions,.budget-actions>.btn-row){min-height:0}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave{position:relative}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budSave .sv-badge{position:absolute;top:calc(var(--section-card-pad) + 4px);inset-inline-end:var(--section-card-pad)}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide)>.budget-actions .btn{min-height:32px;padding-block:5px}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) :is(.budget-actions,.budget-actions>.btn-row){min-height:0}
  /* Ingresos en la columna: categoría, esperado y real; variación y avance quedan para la vista ancha. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table :is(th,td):nth-child(n+4){display:none}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table th:is(.c-plan,.c-real){width:31%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budIncome .bud-table :is(th,td):nth-child(n+4){display:none}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budIncome .bud-table th:is(.c-plan,.c-real){width:31%!important}
  /* «Real» pasa a ser la última columna: cierra la banda del encabezado y llega al borde, como «Avance» en Gastos. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table :is(th,td):nth-child(3){padding-inline-end:0}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table thead th:nth-child(3){border-start-end-radius:10px;border-end-end-radius:10px;box-shadow:12px 0 0 var(--head-band)}
- html[dir=rtl][data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table thead th:nth-child(3){box-shadow:-12px 0 0 var(--head-band)}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budIncome .bud-table :is(th,td):nth-child(3){padding-inline-end:0}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budIncome .bud-table thead th:nth-child(3){border-start-end-radius:10px;border-end-end-radius:10px;box-shadow:12px 0 0 var(--head-band)}
+ html[dir=rtl][data-desktop-nav=side] #tab-budget:not(.has-wide) #budIncome .bud-table thead th:nth-child(3){box-shadow:-12px 0 0 var(--head-band)}
  /* Más ancho para Avance: con el reparto de una sola columna la barra quedaba en 9 px. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-plan{width:14%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-real{width:16%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-diff{width:18%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-plan{width:14%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-real{width:16%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-diff{width:18%!important}
  /* Sin relleno al inicio, un importe de cinco cifras cabe entero y no se sale de su columna. */
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) .bud-table :is(th,td).num{padding-inline-start:0}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:20%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) .bud-table :is(th,td).num{padding-inline-start:0}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-av{width:20%!important}
 }
 /* Ventana de 601 a 700 px (barra lateral y filas apiladas): las celdas no llevan el alto de fila de la tabla. */
 @media(min-width:601px) and (max-width:700px){
@@ -5271,16 +5270,16 @@ html[data-desktop-nav=side] #budSave .sv-prog{padding:0;background:transparent;b
 }
 /* Dos columnas en poco ancho: la barra medía 28 px; su sitio pasa al nombre y a los importes, y queda el porcentaje. */
 @media(min-width:1200px) and (max-width:1279px){
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table .budget-row-progress{display:none}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-plan{width:16%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-real{width:18%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-diff{width:20%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:13%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table .budget-row-progress{display:none}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-plan{width:16%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-real{width:18%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-diff{width:20%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-av{width:13%!important}
 }
 /* Con el icono, «Otros ingresos» necesita 40 px más para quedar en una línea; desde aquí Gastos los puede ceder. */
 @media(min-width:1340px){
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)).active{grid-template-columns:minmax(0,1fr) 380px}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budIncome .bud-table th:is(.c-plan,.c-real){width:27%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide).active{grid-template-columns:minmax(0,1fr) 380px}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budIncome .bud-table th:is(.c-plan,.c-real){width:27%!important}
 }
 html[data-desktop-nav=side] #tab-budget .budget-actions>.btn-row{gap:12px}
 /* «Ingresos y gastos» en PC: el selector no empuja el título (misma línea que «Actividad») y la muestra de las barras es redonda, como sus puntas. */
@@ -5423,7 +5422,7 @@ tr.movement-saved::after{content:none}
  html[data-desktop-nav=side] #desktopSectionTitle{flex:none;margin-inline-end:14px;white-space:nowrap}
  html[data-desktop-nav=side] .topbar .head-right{display:flex;flex:none;flex-wrap:nowrap;margin-inline-start:auto}
  html[data-desktop-nav=side] main.wrap{padding-top:20px;border-top:1px solid var(--border);border-radius:var(--radius-card)}
- html[data-desktop-nav=side]:has(#tab-movs.active) main.wrap{padding-top:8px}
+ html[data-desktop-nav=side][data-section=movs] main.wrap{padding-top:8px}
  html[data-desktop-nav=side] #tab-dashboard.active{padding-top:0}
  html[data-desktop-nav=side] .topbar>.wrap:first-child{display:flex;flex-wrap:nowrap}
 }
@@ -5460,7 +5459,7 @@ tr.movement-saved::after{content:none}
  html[data-desktop-nav=side] .topbar>.wrap:first-child{min-height:0;height:calc(var(--head-top) + var(--side-slot) + var(--head-gap));padding-block:var(--head-top) var(--head-gap);border-block:0}
  html[data-desktop-nav=side] .topbar .head-right:is(*,#_){height:var(--side-slot);align-items:stretch}
  html[data-desktop-nav=side] .topbar :is(.plan-period,.month-nav,.year-nav):not([hidden]){box-sizing:border-box;height:var(--side-slot);min-height:0;padding-block:1px}
- html[data-desktop-nav=side] .topbar :is(.plan-period,.month-nav,.year-nav) :is(button,.year-label){height:100%;min-height:0}
+ html[data-desktop-nav=side] .topbar :is(.plan-period,.month-nav,.year-nav) button{height:100%;min-height:0}
  html[data-desktop-nav=side] #desktopSidebar{padding-top:var(--head-top)}
  .side-head{margin-bottom:var(--head-gap)}
  .side-create{margin-bottom:12px}
@@ -5561,10 +5560,10 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
 }
 /* 768 px: la barra de avance medía 14 px y no se leía; queda el porcentaje y las demás columnas ganan su sitio. */
 @media(min-width:701px) and (max-width:899px){
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table .budget-row-progress{display:none}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-plan{width:16%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th:is(.c-real,.c-diff){width:18%!important}
- html[data-desktop-nav=side] #tab-budget:not(:has(.wide-values)) #budExpense .bud-table th.c-av{width:13%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table .budget-row-progress{display:none}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-plan{width:16%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th:is(.c-real,.c-diff){width:18%!important}
+ html[data-desktop-nav=side] #tab-budget:not(.has-wide) #budExpense .bud-table th.c-av{width:13%!important}
 }
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  /* Monto que falta: la cifra se pone roja y el aviso va encima, sin tapar «Agregar nota». */
@@ -5832,7 +5831,7 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
  #bothExtra>.both-bottom>.card{padding:var(--section-card-pad);border:0;border-top:1px solid var(--border);border-radius:0;box-shadow:none}
 
  .budget-mobile-total{grid-template-columns:repeat(2,minmax(0,1fr))}
- .bud-grid:has(.wide-values) .budget-mobile-total{grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
+ .has-wide .bud-grid .budget-mobile-total{grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr))}
 
  /* Ajustes: la portada es una tarjeta y su título ya está arriba. */
  #tab-settings .settings-home{padding:4px var(--section-card-pad)}

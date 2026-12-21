@@ -49,6 +49,7 @@ function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing
 
 function renderDashboard(){
   $('#firstMovement').hidden = state.transactions.length > 0 || syncOn();
+  $('#tab-dashboard').classList.toggle('no-movements', !$('#firstMovement').hidden);
   $('#firstConnect').hidden = syncOn();
   const cy=cycleView();ensureCyclePlan(currentMonth);renderPeriodControls();
   const m = currentMonth, txs = planTx(m);

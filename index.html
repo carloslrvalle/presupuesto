@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<!-- Si cambia el script en línea de abajo, actualiza su hash: lo comprueba auditoria-validar. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-9QpkTFiEgUMloZn2bwdYOs5dxzIQ6WuxM5W4OpWxHxA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' https://okbhaeggigrvkrcjalrs.supabase.co; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Presupuesto</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -283,6 +285,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
           <button class="btn primary" id="btnExport"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Exportar respaldo (.json)</button>
           <button type="button" class="btn" id="btnImport"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg> Importar respaldo</button><input type="file" id="fileImport" accept=".json,application/json" hidden>
           <button class="btn" id="btnCsv"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M8 13h2"/><path d="M14 13h2"/><path d="M8 17h2"/><path d="M14 17h2"/></svg> Exportar movimientos (.csv)</button>
+          <button type="button" class="btn" id="btnVersions" hidden>Versiones anteriores</button>
         </div>
       </div>
       <div class="card">
@@ -297,12 +300,13 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
           <div class="conn-box" id="accountBox" hidden>
             <div class="conn-h"><span id="accountIc"></span><span id="accountName"></span></div>
             <p class="small muted" id="accountNote"></p>
-            <div class="conn-row"><button type="button" class="btn" id="btnSignOut">Cerrar sesión</button></div>
+            <div class="conn-row"><button type="button" class="btn" id="btnPassword">Cambiar contraseña</button><button type="button" class="btn" id="btnSignOut">Cerrar sesión</button></div>
           </div>
           <label class="check"><input type="checkbox" id="syncAuto" checked> Guardar en la nube automáticamente con cada cambio</label>
           <div class="toolbar" style="margin:0">
             <button class="btn" id="btnSyncPush"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg> Subir ahora</button>
             <button class="btn" id="btnSyncPull"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg> Traer de la nube</button>
+            <button type="button" class="btn" id="btnSignOutOthers">Cerrar sesión en otros dispositivos</button>
           </div>
           <div class="small muted" id="syncInfo" role="status">Sin conectar.</div>
           <button type="button" class="btn" id="btnSyncCheck" hidden>Comprobar lectura de la nube</button>
@@ -346,6 +350,22 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     <p class="period-data-note">Se conservan los movimientos y presupuestos guardados.</p>
   </div>
   <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="button" class="btn primary" id="periodApply">Aplicar</button></div>
+</dialog>
+<dialog id="passwordDialog" aria-labelledby="passwordTitle">
+  <form id="passwordForm" novalidate>
+    <div class="dlg-head"><h3 id="passwordTitle" style="margin:0">Cambiar contraseña</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <div class="dlg-body">
+      <input type="email" id="passwordEmail" autocomplete="username" hidden>
+      <div class="field"><label for="currentPassword">Contraseña actual</label><input type="password" id="currentPassword" autocomplete="current-password" aria-describedby="currentPasswordError"><span id="currentPasswordError" class="field-error" role="alert"></span></div>
+      <div class="field"><label for="newPassword">Contraseña nueva</label><input type="password" id="newPassword" autocomplete="new-password" aria-describedby="newPasswordError newPasswordHelp"><span id="newPasswordError" class="field-error" role="alert"></span></div>
+      <p class="small muted" id="newPasswordHelp">Al menos 8 caracteres. Tus otros dispositivos tendrán que iniciar sesión de nuevo.</p>
+    </div>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary" id="btnSavePassword">Guardar</button></div>
+  </form>
+</dialog>
+<dialog id="versionsDialog" aria-labelledby="versionsTitle">
+  <div class="dlg-head"><h3 id="versionsTitle" style="margin:0">Versiones anteriores</h3><button type="button" class="iconbtn" data-close aria-label="Cerrar"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+  <div class="dlg-body" id="versionsBody"></div>
 </dialog>
 <!-- Dialog: movimiento -->
 <dialog id="txDialog" aria-labelledby="txTitle">

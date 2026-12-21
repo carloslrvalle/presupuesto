@@ -718,7 +718,7 @@ function renderSelUI(){
   $('#btnSelect').setAttribute('aria-pressed',String(selMode));
   $('#btnSelect').classList.toggle('on', selMode);
   $('#btnSelect .sel-ic').innerHTML = ic(selMode ? 'x' : 'list-checks'); $('#btnSelect .sel-t').textContent = selMode ? 'Cancelar' : 'Seleccionar';
-  selBar.hidden = !selMode; selBar.inert = !selMode; document.body.classList.toggle('sel-on', selMode);
+  selBar.hidden = !selMode; selBar.inert = !selMode; document.body.classList.toggle('sel-on', selMode); document.documentElement.toggleAttribute('data-selecting', selMode);
   // Mantén la cifra visible hasta terminar el cierre.
   if (!selMode) return;
   const selTot = selSet.size ? `<span class="sel-total"><i> · </i>${fmt(sum(state.transactions.filter(t => selSet.has(t.id))))}</span>` : '';
@@ -1310,5 +1310,7 @@ function updateCreationControls(){
  }
  // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
  button.hidden=bothMode||(tab==='settings'&&!side)||(tab==='cats'&&!side)||(tab==='goals'&&!side&&!$('#btnNewGoal').hidden);
+ document.documentElement.toggleAttribute('data-fab',!button.hidden);
+ document.documentElement.toggleAttribute('data-fab-floating',!button.hidden&&!inline);
  button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');
 }

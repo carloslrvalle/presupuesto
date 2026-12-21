@@ -35,6 +35,9 @@ const prioBadge = g => { const p = prioOf(g); return p === 'norm' || goalDone(g)
 // Redondeado hacia abajo: 99.6 % no se muestra como 100 % si todavía falta dinero.
 const goalPct = (saved, target) => Math.round(saved * 100) >= Math.round(target * 100) ? 100 : Math.max(0, Math.floor(saved / target * 100));
 function goalDone(g){ return Number(g.target)>0&&Math.round(goalSaved(g)*100)>=Math.round(Number(g.target)*100); }
+// «4 meses» del 21 dic al 15 abr: los que faltan de verdad, no cuántos meses toca el calendario.
+const goalMonths = date => BudgetFinance.monthsUntil(todayISO(), date).months;
+const goalTimeLeft = date => { const {days, months} = BudgetFinance.monthsUntil(todayISO(), date); return days < 0 ? '' : days < 30 ? (days === 0 ? L('vence hoy', 'due today') : L(`${days} ${days === 1 ? 'día' : 'días'}`, `${days} day${days === 1 ? '' : 's'}`)) : L(`${months} ${months === 1 ? 'mes' : 'meses'}`, `${months} month${months === 1 ? '' : 's'}`); };
 const monthsBetween = (a, b) => { const [y1,m1] = a.split('-').map(Number), [y2,m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
 // Categoría de gasto de ahorro (por nombre o ícono): sus gastos pueden ir a una meta
 function renderGoals(){
@@ -56,7 +59,7 @@ function renderGoals(){
     const stat = (k, v, cls = '') => `<div class="gs"><span>${k}</span><b class="${cls}">${v}</b></div>`;
     let stats = '';
     if (!completed) {
-      const expired=g.deadline&&g.deadline<todayISO(),ml=g.deadline&&!expired?monthsBetween(tm,g.deadline.slice(0,7))+1:0;
+      const expired=g.deadline&&g.deadline<todayISO(),ml=g.deadline&&!expired?goalMonths(g.deadline):0;
       // Ritmo: promedio de aportes de los últimos 3 meses (incluye este)
       const r3 = [0, 1, 2].map(k => shiftMonth(tm, -k)).map(mm => sum(gx.filter(x => x.t.date.slice(0, 7) === mm).map(x => x.t)));
       const pace = r3.reduce((a, v) => a + v, 0) / 3;
@@ -75,8 +78,8 @@ function renderGoals(){
     const share = goalShared(g) ? `<div class="goal-split"><div class="small muted">Aportes por persona</div><div class="gsp-leg">${profiles.list.map(pr => `<span>${avatarBox(pr, 'xs')}${esc(pr.name)} <b>${fmt(sp[pr.id])}</b>${spT > 0 ? ` <em>${Math.round(sp[pr.id] / spT * 100)}%</em>` : ''}</span>`).join('')}</div></div>` : '';
     const shareTag = goalShared(g) ? `<span class="share-tag">${ic('users')}${g._foreign ? L('De ','From ') + esc(owner.name) : L('Con ','With ') + esc(other.name)}</span>` : '';
     const withdrawn=goalOut(g),withdrawal=withdrawn?`<div class="goal-out">${ic('hand-coins')} ${g._foreign?esc(owner.name)+' retiró':'Retiraste'} ${fmt(withdrawn)} en total</div>`:'';
-    const monthsLeft = g.deadline && !completed && g.deadline >= todayISO() ? monthsBetween(tm, g.deadline.slice(0, 7)) + 1 : 0;
-    const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${monthsLeft > 0 ? ` · ${monthsLeft} ${monthsLeft === 1 ? 'mes' : 'meses'}` : ''}` : 'Sin fecha límite';
+    const timeLeft = g.deadline && !completed ? goalTimeLeft(g.deadline) : '';
+    const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${timeLeft ? ` · ${timeLeft}` : ''}` : 'Sin fecha límite';
     const segments = goalShared(g) && spT > 0
       ? profiles.list.map((pr, i) => sp[pr.id] > 0 ? `<i style="width:${pct * sp[pr.id] / spT}%${i ? ';background:color-mix(in srgb,var(--savings-chart) 50%,var(--surface))' : ''}"></i>` : '').join('')
       : `<i style="width:${pct}%"></i>`;
@@ -87,14 +90,13 @@ function renderGoals(){
         <span class="goal-summary-copy"><b>${esc(g.name)}${goalShared(g) ? ic('users') : ''}</b><span class="goal-amt"><strong>${fmt(saved)}</strong> <span class="muted">de ${fmt(target)}</span></span></span>
         <span class="goal-pct">${target > 0 ? goalPct(saved, target) : 0}%</span>${ic('chevron-down')}
         <span class="goal-progress" aria-hidden="true"><span>${segments}</span></span>
-        ${completed ? '' : `<span class="goal-foot"><span>Faltan <b>${fmt(rem)}</b></span><span>${deadline}</span></span>`}
+        ${completed ? '' : `<span class="goal-foot"><span>Faltan <b>${fmt(rem)}</b></span><span>${deadline}</span></span><button type="button" class="btn goal-add" data-goal-add="${esc(g.id)}" aria-label="${esc(L('Aportar a ', 'Contribute to ') + g.name)}">${ic('plus')} Aportar</button>`}
       </summary>
       <div class="goal-detail">
         <div class="goal-meta small muted">${shareTag}${prioBadge(g)}<span class="goal-deadline">${deadline}</span></div>
         ${completed ? `<p class="goal-done">${ic('check')} Meta lograda</p>` : `<p class="goal-remaining">Faltan <b>${fmt(rem)}</b></p>`}
         ${stats}${share}${withdrawal}
-        <div class="goal-btns">${completed ? '' : `<button class="btn" data-goal-add="${esc(g.id)}">${ic('plus')} Aportar</button>`}
-          ${saved > 0 && !g._foreign ? `<button class="btn ghost" data-goal-out="${esc(g.id)}">${ic('hand-coins')} Retirar</button>` : ''}
+        <div class="goal-btns">${saved > 0 && !g._foreign ? `<button class="btn ghost" data-goal-out="${esc(g.id)}">${ic('hand-coins')} Retirar</button>` : ''}
           ${g._foreign ? '' : `<button class="iconbtn" data-goal-edit="${esc(g.id)}" aria-label="Editar meta" title="Editar meta">${ic('pencil')}</button>`}</div>
       </div>
     </details>`;
@@ -112,7 +114,7 @@ function paintGoalIcon(){ const b = $('#gIcon'); b.innerHTML = iconHTML(gIcon, g
 // Cuánto ahorrar al mes con los datos del formulario; el mismo cálculo que «Ahorra al mes» en la tarjeta.
 function paintGoalPlan(){
   const target = parseAmount($('#gTarget').value) || 0, initial = parseAmount($('#gInitial').value) || 0, date = $('#gDeadline').value, g = goalEdit && state.goals.find(x => x.id === goalEdit);
-  const left = target - initial - (g ? goalSaved(g) - (Number(g.initial) || 0) : 0), months = date && date >= todayISO() ? monthsBetween(thisMonth(), date.slice(0, 7)) + 1 : 0;
+  const left = target - initial - (g ? goalSaved(g) - (Number(g.initial) || 0) : 0), months = date && date >= todayISO() ? goalMonths(date) : 0;
   $('#gPlan').textContent = date && !months ? 'La fecha ya pasó.' : !(target > 0) || !date ? 'Con un monto y una fecha verás cuánto ahorrar al mes.'
     : left <= 0 ? 'Ya tienes el monto completo.' : months === 1 ? `Ahorra ${fmt(left)} este mes.` : `Ahorra ${fmt(left / months)} al mes durante ${months} meses.`;
 }

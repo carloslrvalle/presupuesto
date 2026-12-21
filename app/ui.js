@@ -609,7 +609,7 @@ function setMenuDisclosure(details,open){
  };
 }
 document.addEventListener('click',e=>{
- const summary=e.target.closest('summary');if(!summary)return;
+ const summary=e.target.closest('summary');if(!summary||e.target.closest('summary button'))return;
  const details=summary.parentElement;
  if(details.tagName!=='DETAILS'||details.matches('.settings-disclosure'))return;
  // En PC las cifras de Inicio son tarjetas fijas (ver positionDesktopNavigation).
@@ -829,7 +829,7 @@ function showTab(name, scrollTop = 0){
       if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
     }
     if (firstVisit) {
-      if (name === 'dashboard' && !mobileLayout.matches) { revealDashboardCards(); document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); revealActivity($('#activityCard')); }
+      if (name === 'dashboard' && !mobileLayout.matches) { revealDashboardCards(); document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); }
       if (name === 'budget') revealPlanMeter($(mobileLayout.matches ? '#mobileBudgetMeter' : '#budgetOverview'));
       if (name === 'goals') revealGoalProgress();
       if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);

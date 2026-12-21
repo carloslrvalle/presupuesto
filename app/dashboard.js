@@ -1,14 +1,16 @@
 // Presupuesto: dashboard.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Dashboard ---------- */
 let chBars;
-function deltaTxt(cur, prev, type, prevM){
+function deltaTxt(cur, prev, type, prevM, cut){
   if (!prev && !cur) return '';
-  if (!prev) return `<span class="delta muted">nuevo vs ${monthAbbr(prevM)}</span>`;
+  // Con el período abierto se nombra el día: «vs 21 nov».
+  const ref = cut ? L(`${Number(cut.slice(8))} ${monthAbbr(cut)}`, `${monthAbbr(cut)} ${Number(cut.slice(8))}`) : monthAbbr(prevM);
+  if (!prev) return `<span class="delta muted">${L('nuevo','new')} vs ${ref}</span>`;
   // Tasa: diferencia en puntos; importes: variación sobre el valor absoluto anterior (el saldo puede ser negativo).
   const rate = type === 'rate', p = rate ? cur - prev : (cur - prev) / Math.abs(prev) * 100;
-  if (Math.abs(p) < 1) return `<span class="delta muted">= ${monthAbbr(prevM)}</span>`;
+  if (Math.abs(p) < 1) return `<span class="delta muted">= ${ref}</span>`;
   const up = p > 0, good = type === 'expense' ? !up : up;
-  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${rate ? Math.abs(p).toFixed(0) + ' pts' : deltaPct(Math.abs(p))} vs ${monthAbbr(prevM)}</span>`;
+  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${rate ? Math.abs(p).toFixed(0) + ' pts' : deltaPct(Math.abs(p))} vs ${ref}</span>`;
 }
 // Relleno de las barras de avance: degradado del tono de la categoría; ámbar/rojo suaves en alerta
 // Mismo brillo y saturación para todos los tonos → barras armónicas aunque las categorías tengan colores muy distintos
@@ -28,7 +30,7 @@ function budgetStatus(real,budget){
  return b<=0?'none':r>b?'over':r===b?'complete':r>=b*.85?'near':'available';
 }
 // El saldo anterior es derivado: nunca crea ingresos ni cierres duplicados.
-function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv}){
+function renderDashboardKpis({m,inc,bInc,bExp,pInc,pExp,pp,cash,closing,closed,sv}){
  const row=(label,value,cls='')=>`<div class="metric-detail-row"><span>${label}</span><b class="${cls}">${value}</b></div>`;
  const incomeRemaining=Math.max(0,bInc-inc);
  $('#kIncomeSub').innerHTML=row('Esperado',bInc?fmt(bInc):'Sin definir')+row(!bInc&&inc?'No previsto':inc>bInc&&bInc?'Adicional':'Por recibir',bInc?fmt(inc>bInc?inc-bInc:incomeRemaining):inc?fmt(inc):'—');
@@ -37,7 +39,7 @@ function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing
  incomeFoot.title=pp.length?pp.map(x=>`${x.c.name}: ${payRange(x.a,x.b,m)}`).join('\n'):pInc?`${fmt(pInc)} con fecha futura`:'';
  // Plan, disponible y porcentaje ya están en «Presupuesto», debajo de las cifras.
  const expenseSub=$('#kExpenseSub');expenseSub.innerHTML=(sv.sep>.005?row('Ahorro aparte',fmt(sv.sep)):'')+(pExp?row('Programados',fmt(pExp)):'');expenseSub.hidden=!expenseSub.innerHTML;
- const expenseFoot=$('#kExpenseFoot');expenseFoot.innerHTML=!bExp?'Define un presupuesto':pace;expenseFoot.hidden=!expenseFoot.innerHTML;
+ const expenseFoot=$('#kExpenseFoot');expenseFoot.innerHTML=bExp?'':'Define un presupuesto';expenseFoot.hidden=!expenseFoot.innerHTML;
  $('#balanceParts').innerHTML=row('Saldo anterior',fmt(cash.previous))+row(cycleView()?'Resultado del ciclo':'Resultado del mes',fmt(cash.result),cash.result<0?'neg':'');
  $('#balanceParts').title=cash.provisional?'Saldo previo registrado hasta hoy; el mes anterior aún puede cambiar.':'Calculado desde tus movimientos reales registrados. No incluye movimientos programados.';
  $('#kBalanceSub').hidden=closed; // La tarjeta ya dice «Al cierre del período».
@@ -47,8 +49,37 @@ function renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing
  savingsFoot.innerHTML=!sv.pct?'Define tu meta en Presupuesto':sv.target<=0?'Se calcula con tus ingresos':sv.saved>=sv.target-.005?'<span class="pos">Meta de ahorro cumplida</span>':`${closed?'Faltaron':'Faltan'} ${fmt(Math.max(0,sv.target-sv.saved))} para la meta`;
 }
 
+// Primer uso: el ingreso y el día de cobro bastan para sugerir un presupuesto. Con presupuesto ya definido, queda registrar el primer movimiento.
+function renderFirstUse(){
+  const planned = state.categories.some(c => c.defaultBudget > 0) || planTotal(currentMonth,'expense') > 0;
+  $('#firstForm').hidden = planned;
+  $('#firstTx').classList.toggle('primary', planned);
+  $('#firstTitle').textContent = planned ? L('Registra tu primer movimiento','Add your first transaction') : L('Empieza tu presupuesto','Start your budget');
+  $('#firstText').textContent = planned ? L('Tu presupuesto está listo. Desde aquí verás cuánto te queda cada día.','Your budget is ready. From here you will see how much is left each day.') : L('Con lo que recibes te sugerimos un monto por categoría. Después cambias lo que quieras.','From what you earn we suggest an amount per category. You can change anything later.');
+}
+$('#firstForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const issue = amountError($('#firstIncome'), L('Escribe cuánto recibes al mes.','Enter your monthly income.')), day = $('#firstPay').value.trim();
+  if (issue) return fieldError($('#firstIncome'), issue);
+  if (day && !(/^\d{1,2}$/.test(day) && day >= 1 && day <= 31)) return fieldError($('#firstPay'), L('Escribe un día del 1 al 31.','Enter a day from 1 to 31.'));
+  const income = parseAmount($('#firstIncome').value), source = state.categories.find(c => c.type === 'income' && !c.archived), plan = BudgetFinance.starterPlan(income, state.categories);
+  if (!source || !Object.keys(plan).length) return showTab('budget');
+  const before = state.categories.map(c => [c.id, c.defaultBudget, c.pay]), profile = activeProfile;
+  if (!saveChange(() => {
+    for (const c of state.categories) if (plan[c.id]) c.defaultBudget = plan[c.id];
+    source.defaultBudget = income;
+    if (day) source.pay = String(Number(day));
+  })) return;
+  renderAll(); showTab('budget');
+  toast(L('Presupuesto sugerido. Cambia los montos que quieras.','Suggested budget ready. Change any amount.'), {action:L('Deshacer','Undo'), onAction:() => {
+    if (profile !== activeProfile || localRecovery || localTabChanged) return;
+    if (saveChange(() => { for (const [id, amount, pay] of before){ const c = state.categories.find(x => x.id === id); if (!c) continue; c.defaultBudget = amount; if (pay === undefined) delete c.pay; else c.pay = pay; } })) renderAll();
+  }});
+});
 function renderDashboard(){
-  $('#firstMovement').hidden = state.transactions.length > 0 || syncOn();
+  // Primer uso: con sesión, solo cuando la nube ya confirmó que la cuenta está vacía.
+  $('#firstMovement').hidden = state.transactions.length > 0 || syncOn() && !sync.lastSync;
+  if (!$('#firstMovement').hidden) renderFirstUse();
   $('#tab-dashboard').classList.toggle('no-movements', !$('#firstMovement').hidden);
   $('#firstConnect').hidden = syncOn();
   const cy=cycleView();ensureCyclePlan(currentMonth);renderPeriodControls();
@@ -61,15 +92,8 @@ function renderDashboard(){
   const pInc = sum(planned.filter(t => t.type === 'income')), pExp = spendSum(planned);
   const pp = cy ? [] : pendingPays(m);
   countUp($('#kExpense'), exp);
-  // Cuánto puedes gastar por día hasta fin de mes (bExp ya excluye el ahorro; se descuenta lo programado)
-  // Gastos: lo que el presupuesto aún permite gastar (no es dinero disponible, es el plan)
-  let pace = '';
-  if (m === planCurrentMonth() && bExp > exp){
-    const daysLeft = cy ? Math.max(1, Math.round((Date.parse(cyclePeriod(m).end)-Date.parse(todayISO()))/864e5)+1) : daysIn(m)-new Date().getDate()+1;
-    const free = bExp - exp - pExp;
-    const how = [`Gastos pendientes según tu presupuesto: ${fmt(bExp - exp)}`, pExp ? `− ${fmt(pExp)} ya programados` : '', `= ${fmt(free)} para el día a día ÷ ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'} que quedan`, 'Es un tope para no pasarte del presupuesto, no dinero disponible en tu cuenta.'].filter(Boolean).join('\n');
-    if (free > 0) pace = `<span class="per-day" title="${how}">Para no pasarte: máx. <b>${fmt(free / daysLeft)}</b>/día</span>`;
-  }
+  // Días que quedan del período abierto, hoy incluido. Con ellos se reparte lo que el plan aún permite gastar.
+  const open = m === planCurrentMonth(), daysLeft = !open ? 0 : cy ? Math.max(1, Math.round((Date.parse(cyclePeriod(m).end)-Date.parse(todayISO()))/864e5)+1) : daysIn(m)-new Date().getDate()+1;
   const cash=planBalance(m);
   countUp($('#kBalance'),cash.total,'money','value'+(cash.total<0?' neg':''));
   // Balance: cuánto quedaría libre al cierre (después del presupuesto, que ya incluye lo que separas para ahorro)
@@ -77,19 +101,21 @@ function renderDashboard(){
   const closed = m < planCurrentMonth(), prj = closed ? null : cy ? cycleProjection(m) : projection(m);
   const closing=closed?cash.total:cash.previous+prj.projInc-prj.projExp;
   const sv = planSavings(m);
-  const savingsValue = $('#kSavings');
-  if (sv.rate != null) countUp(savingsValue, sv.rate, 'pct', 'value');
+  const savingsValue = $('#kSavings'), waiting = rateWaits(sv.rate, inc, bInc, open);
+  if (sv.rate != null && !waiting) countUp(savingsValue, sv.rate, 'pct', 'value');
   else {
     savingsValue.textContent = '—';
     savingsValue.className = 'value';
     savingsValue.removeAttribute('role');
     savingsValue.removeAttribute('aria-label');
   }
-  renderDashboardKpis({m,inc,exp,bInc,bExp,pInc,pExp,pp,pace,cash,closing,closed,sv});
+  renderDashboardKpis({m,inc,bInc,bExp,pInc,pExp,pp,cash,closing,closed,sv});
+  renderPlanCard({m,exp,bExp,pExp,daysLeft,closing,closed});
+  renderActivity(false);
 
-  const pm = shiftMonth(m, -1), prevRate = planSavings(pm).rate;
-  $('#kBalancePreview').innerHTML = deltaTxt(cash.total, cash.previous, 'balance', pm) || 'Al cierre del período';
-  $('#kSavingsPreview').innerHTML = sv.rate != null && prevRate != null ? deltaTxt(sv.rate, prevRate, 'rate', pm) : (cycleView()?'Sobre tus ingresos del ciclo':'Sobre tus ingresos del mes');
+  const before = planCompare(m), {pm, cut} = before;
+  $('#kBalancePreview').innerHTML = deltaTxt(cash.total, before.balance, 'balance', pm, cut) || 'Al cierre del período';
+  $('#kSavingsPreview').innerHTML = waiting ? L('Faltan ingresos por registrar', 'Income still to be recorded') : sv.rate != null && before.rate != null ? deltaTxt(sv.rate, before.rate, 'rate', pm, cut) : (cycleView()?'Sobre tus ingresos del ciclo':'Sobre tus ingresos del mes');
 
   if (mobileLayout.matches){
     if (movView==='cal') renderMobileHomeChart(txOfMonth(m),'month');
@@ -100,11 +126,10 @@ function renderDashboard(){
   }
 
   const previous = planTx(pm);
-  $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(previous.filter(t=>t.type==='income')), 'income', pm) || 'Aún sin ingresos';
-  $('#kExpensePreview').innerHTML = deltaTxt(exp, spendSum(previous), 'expense', pm) || 'Aún sin gastos';
+  $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(before.txs.filter(t=>t.type==='income')), 'income', pm, cut) || 'Aún sin ingresos';
+  $('#kExpensePreview').innerHTML = deltaTxt(exp, spendSum(before.txs), 'expense', pm, cut) || 'Aún sin gastos';
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderCharts(txs, previous);
-  renderActivity(false);
 }
 
 // Medidor del presupuesto (Presupuesto en PC y móvil), adaptado del Spending Meter de Motion Brew: 10 píldoras de un 10 %.
@@ -210,18 +235,24 @@ const softEdges = {id:'softEdges',
     };
     for (const meta of metas) meta.dataset.updateControlPoints(chartArea,'x');
     metas.forEach((meta,i) => {
-      const {borderColor, borderDash = []} = chart.data.datasets[meta.index];
+      const {borderColor, borderDash = [], endDash = borderDash} = chart.data.datasets[meta.index];
       ctx.save();
       if (metas[i+1]) { contour(metas[i+1], top-24); ctx.clip(); }
-      contour(meta, zero);
       ctx.fillStyle = chartWash(chart, meta.index);
-      ctx.fill();
+      // Si la serie acaba antes del borde, su relleno se apaga en los últimos 64 px, por franjas de 4.
+      const end = meta.dataset.segments.at(-1)?.end, tail = end < meta.data.length-1 ? meta.data[end].x : null, wash = (from, to, alpha) => {
+        ctx.save(); ctx.beginPath(); ctx.rect(from, top-24, to-from, chartArea.bottom-top+48); ctx.clip();
+        ctx.globalAlpha = alpha; contour(meta, zero); ctx.fill(); ctx.restore();
+      };
+      if (tail == null) { contour(meta, zero); ctx.fill(); }
+      else { wash(left, tail-64, 1); for (let i = 0; i < 16; i++) wash(tail-64+i*4, tail-60+i*4, 1-(i+1)/17); }
       ctx.restore();
       ctx.save();
       ctx.lineWidth = 2; ctx.strokeStyle = borderColor; ctx.setLineDash(borderDash);
       if (opts?.glow) glowLine(ctx, borderColor);
       for (const [point,edge] of opts?.extend === false ? [] : [[meta.data[0],left],[meta.data.at(-1),right]]) {
         if (!point || point.skip) continue;
+        ctx.setLineDash(edge === right ? endDash : borderDash);
         ctx.beginPath(); ctx.moveTo(point.x,point.y); ctx.lineTo(edge,point.y); ctx.stroke();
       }
       ctx.restore();
@@ -317,6 +348,8 @@ function renderMetricTrend(id, data, role, labels) {
     // La curva usa la franja 10–38 de 64: el relleno cae largo hasta el pie de la tarjeta.
     points.push({i:index, x:12 + index * 176 / (data.length - 1), y:high === low ? 24 : 38 - (value - low) * 28 / (high - low)});
   });
+  // Sin dato en el último período la curva se desvanece a la derecha: cortada en vertical parecía caer a cero.
+  const tail = data.at(-1) == null ? runs.at(-1).at(-1).x : 0;
   const paths = runs.map(group => {
     const first = group[0], last = group.at(-1);
     if (group.length === 1) return `<circle cx="${first.x}" cy="${first.y}" r="1.6" fill="currentColor"/>`;
@@ -328,7 +361,7 @@ function renderMetricTrend(id, data, role, labels) {
     paths.push(`<path class="metric-trend-end" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`);
   }
   const values = data.map((v,i)=>`${labels[i]}: ${v == null ? 'sin datos' : role === 'savings' ? pctTxt(v) : fmt(v)}`).join(', ');
-  trend.innerHTML = `<svg viewBox="0 0 200 64" preserveAspectRatio="none" shape-rendering="geometricPrecision" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1">${TREND_WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:currentColor;stop-opacity:${alpha}"/>`).join('')}</linearGradient></defs>${paths.join('')}</svg>`;
+  trend.innerHTML = `<svg viewBox="0 0 200 64" preserveAspectRatio="none" shape-rendering="geometricPrecision" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1">${TREND_WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:currentColor;stop-opacity:${alpha}"/>`).join('')}</linearGradient>${tail ? `<linearGradient id="tail-${id}" gradientUnits="userSpaceOnUse" x1="${tail - 44}" x2="${tail}"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="end-${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="64"><path d="M0 0H200V64H0z" fill="url(#tail-${id})"/></mask>` : ''}</defs>${tail ? `<g mask="url(#end-${id})">${paths.join('')}</g>` : paths.join('')}</svg>`;
   if (activeTab() === 'dashboard') revealTrend(trend.firstChild);
 }
 // Las tendencias se dibujan de izquierda a derecha, en el sentido del tiempo.
@@ -383,16 +416,15 @@ function renderCharts(txs,previous){
   $('#trendReading').value = '';
   const title = items => items.length ? planLabel(months[items[0].dataIndex]) : '';
   const monthTick = index => monthShort(months[index]).slice(0,3);
-  const colors = ['--evo-income','--evo-expense'].map(cssVar);
+  const colors = ['--evo-income','--evo-expense'].map(cssVar), view = evoViewNow(), bars = view === 'bar';
   const datasets = values.map((v,i)=>({
     ...v, borderColor:colors[i], backgroundColor:colors[i], borderWidth:2, borderCapStyle:'round', borderJoinStyle:'round',
-    cubicInterpolationMode:'monotone', spanGaps:false, borderDash:[],
+    cubicInterpolationMode:'monotone', spanGaps:false, borderDash:i && !bars ? [6,5] : [],
     pointRadius:ctx => ctx.dataIndex === months.length-1 || (v.data[ctx.dataIndex-1] == null && v.data[ctx.dataIndex+1] == null) ? 4 : 0,
     pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:2, pointHoverBorderWidth:2, pointBorderColor:cssVar('--bg'), pointHoverBorderColor:cssVar('--bg'),
     // El área la dibuja softEdges: lo rojo es lo gastado y lo verde, lo que queda encima.
     fill:false
   }));
-  const view = evoViewNow(), bars = view === 'bar';
   // En barras: columnas finas en cápsula. El mes actual y el señalado van en tinta plena; los demás se difuminan hacia la base.
   // Grosor fijo: ingreso y gasto van siempre juntos (4 px), también con uno o dos meses; antes se separaban con el ancho de cada mes.
   const barWidth = months.length > 3 ? 16 : 24;
@@ -420,13 +452,7 @@ function renderCharts(txs,previous){
   }
   chBars?.destroy();
   chBars = new Chart(canvas, {
-    plugins:bars ? [monthBand] : [softEdges, insideMonths, insideScale,{id:'periodGuide',beforeDatasetsDraw(chart){
-      const hit = chart.tooltip?.getActiveElements()[0];
-      if (!hit) return;
-      const x = chart.scales.x.getPixelForValue(hit.index), {ctx,chartArea} = chart;
-      ctx.save(); ctx.globalAlpha=.5*chart.tooltip.opacity; ctx.strokeStyle=cssVar('--muted'); ctx.setLineDash([2,3]);
-      ctx.beginPath(); ctx.moveTo(x,chartArea.top); ctx.lineTo(x,chartArea.bottom); ctx.stroke(); ctx.restore();
-    }}],
+    plugins:bars ? [monthBand] : [softEdges, insideMonths, insideScale, dayGuide],
     type:view, data:{labels,datasets},
     options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index',intersect:false},
       // Sin eje ni relleno automático en líneas: el área llega a los dos bordes de la cápsula.
@@ -442,6 +468,14 @@ function renderCharts(txs,previous){
   chBars.$signature = signature;
   chBars.$tick = monthTick;
 }
+// Guía vertical del período o día señalado.
+const dayGuide = {id:'periodGuide', beforeDatasetsDraw(chart) {
+  const hit = chart.tooltip?.getActiveElements()[0];
+  if (!hit) return;
+  const x = chart.scales.x.getPixelForValue(hit.index), {ctx,chartArea} = chart;
+  ctx.save(); ctx.globalAlpha=.5*chart.tooltip.opacity; ctx.strokeStyle=cssVar('--muted'); ctx.setLineDash([2,3]);
+  ctx.beginPath(); ctx.moveTo(x,chartArea.top); ctx.lineTo(x,chartArea.bottom); ctx.stroke(); ctx.restore();
+}};
 // La franja rodea las dos columnas del mes con 12 px por lado.
 const bandWidth = chart => Math.min(chart.scales.x.width / chart.data.labels.length - 4, chart.data.datasets[0].maxBarThickness * 2 + 28);
 // En barras, una franja marca el mes actual y sigue al puntero, como el disco de los calendarios; con teclado salta sin recorrido.
@@ -458,10 +492,10 @@ const monthBand = {id:'monthBand', beforeDraw(chart) {
 }};
 // En líneas los meses van dentro del gráfico, sobre el relleno, como en las curvas de las cifras sin eje propio.
 const insideMonths = {id:'insideMonths', afterDatasetsDraw(chart) {
-  const {ctx, chartArea:{bottom}, scales:{x}} = chart, tick = chart.$tick;
+  const {ctx, chartArea:{left, right, bottom}, scales:{x}} = chart, tick = chart.$tick;
   if (!tick) return;
   ctx.save(); ctx.fillStyle = cssVar('--muted'); ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-  chart.data.labels.forEach((_, i) => ctx.fillText(tick(i), x.getPixelForValue(i), bottom - 14));
+  chart.data.labels.forEach((_, i) => { const text = tick(i), half = ctx.measureText(text).width / 2 + 16; if (text) ctx.fillText(text, Math.max(left + half, Math.min(right - half, x.getPixelForValue(i))), bottom - 14); });
   ctx.restore();
 }};
 // Sin eje propio, la escala va dentro: hasta tres montos redondos con línea tenue. El eje y empieza bajo cero para que
@@ -502,11 +536,11 @@ function evoViewNow() {
   return evoView;
 }
 function syncEvoButtons() {
-  const group = $('.evo-view'); if (!group) return;
+  const group = $('#evoSwitch'); if (!group) return;
   group.dataset.view = evoView;
   group.querySelectorAll('[data-evo-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.evoView === evoView)));
 }
-$('.evo-view')?.addEventListener('click', async event => {
+$('#evoSwitch').addEventListener('click', async event => {
   const view = event.target.closest('[data-evo-view]')?.dataset.evoView;
   if (!view || view === evoViewNow() || !renderCharts.last) return;
   evoView = view; syncEvoButtons();
@@ -517,39 +551,149 @@ $('.evo-view')?.addEventListener('click', async event => {
   renderCharts(...renderCharts.last);
   if (smooth) { wrap.getAnimations().forEach(a => a.cancel()); wrap.animate([{opacity:0,transform:'scale(.985)'},{opacity:1,transform:'none'}], {duration:MOTION.panel, easing:MOTION.ease}); }
 });
-$('#barsWrap').addEventListener('keydown', event => {
-  if (event.target !== chBars?.canvas || !['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key)) return;
-  event.preventDefault();
-  const last = chBars.data.labels.length-1, current = chBars.$cursor;
-  let index = null;
-  switch (event.key) {
-    case 'Home': index = 0; break;
-    case 'End': index = last; break;
-    case 'ArrowLeft': index = current == null ? last : Math.max(0,current-1); break;
-    case 'ArrowRight': index = current == null ? 0 : Math.min(last,current+1); break;
-  }
-  const series = chBars.data.datasets.flatMap((d,i)=>index!=null && chBars.isDatasetVisible(i) && d.data[index]!=null ? [{datasetIndex:i,index}] : []);
-  chBars.$cursor = index;
-  chBars.setActiveElements(series);
-  chBars.tooltip.setActiveElements(series,{x:chBars.scales.x.getPixelForValue(index ?? 0),y:chBars.chartArea.top});
-  chBars.update('none');
-  $('#trendReading').value = index==null ? '' : `${chBars.data.labels[index]} · ${series.map(({datasetIndex})=>{
-    const d=chBars.data.datasets[datasetIndex];return d.label+' '+fmt(d.data[index]);
-  }).join(' · ') || 'Sin datos visibles'}`;
-});
-$('#barsWrap').addEventListener('focusout', () => {
-  if (chBars?.$cursor == null) return;
-  chBars.$cursor = null;
-  chBars.setActiveElements([]);
-  chBars.tooltip.setActiveElements([],{x:0,y:0});
-  chBars.update('none');
-  $('#trendReading').value = '';
-});
+// Teclado común de los gráficos de Inicio: flechas, Inicio, Fin y Escape; la lectura se anuncia en su <output>.
+function chartKeys(wrap, current, reading){
+  const clear = chart => { chart.$cursor = null; chart.setActiveElements([]); chart.tooltip.setActiveElements([],{x:0,y:0}); chart.update('none'); reading.value = ''; };
+  wrap.addEventListener('keydown', event => {
+    const chart = current();
+    if (!chart || event.target !== chart.canvas || !['ArrowLeft','ArrowRight','Home','End','Escape'].includes(event.key)) return;
+    event.preventDefault();
+    if (event.key === 'Escape') return clear(chart);
+    const last = chart.data.labels.length-1, at = chart.$cursor;
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? last : event.key === 'ArrowLeft' ? (at == null ? last : Math.max(0,at-1)) : at == null ? 0 : Math.min(last,at+1);
+    const series = chart.data.datasets.flatMap((d,i)=>chart.isDatasetVisible(i) && d.data[index]!=null ? [{datasetIndex:i,index}] : []);
+    chart.$cursor = index;
+    chart.setActiveElements(series);
+    chart.tooltip.setActiveElements(series,{x:chart.scales.x.getPixelForValue(index),y:chart.chartArea.top});
+    chart.update('none');
+    reading.value = `${chart.data.labels[index]} · ${series.map(({datasetIndex})=>{
+      const d=chart.data.datasets[datasetIndex];return d.label+' '+fmt(d.data[index]);
+    }).join(' · ') || 'Sin datos visibles'}`;
+  });
+  wrap.addEventListener('focusout', () => { if (current()?.$cursor != null) clear(current()); });
+}
+chartKeys($('#barsWrap'), () => chBars, $('#trendReading'));
+chartKeys($('#planChart'), () => chPlan, $('#planReading'));
 
+
+/* ---------- Presupuesto en Inicio: cuánto queda, hasta cuánto por día y cómo va el gasto frente al plan ---------- */
+// Categorías de gasto excedidas o a menos del 15 % del límite, la más ajustada primero.
+const tightRows = rows => rows.filter(r => !r.saving && ['over','near'].includes(budgetStatus(r.real, r.budget)))
+  .sort((a, b) => b.real / b.budget - a.real / a.budget);
+function renderPlanCard({m, exp, bExp, pExp, daysLeft, closing, closed}){
+  const left = bExp - exp, free = left - pExp, over = left < -.005, none = bExp <= 0, main = $('#planLeft'), chip = $('#planChip');
+  $('#planView').dataset.empty = none ? '1' : '';
+  syncPlanView();
+  $('#planCardMeter').innerHTML = mobileLayout.matches ? budgetMeter(bExp, exp) : '';
+  if (none) {
+    main.textContent = ''; main.removeAttribute('aria-label');
+    chPlan?.destroy(); chPlan = null;
+    $('#planFacts').innerHTML = '';
+    $('#planEmpty').innerHTML = `<p>${L('Define cuánto quieres gastar y aquí verás lo que te queda y hasta cuánto puedes gastar por día.', 'Set how much you want to spend to see what is left and how much you can spend per day.')}</p><button type="button" class="btn" data-metric-go="budget">${L('Definir presupuesto', 'Set a budget')}</button>`;
+    return;
+  }
+  $('#planEmpty').innerHTML = '';
+  countUp(main, Math.abs(left), 'money', 'value' + (over ? ' neg' : ''));
+  $('#planLeftNote').textContent = over ? L('de exceso', 'over budget') : closed ? L('sin gastar', 'unspent') : L('disponible', 'left to spend');
+  chip.textContent = L(`${pctTxt(exp / bExp * 100)} usado`, `${pctTxt(exp / bExp * 100)} used`);
+  chip.title = `${fmt(exp)} ${L('de', 'of')} ${fmt(bExp)}`;
+  chip.dataset.dir = over ? 'down' : '';
+  // Cada dato: [rótulo, valor, ayuda, clase, atributo si lleva a su detalle].
+  const facts = [], {start, end} = planSpan(m), days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  if (daysLeft && free > .005) facts.push([L('Máximo por día', 'Max per day'), fmt(free / daysLeft), L(`${daysLeft === 1 ? 'Queda 1 día' : `Quedan ${daysLeft} días`}. Es un tope para no pasarte del presupuesto${pExp ? ', ya sin los pagos programados' : ''}; no es dinero en tu cuenta.`, `${daysLeft} day${daysLeft === 1 ? '' : 's'} to go. A cap to stay within budget${pExp ? ', after scheduled payments' : ''}; it is not money in your account.`)]);
+  if (closed) facts.push([L('Gasto por día', 'Spent per day'), fmt(exp / days), '']);
+  if (pExp > .005) facts.push([L('Por pagar', 'To pay'), fmt(pExp), free < -.005 ? L(`Al pagarlo te pasas por ${fmt(-free)}`, `${fmt(-free)} over after paying it`) : L(`Al pagarlo te quedan ${fmt(free)}`, `${fmt(free)} left after paying it`), '', 'data-metric-go="expense"']);
+  if (!closed) facts.push([L('Saldo al cierre', 'Closing balance'), fmt(closing), L('Estimado con lo registrado, lo programado y lo que falta de tu presupuesto.', 'Estimated from what is recorded, scheduled and left in your budget.'), closing < 0 ? 'neg' : '']);
+  // La categoría más ajustada; en Presupuesto las excedidas y cercanas al límite van primero.
+  const [tight] = tightRows(budgetRows(m, 'expense'));
+  if (tight) { const d = tight.budget - tight.real; facts.push([esc(tight.c.name), d < -.005 ? L(`${fmt(-d)} de exceso`, `${fmt(-d)} over`) : L(`Quedan ${fmt(d)}`, `${fmt(d)} left`), L('La categoría más cerca de su límite. Ver sus movimientos.', 'The category closest to its limit. See its transactions.'), d < -.005 ? 'neg' : '', `data-go-cat="${esc(tight.c.id)}"`]); }
+  $('#planFacts').innerHTML = facts.map(([k, v, hint, cls = '', go]) => `<div${hint ? ` title="${esc(hint)}"` : ''}><dt>${k}</dt><dd class="${cls}">${go ? `<button type="button" ${go}>${v}</button>` : v}</dd></div>`).join('');
+  renderPlanChart(m, bExp);
+}
+const planSpan = m => cycleView() ? cyclePeriod(m) : {start:`${m}-01`, end:`${m}-${daysIn(m)}`};
+
+// Gasto acumulado por día frente al presupuesto, con el trazo y el relleno de «Ingresos y gastos». Después de hoy, a trazos: lo ya programado.
+let chPlan = null;
+function renderPlanChart(m, limit){
+  const wrap = $('#planChart');
+  // En el teléfono la gráfica de Inicio ya compara el gasto con el presupuesto.
+  if (mobileLayout.matches || !loadChartFor(wrap)) return;
+  chartTheme();
+  const {start, end} = planSpan(m), days = [], byDay = {};
+  for (let d = start; d <= end; d = dateOffset(d, 1)) days.push(d);
+  for (const t of planTxAll(m)) if (t.type === 'expense' && !isSavingTx(t)) (byDay[t.date < start ? start : t.date > end ? end : t.date] ??= []).push(t);
+  let total = 0;
+  const data = days.map(d => total += sum(byDay[d] || [])), now = days.filter(d => d <= todayISO()).length - 1, top = Math.max(limit, total) * 1.12;
+  if (chPlan && chPlan.canvas !== wrap.querySelector('canvas')) { chPlan.destroy(); chPlan = null; }
+  const ink = cssVar('--evo-income'), paper = cssVar('--surface');
+  const dataset = {label:L('Gastado', 'Spent'), data, borderColor:ink, backgroundColor:ink, borderWidth:2, borderCapStyle:'round', borderJoinStyle:'round', cubicInterpolationMode:'monotone', fill:false,
+    segment:{borderDash:({p0DataIndex}) => p0DataIndex >= now ? [6,5] : undefined}, endDash:now < days.length - 1 ? [6,5] : [],
+    pointRadius:days.map((_, i) => i === now ? 4 : 0), pointHitRadius:12, pointHoverRadius:5, pointBorderWidth:2, pointHoverBorderWidth:2, pointBorderColor:paper, pointHoverBorderColor:paper};
+  // Bajo cero queda el sitio de las fechas (38 px).
+  const y = {min:-top * 38 / Math.max(60, wrap.clientHeight - 38), max:top}, labels = days.map(d => fmtDateLong(d));
+  const info = {days, byDay, now, limit};
+  if (!wrap.querySelector('canvas')) wrap.innerHTML = '<canvas id="chPlan" tabindex="0"></canvas>';
+  const canvas = wrap.querySelector('canvas'), signature = JSON.stringify([days[0], data, now, limit, ink, paper]);
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', L(`Gasto acumulado por día: ${fmt(data[Math.max(0, now)])} de ${fmt(limit)}. Usa las flechas para recorrer los días.`, `Spending to date: ${fmt(data[Math.max(0, now)])} of ${fmt(limit)}. Use the arrows to move through the days.`));
+  if (chPlan) {
+    if (chPlan.$signature === signature) return;
+    chPlan.$cursor = null; chPlan.$plan = info; chPlan.$signature = signature;
+    chPlan.data.labels = labels; Object.assign(chPlan.data.datasets[0], dataset); Object.assign(chPlan.options.scales.y, y);
+    chPlan.update(chartMorph && !reduceMotion() ? undefined : 'none');
+    return;
+  }
+  chPlan = new Chart(canvas, {type:'line', data:{labels, datasets:[dataset]}, plugins:[softEdges, insideMonths, planLimit, dayGuide],
+    options:{maintainAspectRatio:false, animation:stagger(), interaction:{mode:'index', intersect:false}, layout:{autoPadding:false, padding:{top:7}},
+      plugins:{softEdges:{fade:false, glow:true}, legend:{display:false}, tooltip:{displayColors:false, callbacks:{
+        label:({chart, dataIndex:i, parsed}) => `${i > chart.$plan.now ? L('Con lo programado', 'With scheduled') : L('Gastado', 'Spent')}: ${fmt(parsed.y)}`,
+        footer:([item]) => { const list = item && item.chart.$plan.byDay[item.chart.$plan.days[item.dataIndex]] || []; return list.slice(0, 3).map(t => { const c = categoryOfTx(t); return `${txNote(t, c) || c.name} · ${fmt(t.amount)}`; }).concat(list.length > 3 ? L(`y ${list.length - 3} más`, `and ${list.length - 3} more`) : []); }}}},
+      scales:{x:{display:false, offset:true}, y:{...y, display:false}}}});
+  chPlan.$plan = info; chPlan.$signature = signature;
+  // Una fecha por semana; la primera y la última no se salen del gráfico.
+  chPlan.$tick = i => { const d = chPlan.$plan.days[i]; return i % 7 ? '' : L(`${Number(d.slice(8))} ${monthAbbr(d)}`, `${monthAbbr(d)} ${Number(d.slice(8))}`); };
+  chPlan.update('none');
+}
+// Límite del plan: guía a trazos con su importe dentro, como la escala de «Ingresos y gastos».
+const planLimit = {id:'planLimit', afterDatasetsDraw(chart) {
+  if (!chart.$plan) return;
+  const {ctx, chartArea:{left, right}, scales:{y}} = chart, py = y.getPixelForValue(chart.$plan.limit), text = `${L('Presupuesto', 'Budget')} ${fmt(chart.$plan.limit)}`;
+  ctx.save(); ctx.strokeStyle = cssVar('--muted'); ctx.globalAlpha = .7; ctx.setLineDash([2, 4]);
+  ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
+  ctx.fillStyle = cssVar('--surface'); ctx.beginPath(); ctx.roundRect(left + 10, py - 10, ctx.measureText(text).width + 12, 20, 10); ctx.fill();
+  ctx.fillStyle = cssVar('--muted'); ctx.fillText(text, left + 16, py); ctx.restore();
+}};
+
+// Presupuesto o Actividad en la misma tarjeta; la elección queda en este dispositivo.
+let planView = null;
+function syncPlanView(){
+  if (planView == null) { try { planView = localData.readText('budgetPlanner.planView') === 'act' ? 'act' : 'plan'; } catch (e) { planView = 'plan'; } }
+  const act = planView === 'act', group = $('#planSwitch');
+  group.dataset.view = planView;
+  group.querySelectorAll('[data-plan-view]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.planView === planView)));
+  $('#planCardTitle').textContent = act ? L('Actividad', 'Activity') : L('Presupuesto', 'Budget');
+  $('#planGo').hidden = act || $('#planView').dataset.empty === '1'; $('#planView').inert = act; $('#activityCard').inert = !act;
+}
+$('#planSwitch').addEventListener('click', async event => {
+  const view = event.target.closest('[data-plan-view]')?.dataset.planView;
+  if (!view || view === planView) return;
+  const panel = v => v === 'act' ? $('#activityCard') : $('#planView'), leaving = panel(planView), smooth = !reduceMotion();
+  planView = view;
+  try { localData.writeText('budgetPlanner.planView', view); } catch (e) { /* La preferencia dura solo esta sesión. */ }
+  $('#planSwitch').dataset.view = view;
+  const out = smooth && leaving.animate([{opacity:1},{opacity:0}], {duration:MOTION.fast, easing:MOTION.ease, fill:'forwards'});
+  if (out) await out.finished.catch(() => {});
+  if (planView === view) syncPlanView();
+  if (out) out.cancel();
+  if (planView !== view) return;
+  if (view === 'act') { renderActivity(false); revealActivity($('#activityCard')); }
+  if (smooth) panel(view).animate([{opacity:0},{opacity:1}], {duration:MOTION.panel, easing:MOTION.ease});
+});
 
 /* ---------- Actividad: registros por día (adaptado del Activity grid de Motion Brew, sin React) ---------- */
 // Una columna por semana (lunes a domingo) y un cuadro por día en cinco niveles de tinta. Caben tantas semanas como permite el ancho;
-// al cambiar el ancho se recuentan los totales. Las rachas cuentan días seguidos con al menos un registro.
+// al cambiar el ancho se recuentan los totales. Comparte tarjeta con Presupuesto (planView). Las rachas cuentan días seguidos con al menos un registro.
 const ACT = {min:10, max:12, gap:3, label:28, weeks:53}; // 10 a 12 px (1.10.223: gráfico más bajo en Inicio); la rejilla llena el ancho exacto del gráfico.
 const actOffset = (iso, n) => BudgetFinance.dateOffset(iso, n);
 const actShort = iso => fmtDateLong(iso).replace(/,?\s+\d{4}$/, '');
@@ -576,7 +720,6 @@ function activityStats(counts, start, end){
 const ACT_MONTHS = MONTHS_SHORT;
 function renderActivity(animate){
   const card = $('#activityCard');
-  if (!card || mobileLayout.matches) return;
   const plot = card.querySelector('.act-plot'), width = plot.clientWidth;
   if (!width) return;
   // Al cambiar el ancho caben otras semanas: se vuelve a dibujar sin animar.
@@ -609,32 +752,20 @@ function renderActivity(animate){
   const change = prev ? Math.round((stats.total - prev) / prev * 100) : null;
   card.style.setProperty('--act-cell', cell + 'px');
   card.style.setProperty('--act-weeks', weeks);
-  card.querySelector('.act-range').textContent = `Últimas ${weeks} semanas`;
-  const chip = card.querySelector('.act-chip');
+  const chip = card.querySelector('.pc-chip');
   chip.hidden = change == null;
-  if (change != null) { chip.dataset.dir = change > 0 ? 'up' : change < 0 ? 'down' : 'flat'; chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${deltaPct(Math.abs(change))}`; chip.title = `Frente a las ${weeks} semanas anteriores`; }
+  if (change != null) { chip.textContent = `${change > 0 ? '↑' : change < 0 ? '↓' : '='} ${deltaPct(Math.abs(change))}`; chip.title = `Frente a las ${weeks} semanas anteriores`; }
   plot.innerHTML = `<div class="act-months" aria-hidden="true">${months.join('')}</div><div class="act-days" aria-hidden="true"><span style="grid-row:1">Lun</span><span style="grid-row:3">Mié</span><span style="grid-row:5">Vie</span></div>
     <div class="act-grid" tabindex="0" role="group" aria-label="Registros por día, ${weeks} semanas hasta el ${fmtDateLong(end)}. Usa las flechas para recorrer los días." aria-describedby="activityReading">${cells.join('')}</div><div class="act-tip" aria-hidden="true"></div>`;
-  const days = n => n === 1 ? 'día' : 'días', roll = (el, n) => { el.textContent = String(n); };
-  roll(card.querySelector('[data-act=total]'), stats.total);
-  card.querySelector('.act-unit').textContent = stats.total === 1 ? 'registro' : 'registros';
-  const tiles = card.querySelectorAll('.act-tile');
-  // Desde 1.10.236 sin tarjeta «Registros»: repetía el total de arriba.
-  roll(tiles[0].querySelector('.act-n'), stats.best);
-  tiles[0].querySelector('.act-u').textContent = days(stats.best);
-  tiles[0].querySelector('small').textContent = stats.best ? (stats.best === 1 ? actShort(stats.bestFrom) : `${actShort(stats.bestFrom)}${L(' al ', ' – ')}${actShort(stats.bestTo)}`) : 'Sin registros';
-  roll(tiles[1].querySelector('.act-n'), stats.current);
-  tiles[1].querySelector('.act-u').textContent = days(stats.current);
-  tiles[1].querySelector('small').textContent = stats.current ? L('Desde el ', 'Since ') + actShort(stats.currentFrom) : 'Sin racha activa';
+  const days = n => L(`${n} ${n === 1 ? 'día' : 'días'}`, `${n} day${n === 1 ? '' : 's'}`);
+  card.querySelector('[data-act=total]').textContent = stats.total;
+  card.querySelector('.act-unit').textContent = L(`${stats.total === 1 ? 'registro' : 'registros'} en ${weeks} semanas`, `${stats.total === 1 ? 'entry' : 'entries'} in ${weeks} weeks`);
+  const range = stats.best > 1 ? `${actShort(stats.bestFrom)}${L(' al ', ' – ')}${actShort(stats.bestTo)}` : stats.best ? actShort(stats.bestFrom) : '';
+  card.querySelector('.pc-facts').innerHTML = `<div><dt>${L('Racha más larga', 'Longest streak')}</dt><dd><span data-act="best">${days(stats.best)}</span>${range ? `<small>${range}</small>` : ''}</dd></div>
+    <div><dt>${L('Racha actual', 'Current streak')}</dt><dd>${days(stats.current)}${stats.current ? `<small>${L('desde el ', 'since ')}${actShort(stats.currentFrom)}</small>` : ''}</dd></div>`;
   if ((animate || initial) && activeTab() === 'dashboard') requestAnimationFrame(() => revealActivity(card));
 }
-// Ola diagonal: cada cuadro entra con resorte según su columna y fila.
-// Inicio de PC entra una vez por sesión: cifras, gráficos y recientes suben 12 px en orden (60 ms entre uno y otro) y quedan quietos.
-function revealDashboardCards(){
-  if (reduceMotion()) return;
-  document.querySelectorAll('#tab-dashboard :is(.dashboard-kpis>.kpi,.dashboard-figure,.dashboard-activity)').forEach((card, i) =>
-    card.animate([{opacity:0, transform:'translateY(12px)'},{opacity:1, transform:'none'}], {duration:520, delay:i * 60, easing:MOTION.ease, fill:'backwards'}));
-}
+// Ola diagonal: cada cuadro entra según su columna y fila.
 function revealActivity(card){
   if (reduceMotion() || !card.isConnected || card.classList.contains('act-in')) return;
   void card.offsetWidth; card.classList.add('act-in');
@@ -673,4 +804,11 @@ function activityFocus(cell, announce){
     activityFocus(cells[next], true);
   });
   card.addEventListener('focusout', e => { if (!card.contains(e.relatedTarget)) activityFocus(null); });
+}
+
+// Inicio de PC entra una vez por sesión: cifras, gráficos y recientes suben 12 px en orden (60 ms entre uno y otro) y quedan quietos.
+function revealDashboardCards(){
+  if (reduceMotion()) return;
+  document.querySelectorAll('#tab-dashboard :is(.dashboard-kpis>.kpi,.dashboard-figure,.dashboard-activity)').forEach((card, i) =>
+    card.animate([{opacity:0, transform:'translateY(12px)'},{opacity:1, transform:'none'}], {duration:520, delay:i * 60, easing:MOTION.ease, fill:'backwards'}));
 }

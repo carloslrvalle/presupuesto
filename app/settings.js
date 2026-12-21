@@ -134,7 +134,7 @@ function setupSettings(){
  financeForm.className='settings-finance-colors';
  financeForm.innerHTML='<p class="small muted">Personaliza las series y las cifras destacadas de este dispositivo.</p>'+
    '<div class="finance-color-fields">'+FINANCE_COLOR_ROLES.map(([role,label],index)=>
-     '<input type="hidden" name="'+role+'"><button type="button" class="finance-color-option" data-finance-color="'+role+'" aria-description="Personalizar color" aria-haspopup="dialog"><span class="finance-color-icon">'+ic(['arrow-down','arrow-up','piggy-bank','scale'][index])+'</span><span class="finance-color-copy"><b>'+label+'</b><small data-finance-hex></small></span><span class="finance-color-value">S/ 1,250.00</span>'+ic('chevron-right')+'</button>').join('')+
+     '<input type="hidden" name="'+role+'"><button type="button" class="finance-color-option" data-finance-color="'+role+'" aria-description="Personalizar color" aria-haspopup="dialog"><span class="finance-color-icon">'+ic(['arrow-down','arrow-up','piggy-bank','scale'][index])+'</span><span class="finance-color-copy"><b>'+label+'</b><small data-finance-hex></small></span><span class="finance-color-value" aria-hidden="true"></span>'+ic('chevron-right')+'</button>').join('')+
    '</div><label class="finance-tone">Intensidad <select name="tone" id="financeTone" aria-label="Intensidad de los colores"><option value="soft">Suave</option><option value="standard">Equilibrada</option><option value="strong">Intensa</option></select></label>'+
    '<div class="finance-color-actions"><button type="submit" class="btn primary" data-retry-colors hidden>Reintentar guardado</button><button type="button" class="btn" data-reset-colors>Restablecer</button></div><p class="small" role="status" hidden></p>';
  const financePanel=disclosure('Colores de gráficos y cifras',financeForm);
@@ -190,6 +190,8 @@ function setupSettings(){
    fillFinanceForm();
    status.hidden=true;
  });
+ // En PC la tarjeta se abre sola, sin clic: las muestras de color se pintan igual.
+ financePanel.addEventListener('toggle',()=>{if(financePanel.open)fillFinanceForm(true);});
  themes.querySelector('#themeGrid').addEventListener('click',()=>{
    if(financePanel.open)fillFinanceForm(true);
  });
@@ -206,7 +208,9 @@ function setupSettings(){
  const soundField=document.createElement('label');soundField.className='check settings-sound';soundField.innerHTML='<input type="checkbox" id="soundToggle"> <span>Sonidos al registrar y marcar</span>';soundField.querySelector('input').checked=soundOn;
  // Fuente y sonidos comparten una tarjeta, como los desplegables vecinos.
  const looks=document.createElement('div');looks.className='card settings-card';looks.append(fontField,iconField,soundField);
- panel('appearance').append(themeDetails,financePanel,looks);
+ // El nombre de la app no es un modo de color: va en su propia tarjeta, al final.
+ const nameCard=document.createElement('div');nameCard.className='card settings-card';nameCard.append(themes.querySelector('.app-name-field'));
+ panel('appearance').append(themeDetails,financePanel,looks,nameCard);
  for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
  methods.querySelector('p').textContent='Agrega tus métodos de pago. Toca un nombre para editarlo.';

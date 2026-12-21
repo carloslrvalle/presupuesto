@@ -1,7 +1,19 @@
 // Presupuesto: budget.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Presupuesto ---------- */
+// Lo que pide atención va primero: excedidas y luego cerca del límite; el resto conserva su orden.
+// Mientras se edita un importe el orden no cambia, para que la fila no salte bajo el cursor.
+let budgetOrderKept = {key:'', ids:[]};
+function budgetInOrder(rows){
+  const key = [activeProfile, currentMonth, cycleView()].join('|'), kept = budgetOrderKept;
+  if (kept.key === key && ($('#tab-budget').contains(document.activeElement) || mobileBudgetDraft))
+    return rows.map(r => [(kept.ids.indexOf(r.c.id) + 1) || 1e6, r]).sort((a,b) => a[0] - b[0]).map(x => x[1]);
+  const rank = r => r.saving ? 2 : ({over:0, near:1})[budgetStatus(r.real, r.budget)] ?? 2;
+  const sorted = rows.slice().sort((a,b) => rank(a) - rank(b) || (rank(a) < 2 ? b.real / (b.budget || 1) - a.real / (a.budget || 1) : 0));
+  budgetOrderKept = {key, ids:sorted.map(r => r.c.id)};
+  return sorted;
+}
 function budgetTable(type){
-  const m = currentMonth, rows = budgetRows(m,type), isE = type === 'expense';
+  const m = currentMonth, isE = type === 'expense', rows = isE ? budgetInOrder(budgetRows(m,type)) : budgetRows(m,type);
   // Sin plan, se ofrece lo registrado el período anterior.
   const before = new Map(budgetRows(shiftMonth(m,-1),type).map(r => [r.c.id, r.real]));
   let tb = 0, tr = 0;
@@ -102,7 +114,7 @@ function renderBudget(){
   const overview = $('#budgetOverview'), previousFill = visiblePlanFill(overview);
   // Una cifra manda: lo que queda. Plan y gasto la acompañan en pequeño, junto al avance.
   overview.innerHTML = `<div class="bo-main"><span>${remaining < 0 && budget ? 'Exceso' : 'Disponible'}</span><b class="${remaining < 0 && budget ? 'neg' : ''}">${budget ? fmt(Math.abs(remaining)) : '—'}</b></div>
-    <div class="budget-use"><span>Presupuesto usado</span><strong>${budget ? pctTxt(expense / budget * 100) : '—'}</strong>${budgetMeter(budget,expense)}</div>
+    <div class="budget-use"${budget ? '' : ' hidden'}><span>Presupuesto usado</span><strong>${budget ? pctTxt(expense / budget * 100) : '—'}</strong>${budgetMeter(budget,expense)}</div>
     <p class="bo-facts"><span>Presupuesto de gastos <b>${budget ? fmt(budget) : 'Sin definir'}</b></span><span>Gasto registrado <b>${fmt(expense)}</b></span></p>`;
   revealPlanMeter(overview,previousFill);
   $('#budExpense').innerHTML = budgetTable('expense');
@@ -162,6 +174,7 @@ $('#tab-budget').addEventListener('focusout', e => {
   inp.value = amountGrouped(amount);
   inp.closest('tr').style.setProperty('--budget-plan-ch',amountCh(inp.value));
 });
+$('.budget-more').addEventListener('click', e => { if (e.target.closest('.cat-actions-menu button')) setMenuDisclosure(e.currentTarget, false); });
 $('#btnCopyPrev').onclick = async () => {
   const m = currentMonth, prev = shiftMonth(m,-1), cycle = cycleView(), profile = activeProfile;
   const day = cycle ? cycleDay() : null, copy = {}, changedIds = [];
@@ -488,8 +501,8 @@ $('#tab-cats').addEventListener('toggle',e=>{
   const zoom = Number(getComputedStyle(document.documentElement).zoom)||1;
   menu.style.setProperty('--cat-menu-space',Math.max(44,Math.min(240,(up?above:below)/zoom-4))+'px');
 },true);
-document.addEventListener('click', e => { document.querySelectorAll('#tab-cats .cat-actions[open]').forEach(menu => { if (!menu.contains(e.target)) setMenuDisclosure(menu,false); }); });
-document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const menu = document.querySelector('#tab-cats.active .cat-actions[open]:not([data-menu-closing])'); if (menu){ setMenuDisclosure(menu,false); menu.querySelector('summary').focus({preventScroll:true}); e.preventDefault(); } });
+document.addEventListener('click', e => { document.querySelectorAll('.tab.active .cat-actions[open]').forEach(menu => { if (!menu.contains(e.target)) setMenuDisclosure(menu,false); }); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const menu = document.querySelector('.tab.active .cat-actions[open]:not([data-menu-closing])'); if (menu){ setMenuDisclosure(menu,false); menu.querySelector('summary').focus({preventScroll:true}); e.preventDefault(); } });
 
 /* ---------- Nueva categoría, con su presupuesto ---------- */
 const newCatDialog = $('#newCatDialog'); let ncType = 'expense', ncIcon = 'svg:tag', ncColor = PALETTE[0];

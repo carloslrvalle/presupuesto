@@ -223,6 +223,11 @@ $('#shopBody').addEventListener('click', async e => {
   (again?.disabled ? again.parentElement.querySelector(':not(:disabled)') : again)?.focus();
   // Comprado con la lista de comprados plegada: el foco pasa a la fila que ocupa su lugar.
   if (act === 'done'){ focusRowAt('#shopLists .shop-row', index, '.shop-check'); if (document.activeElement === document.body) $('#shopDone>summary')?.focus({preventScroll:true}); }
+  // Lo comprado casi siempre es un gasto: se ofrece registrarlo con su costo y, si coincide, su categoría.
+  if (act === 'done' && x.done && x.cost > 0) toast(L(`«${x.name}» comprado`, `“${x.name}” bought`), {timed:true, action:L(`Registrar ${fmt(x.cost)}`, `Add ${fmt(x.cost)}`), onAction:() => {
+    const cat = x.cat && catsActive('expense').find(c => c.name.toLocaleLowerCase() === x.cat.toLocaleLowerCase());
+    openTx(null, {type:'expense', amount:x.cost, desc:x.name, ...(cat && {catId:cat.id})});
+  }});
 });
 
 $('#shopForm').addEventListener('submit', e => {

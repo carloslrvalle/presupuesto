@@ -100,8 +100,13 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
   <!-- DASHBOARD -->
   <section class="tab active" id="tab-dashboard"><h2 class="mobile-only section-title mobile-view-heading">Inicio</h2><div class="plan-period" data-plan-controls></div>
     <div class="card first-movement" id="firstMovement" hidden>
-      <div><h2>Empieza tu presupuesto</h2><p>Registra un ingreso o un gasto. Tus datos se guardan en este dispositivo.</p></div>
-      <div class="first-movement-actions"><button type="button" class="btn primary" data-empty="tx">Registrar primer movimiento</button><button type="button" class="btn" id="firstConnect">Iniciar sesión</button></div>
+      <div class="first-copy"><h2 id="firstTitle"></h2><p id="firstText"></p></div>
+      <form class="first-form" id="firstForm" novalidate>
+        <div class="field"><label for="firstIncome">¿Cuánto recibes al mes?</label><input type="text" id="firstIncome" inputmode="decimal" autocomplete="off" placeholder="S/ 0.00"></div>
+        <div class="field"><label for="firstPay">¿Qué día cobras? <span class="muted">(opcional)</span></label><input type="text" id="firstPay" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="25"></div>
+        <button type="submit" class="btn primary">Sugerir presupuesto</button>
+      </form>
+      <div class="first-movement-actions"><button type="button" class="btn" id="firstTx" data-empty="tx">Registrar un movimiento</button><button type="button" class="btn ghost" id="firstConnect">Iniciar sesión</button></div>
     </div>
     <div class="kpis dashboard-kpis">
       <details class="card kpi metric-disclosure k-inc"><summary><div class="label">Ingresos del mes</div><div class="value" id="kIncome"></div><div class="metric-preview small muted" id="kIncomePreview"></div><span class="metric-chevron" aria-hidden="true"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="metric-expanded"><div class="metric-details" id="kIncomeSub"></div><div class="metric-footer small muted" id="kIncomeFoot"></div><button type="button" class="metric-action" data-metric-go="income">Ver movimientos<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div></details>
@@ -110,23 +115,32 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <details class="card kpi metric-disclosure k-save"><summary><div class="label">Tasa de ahorro</div><div class="value" id="kSavings"></div><div class="metric-preview small muted" id="kSavingsPreview"></div><span class="metric-chevron" aria-hidden="true"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span></summary><div class="metric-expanded"><div class="metric-details" id="kSavingsSub"></div><div class="metric-footer small muted" id="kSavingsFoot"></div><button type="button" class="metric-action" data-metric-go="budget">Ver presupuesto<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></div></details>
       </div>
     <div class="grid2 dashboard-charts">
-      <section class="dashboard-figure act" id="activityCard" aria-labelledby="activityTitle">
+      <section class="dashboard-figure" id="planCard" aria-labelledby="planCardTitle">
         <div class="dashboard-chart-heading">
-          <h2 class="section-title" id="activityTitle">Actividad</h2>
-          <span class="act-range"></span>
+          <h2 class="section-title" id="planCardTitle">Presupuesto</h2>
+          <div class="pc-tools"><button type="button" class="btn ghost sm" id="planGo" data-metric-go="budget">Ver presupuesto</button><div class="evo-view" id="planSwitch" role="group" aria-label="Qué muestra la tarjeta" data-view="plan"><button type="button" data-plan-view="plan" aria-pressed="true" aria-label="Ver presupuesto por día" title="Presupuesto"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></button><button type="button" data-plan-view="act" aria-pressed="false" aria-label="Ver actividad" title="Actividad"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></svg></button></div></div>
         </div>
-        <div class="act-total"><strong class="value" data-act="total"></strong><span class="act-unit"></span><span class="act-chip mix-chip" hidden></span></div>
-        <div class="act-plot"></div>
-        <output id="activityReading" class="visually-hidden"></output>
-        <div class="act-tiles">
-          <div class="act-tile"><span class="act-tile-h">Racha más larga</span><b><span class="act-n"></span> <span class="act-u"></span></b><small></small></div>
-          <div class="act-tile"><span class="act-tile-h">Racha actual</span><b><span class="act-n"></span> <span class="act-u"></span></b><small></small></div>
+        <div class="pc-views">
+          <div class="pc-view" id="planView">
+            <p class="pc-main"><strong class="value" id="planLeft"></strong><span id="planLeftNote"></span><span class="pc-chip" id="planChip"></span></p>
+            <div id="planCardMeter"></div>
+            <dl class="pc-facts" id="planFacts"></dl>
+            <div class="pc-empty" id="planEmpty"></div>
+            <output id="planReading" class="visually-hidden"></output>
+            <div class="pc-chart" id="planChart"></div>
+          </div>
+          <div class="pc-view" id="activityCard" inert>
+            <p class="pc-main"><strong class="value" data-act="total"></strong><span class="act-unit"></span><span class="pc-chip" hidden></span></p>
+            <dl class="pc-facts"></dl>
+            <div class="act-plot"></div>
+            <output id="activityReading" class="visually-hidden"></output>
+          </div>
         </div>
       </section>
       <section class="dashboard-figure dashboard-evolution" aria-labelledby="dashboardEvolutionTitle">
         <div class="dashboard-chart-heading">
           <h2 class="section-title" id="dashboardEvolutionTitle">Ingresos y gastos</h2>
-          <div class="evo-tools"><p class="evo-legend" aria-hidden="true"><span style="--c:var(--evo-income)">Ingresos</span><span style="--c:var(--evo-expense)">Gastos</span></p><p id="dashboardEvolutionPeriod" class="visually-hidden">Últimos 6 meses</p><div class="evo-view" role="group" aria-label="Tipo de gráfico" data-view="line"><button type="button" data-evo-view="line" aria-pressed="true" aria-label="Ver como líneas" title="Líneas"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"/></svg></button><button type="button" data-evo-view="bar" aria-pressed="false" aria-label="Ver como barras" title="Barras"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></button></div></div>
+          <div class="evo-tools"><p class="evo-legend" aria-hidden="true"><span style="--c:var(--evo-income)">Ingresos</span><span style="--c:var(--evo-expense)">Gastos</span></p><p id="dashboardEvolutionPeriod" class="visually-hidden">Últimos 6 meses</p><div class="evo-view" id="evoSwitch" role="group" aria-label="Tipo de gráfico" data-view="line"><button type="button" data-evo-view="line" aria-pressed="true" aria-label="Ver como líneas" title="Líneas"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"/></svg></button><button type="button" data-evo-view="bar" aria-pressed="false" aria-label="Ver como barras" title="Barras"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></button></div></div>
         </div>
         <output id="trendReading" class="visually-hidden"></output>
         <div class="chart-wrap" id="barsWrap"><canvas id="chBars"></canvas></div>
@@ -165,10 +179,10 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     </div>
     <div class="mview" id="view-cal" hidden>
       <div class="grid-cal">
-        <div class="card"><div class="cal" id="calGrid" role="group" aria-label="Días del mes"></div></div>
+        <div class="card"><div class="cal" id="calGrid" role="group" aria-label="Días del mes"></div><p class="cal-legend" id="calLegend"></p></div>
         <div class="card" id="calDay"></div>
       </div>
-      <details class="analysis-detail cal-summary" id="calSummary"><summary><span>Ver resumen</span><svg class="vi report-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="analysis-detail-body"><div class="cal-stats" id="calStats"></div><h2 class="section-title cal-week-heading">Gastos por semana</h2><dl class="cal-week-totals" id="calWeekTotals"></dl></div></details>
+      <details class="analysis-detail cal-summary" id="calSummary"><summary><span>Resumen del mes</span><svg class="vi report-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="analysis-detail-body"><div class="cal-stats" id="calStats"></div><h2 class="section-title cal-week-heading">Gastos por semana</h2><dl class="cal-week-totals" id="calWeekTotals"></dl></div></details>
     </div>
   </section>
 
@@ -180,8 +194,10 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <span class="spacer"></span>
       <div class="btn-row">
       <button type="button" class="btn" id="btnNewBudget"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Nueva categoría</button>
-      <button class="btn" id="btnCopyPrev"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copiar<span class="hide-m"> del</span> mes anterior</span></button>
-      <button class="btn" id="btnSetDefault"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> Usar como base</button>
+      <details class="cat-actions budget-more"><summary class="iconbtn" aria-label="Más acciones de presupuesto" title="Más acciones"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg></summary><div class="cat-actions-menu">
+      <button type="button" id="btnCopyPrev"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><span>Copiar<span class="hide-m"> del</span> mes anterior</span></button>
+      <button type="button" id="btnSetDefault"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg> Usar como base</button>
+      </div></details>
       </div>
     </div>
 
@@ -250,11 +266,11 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     </div>
     <div class="category-groups">
       <section class="category-group" id="expenseCategories" aria-labelledby="expenseCategoriesTitle">
-        <div class="category-head"><h2 class="section-title" id="expenseCategoriesTitle">Gastos</h2><button type="button" class="btn ghost" data-addcat="expense" aria-label="Agregar categoría de gasto"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Agregar</button></div>
+        <div class="category-head"><h2 class="section-title" id="expenseCategoriesTitle">Gastos</h2></div>
         <div id="catsExpense"></div>
       </section>
       <section class="category-group" id="incomeCategories" aria-labelledby="incomeCategoriesTitle">
-        <div class="category-head"><h2 class="section-title" id="incomeCategoriesTitle">Ingresos</h2><button type="button" class="btn ghost" data-addcat="income" aria-label="Agregar categoría de ingreso"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg> Agregar</button></div>
+        <div class="category-head"><h2 class="section-title" id="incomeCategoriesTitle">Ingresos</h2></div>
         <div id="catsIncome"></div>
       </section>
     </div>

@@ -12,7 +12,7 @@ html{scrollbar-gutter:stable;-webkit-text-size-adjust:100%;text-size-adjust:100%
 }
 /* Sistema de movimiento: respuesta, navegación, paneles y datos. */
 /* Escala compartida por función: igual contenido, igual tipografía en todas las vistas. */
-:root{--bg:oklch(1 0 0);--surface:oklch(1 0 0);--surface-2:oklch(.96472 .00265 286.35);--text:oklch(.21033 .00586 285.89);--muted:oklch(.44186 .01462 285.79);--border:oklch(.91973 .00403 286.32);--primary:oklch(.21033 .00586 285.89);--primary-soft:oklch(.94366 .00267 286.35);--on-primary:oklch(1 0 0);--income:oklch(.48948 .08943 164.56);--income-soft:oklch(.95277 .01587 166.72);--income-chart:oklch(.62767 .11473 165.02);--expense:oklch(.50333 .13746 20.17);--expense-soft:oklch(.95493 .01629 17.44);--expense-chart:oklch(.65277 .14698 19.94);--savings:oklch(.48069 .15163 297.31);--savings-soft:oklch(.95373 .01806 303.41);--savings-chart:oklch(.6241 .14558 300.31);--balance:oklch(.49852 .10187 252.51);--balance-soft:oklch(.95518 .01311 251.56);--balance-chart:oklch(.63186 .11644 252.19);--on-expense:oklch(1 0 0);--on-income:oklch(1 0 0);--on-savings:oklch(1 0 0);--on-balance:oklch(1 0 0);--destructive:oklch(.51423 .19791 4.04);--destructive-soft:oklch(.93415 .02418 351.34);--destructive-ink:oklch(1 0 0);--inverse:var(--text);--on-inverse:var(--bg);--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Geist",system-ui,sans-serif;--font-head:var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--type-title:1.5rem;--type-section:1.125rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 oklch(0 0 0 / .05);--shadow-sm:0 1px 3px 0 oklch(0 0 0 / .1),0 1px 2px -1px oklch(0 0 0 / .1);--ring:color-mix(in srgb,var(--text) 65%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-row:22px;--radius-pill:999px;--bar-fade:linear-gradient(oklch(0 0 0),oklch(0 0 0 / .84) 30%,oklch(0 0 0 / .54) 65%,oklch(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px oklch(.32594 .13544 271.09 / .15));--shadow-fab:0 3px 10px oklch(.21008 .03176 264.66 / .14);--shadow-float:0 12px 32px -8px oklch(.21615 .03063 269.6 / .22),0 2px 6px oklch(.21615 .03063 269.6 / .06);--img-outline:oklch(0 0 0 / .1)}
+:root{--bg:oklch(1 0 0);--surface:oklch(1 0 0);--surface-2:oklch(.96472 .00265 286.35);--text:oklch(.21033 .00586 285.89);--muted:oklch(.44186 .01462 285.79);--border:oklch(.91973 .00403 286.32);--primary:oklch(.21033 .00586 285.89);--primary-soft:oklch(.94366 .00267 286.35);--on-primary:oklch(1 0 0);--income:oklch(.48948 .08943 164.56);--income-soft:oklch(.95277 .01587 166.72);--income-chart:oklch(.62767 .11473 165.02);--expense:oklch(.50333 .13746 20.17);--expense-soft:oklch(.95493 .01629 17.44);--expense-chart:oklch(.65277 .14698 19.94);--savings:oklch(.48069 .15163 297.31);--savings-soft:oklch(.95373 .01806 303.41);--savings-chart:oklch(.6241 .14558 300.31);--balance:oklch(.49852 .10187 252.51);--balance-soft:oklch(.95518 .01311 251.56);--balance-chart:oklch(.63186 .11644 252.19);--on-expense:oklch(1 0 0);--on-income:oklch(1 0 0);--on-savings:oklch(1 0 0);--on-balance:oklch(1 0 0);--destructive:oklch(.51423 .19791 4.04);--destructive-soft:oklch(.93415 .02418 351.34);--destructive-ink:oklch(1 0 0);--inverse:var(--text);--on-inverse:var(--bg);--data-ink:color-mix(in srgb,var(--text) 58%,var(--bg));--data-ink-strong:color-mix(in srgb,var(--text) 82%,var(--bg));--data-track:color-mix(in srgb,var(--text) 10%,var(--surface));--bar-row:4px;--icon-tile:var(--surface-2);--icon-ink:var(--muted);color-scheme:light dark;--font-body:"Geist",system-ui,sans-serif;--font-head:var(--font-body);--type-body:.875rem;--motion-fast:140ms;--motion-spring:cubic-bezier(.34,1.32,.64,1);--motion-stagger:30ms;--motion-move:var(--motion-panel);--motion-popup:180ms;--motion-panel:240ms;--motion-number:520ms;--motion-data:620ms;--motion-trace:850ms;--motion-data-ease:cubic-bezier(.37,0,.63,1);--motion-signal:800ms;--motion-ease:cubic-bezier(.22,1,.36,1);--spring:var(--motion-ease);--ease-out:var(--motion-ease);--type-title:1.5rem;--type-section:1rem;--type-item:.875rem;--type-control:.875rem;--type-meta:.75rem;--content-width:960px;--page-gutter:16px;--section-gap:16px;--report-gap:clamp(16px,2.5vw,24px);--creation-size:56px;--metric-title-size:.8125rem;--metric-value-size:1.625rem;--metric-meta-size:.75rem;--metric-padding:1.125rem;--metric-label-height:2.4375rem;--control-height:40px;--control-height-compact:32px;--control-height-touch:44px;--control-gap:8px;--icon-action-size:36px;--shadow-xs:0 1px 2px 0 oklch(0 0 0 / .05);--shadow-sm:0 1px 3px 0 oklch(0 0 0 / .1),0 1px 2px -1px oklch(0 0 0 / .1);--ring:color-mix(in srgb,var(--text) 65%,transparent);--motion-tab:var(--motion-fast);--motion-tab-ease:var(--motion-ease);--radius:8px;--radius-sm:6px;--radius-lg:12px;--radius-card:28px;--radius-row:22px;--radius-pill:999px;--bar-fade:linear-gradient(oklch(0 0 0),oklch(0 0 0 / .84) 30%,oklch(0 0 0 / .54) 65%,oklch(0 0 0 / .26));--shadow:var(--shadow-sm,0 1px 3px oklch(.32594 .13544 271.09 / .15));--shadow-fab:0 3px 10px oklch(.21008 .03176 264.66 / .14);--shadow-float:0 12px 32px -8px oklch(.21615 .03063 269.6 / .22),0 2px 6px oklch(.21615 .03063 269.6 / .06);--img-outline:oklch(0 0 0 / .1)}
 @media(max-width:600px){
  :root{--metric-title-size:.75rem;--metric-value-size:1.5rem;--metric-meta-size:.75rem;--metric-padding:.875rem}
 }
@@ -2494,12 +2494,12 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .finance-color-copy{display:grid;gap:4px;min-width:0}
 .finance-color-copy b{font-size:var(--type-control);font-weight:500}
 .finance-color-copy small{color:var(--muted);font-size:var(--type-meta)}
-.finance-color-value{color:var(--preview-color);font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.finance-color-value{width:24px;height:24px;border-radius:var(--radius-pill);background:var(--preview-color);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent)}
 .finance-color-option>.vi{width:16px;height:16px;color:var(--muted)}
 .finance-tone{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--type-control)}
 .finance-tone select{max-width:100%}
 .finance-color-actions{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:390px){.finance-color-option{grid-template-columns:32px minmax(0,1fr) 16px;gap:8px}.finance-color-icon{width:32px;height:32px}.finance-color-value{grid-column:2;grid-row:2}.finance-color-option>.vi{grid-column:3;grid-row:1/3}}
+@media(max-width:390px){.finance-color-option{grid-template-columns:32px minmax(0,1fr) auto 16px;gap:8px}.finance-color-icon{width:32px;height:32px}}
 .settings-font-field{margin:0;padding:0;border:0;min-width:0}
 .settings-font-field h3{font-size:inherit;letter-spacing:inherit;margin-block:1.33em}
 .settings-font-field legend{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -3107,7 +3107,8 @@ input:is([type=text],[type=search],[type=date],[type=url],[type=password]),selec
  .topbar .gear-btn{min-height:var(--control-height-touch)}
 }
 /* Paletas Arcilla e Índigo: los alias color-* conservan los tokens suministrados. */
-.field>label,.metric-preview{letter-spacing:.01em;line-height:1.5}
+.field>label{letter-spacing:.01em}
+.field>label,.metric-preview{line-height:1.5}
 /* El estado presionado aparece al tocar; al soltar vuelve en 140 ms. */
 :is(.btn,.chip,.iconbtn,.seg button,.vseg button,.month-nav button,.year-nav button,.theme-card,.fab,.prof-chip,.gear-btn,.pay-btn,.fsel-btn,.dp-trigger,.emoji-grid button,.swatch,.cat-row .ico,.goal-icon-btn,.settings-nav button,.category-personalize,.cal-d,.kpi.link,.history-row,.prow.link,.settings-home-row){transition-duration:var(--motion-fast)}
 .prof-menu,.mov-action-menu{scale:1;transition:opacity var(--motion-popup) var(--motion-ease),translate var(--motion-popup) var(--motion-ease),scale var(--motion-popup) var(--motion-ease),display var(--motion-popup) allow-discrete var(--motion-ease),overlay var(--motion-popup) allow-discrete var(--motion-ease)}
@@ -3842,7 +3843,7 @@ html[data-large-text] #bothBody :is(.both-kpis,.bu-stats){grid-template-columns:
  #tab-movs .cal-d:focus-visible{outline-offset:-3px;z-index:2}
  .calendar-values{display:flex;flex-wrap:wrap;gap:1px 5px;font-size:var(--type-meta);line-height:1.2}
  .calendar-values small{font-size:inherit}
- #tab-movs .cal-d.has-exp{background:color-mix(in srgb,var(--expense-chart) calc(var(--e1) * .28),var(--surface))}
+ #tab-movs .cal-d.has-exp{background:color-mix(in srgb,var(--expense-chart) calc(var(--e1) * .6),var(--surface))}
  #tab-movs .cal-d.has-inc{background:color-mix(in srgb,var(--income-chart) calc(var(--g1) * .28),var(--surface))}
  #tab-movs .cal-d.both{background:var(--surface-2)}
  #tab-movs #calDay{contain:inline-size;align-self:start;height:auto;max-height:75svh}
@@ -3984,7 +3985,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-section=dashboard] .topbar .plan-period .info-tip{display:none}
  #tab-dashboard>.dashboard-kpis{gap:12px}
- #tab-dashboard .dashboard-kpis>.kpi{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--bg);transition:border-color var(--motion-fast) var(--motion-ease)}
+ #tab-dashboard .dashboard-kpis>.kpi{overflow:hidden;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);transition:border-color var(--motion-fast) var(--motion-ease)}
  #tab-dashboard .dashboard-kpis>.kpi>summary{padding:16px 16px 0;gap:0}
  /* Cerrada, la cifra ocupa toda la tarjeta: las cuatro curvas tocan el borde inferior aunque las alturas varíen. */
  #tab-dashboard .dashboard-kpis>.kpi:not([open])>summary{height:100%;box-sizing:border-box;grid-template-rows:auto auto auto 1fr}
@@ -4013,49 +4014,13 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  @container (max-width:759px){#tab-dashboard>.dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 }
 
-/* ==================== Actividad: registros por día (adaptado del Activity grid de Motion Brew) ==================== */
-/* Cinco niveles de una sola tinta sobre Niebla; cuadros de 14–22 px que llenan el ancho para pesar como las curvas de arriba. */
-#activityCard{--act-label:28px;--act-gap:3px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--bg));--act-2:color-mix(in srgb,var(--text) 44%,var(--bg));--act-3:color-mix(in srgb,var(--text) 68%,var(--bg));--act-4:color-mix(in srgb,var(--text) 92%,var(--bg))}
-.act-range{align-self:center;line-height:1.5;color:var(--muted);font-size:var(--type-meta);white-space:nowrap}
-.act-total{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:0 0 16px}
-.act-total strong{font-size:var(--metric-value-size);font-weight:600;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.act-unit{color:var(--muted);font-size:var(--metric-title-size);font-weight:500}
-.act-chip{align-self:center}
-/* Más registros es bueno: sube en verde, baja en coral. */
-.act-chip[data-dir=up]{background:var(--income-soft);color:var(--income)}.act-chip[data-dir=down]{background:var(--expense-soft);color:var(--expense)}
-.act-plot{position:relative;min-width:0;display:grid;grid-template-columns:var(--act-label) max-content;row-gap:6px}
-.act-months{grid-column:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));column-gap:var(--act-gap);height:16px;color:var(--muted);font-size:var(--type-meta);line-height:1.333}
-.act-months span{white-space:nowrap}
-.act-days{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,var(--act-cell));row-gap:var(--act-gap);color:var(--muted);font-size:12px}
-.act-days span{align-self:center;line-height:1}
-.act-grid{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));grid-template-rows:repeat(7,var(--act-cell));gap:var(--act-gap);border-radius:var(--radius-sm);outline:none}
-.act-grid:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
-.act-c{display:block;width:var(--act-cell,12px);height:var(--act-cell,12px);border-radius:4px;background:var(--act-0);transition:opacity var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
-.act-c[data-l="1"]{background:var(--act-1)}.act-c[data-l="2"]{background:var(--act-2)}.act-c[data-l="3"]{background:var(--act-3)}.act-c[data-l="4"]{background:var(--act-4)}
-.act-c.today{box-shadow:0 0 0 1.5px var(--bg),0 0 0 3px var(--text)}
-.act-grid.picking .act-c:not(.lit){opacity:.3}
-.act-c.on{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--text)}
-.act-tip{position:absolute;z-index:3;top:0;inset-inline-start:0;padding:5px 9px;border-radius:var(--radius-sm);background:var(--inverse);color:var(--on-inverse);font-size:var(--type-meta);font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
-.act-tip.show{opacity:1}
-.act-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
-.act-tile{display:grid;gap:4px;min-width:0;padding:14px 16px;border-radius:var(--radius-card);background:var(--surface-2)}
-.act-tile-h{display:flex;align-items:flex-start;gap:6px;color:var(--muted);font-size:var(--type-meta);font-weight:500;line-height:1.35}
-.act-tile b{font-size:1.125rem;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
-.act-tile .act-u{color:var(--muted);font-size:var(--metric-title-size);font-weight:500}
-.act-tile small{align-self:end;color:var(--muted);font-size:var(--type-meta);line-height:1.35}
-/* Entrada: ola diagonal con resorte y un leve impulso de los iconos al final. */
-/* Ola diagonal, solo la primera vez por sesión: 300 ms sin rebote y 8 ms por semana (antes 520 ms con rebote, desde .3 y 14 ms: ~830 ms en cada visita). */
-@keyframes actIn{from{opacity:0;transform:scale(.9)}}
-.act-in .act-grid .act-c{animation:actIn 300ms var(--motion-ease) calc(var(--w) * 4ms) both}
-@media(prefers-reduced-motion:reduce){.act-in .act-grid .act-c{animation:none}.act-c,.act-tip{transition:none}}
-@media(forced-colors:active){.act-c{forced-color-adjust:none;border:1px solid CanvasText}.act-c[data-l="0"]{background:Canvas}.act-c:not([data-l="0"]){background:CanvasText}}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- /* Actividad e «Ingresos y gastos» en cápsulas propias, separadas por el mismo lienzo que las cifras; misma altura. */
+ /* Presupuesto e «Ingresos y gastos» en cápsulas propias, separadas por el mismo lienzo que las cifras; misma altura. */
  html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts.dashboard-charts{gap:var(--sidebar-inset);padding:0;background:none;border:0;border-radius:0;box-shadow:none;align-items:stretch}
- html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts>.dashboard-figure{padding:24px var(--page-gutter);background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
+ html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts>.dashboard-figure{padding:24px var(--page-gutter);background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--card-lift)}
  #tab-dashboard .dashboard-evolution #barsWrap{flex:1 1 auto;height:auto;min-height:200px}
 
- /* Actividad e «Ingresos y gastos» miden dos cifras cada uno: mismas columnas y separación que la fila de arriba. */
+ /* Presupuesto e «Ingresos y gastos» miden dos cifras cada uno: mismas columnas y separación que la fila de arriba. */
  @container (min-width:760px){html[data-desktop-nav=side] #tab-dashboard>.dashboard-charts.dashboard-charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
  /* Títulos de Inicio con la misma pastilla y tamaño que las etiquetas de las cifras. */
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading .section-title{width:max-content;max-width:100%;padding:2px 10px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font-size:var(--metric-title-size);font-weight:500;line-height:1.4;letter-spacing:0}
@@ -4063,11 +4028,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  /* El nombre puede ocupar dos líneas: la fila de cuenta crece en vez de encimarlo sobre el correo. */
  /* Período y mes bajo «Nuevo movimiento» (barra ancha); en la estrecha vuelven a la cabecera. */
 
- /* Más presencia en Inicio, misma proporción en las seis cápsulas: curvas de 96 px, Actividad más aireada y seis movimientos recientes de 52 px. */
+ /* Más presencia en Inicio, misma proporción en las seis cápsulas: curvas de 96 px y seis movimientos recientes de 52 px. */
  .metric-trend{height:96px}
- .act-total{margin-bottom:20px}
- .act-tiles{margin-top:24px}
- .act-tile{padding:16px 18px}
  #topExp>.dashboard-activity-row{min-height:52px;padding-block:8px}
  /* Páginas centradas en la ventana, a la altura del centro de la barra lateral (ancha o plegada); si son más altas, empiezan arriba. */
  html[data-desktop-nav=side] body{display:flex;flex-direction:column;justify-content:safe center;min-height:100dvh}
@@ -4076,7 +4038,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 
  /* Escala de texto de PC (DESIGN.md): cifras 28 px, títulos en pastilla 13 px, filas y menú 14 px, datos secundarios 13 px y nada por debajo de 12 px. */
  :root{--type-meta:.8125rem;--metric-meta-size:.8125rem;--metric-value-size:1.75rem}
- .act-months,.act-days{font-size:12px}
  /* Barra sin logo: marca alineada con las filas; en la estrecha la fila de marca solo guarda el botón de plegar. */
  /* Cápsula de arriba del alto de las cifras (desktop.js fija --kpi-h): el período baja al pie. */
  #tab-dashboard>.dashboard-kpis>.kpi{min-height:var(--kpi-h,0px)}
@@ -4110,7 +4071,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-evolution #barsWrap[data-view=line]{margin-bottom:-24px}
 
  /* Estados de PC unificados: hover a --motion-fast, clic instantáneo con regreso suave; botones a .97, superficies grandes oscurecen su fondo. */
- #tab-dashboard .dashboard-kpis>.kpi,.dashboard-figure,.act-tile{transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+ #tab-dashboard .dashboard-kpis>.kpi,.dashboard-figure{transition:border-color var(--motion-fast) var(--motion-ease),background-color var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
  #tab-dashboard .dashboard-kpis>.kpi:has(>summary:active){background-color:color-mix(in srgb,var(--text) 3%,var(--bg));transition-duration:0ms}
  #topExp>.dashboard-activity-row:active{background:color-mix(in srgb,var(--text) 6%,var(--surface-2));transition-duration:0ms}
  /* scale y no transform: la flecha de plegar se coloca con transform y saltaba al pulsar, perdiendo el clic. */
@@ -4132,8 +4093,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  html[data-desktop-nav=side] #tab-dashboard .dashboard-chart-heading>.btn{height:28px;min-height:28px;padding-block:0}
 
  /* ==================== 1.10.212: densidad de PC, Inicio a la altura de la ventana ==================== */
- /* Densidad: todo un escalón más chico (cifras 26 px, títulos 12 px, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
- :root{--content-width:1280px;--type-item:.875rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.625rem;--radius-card:24px}
+ /* Densidad: todo un escalón más chico (cifras 28 px y títulos 16 px desde 1.10.287, filas 13 px, controles 36 px, cápsulas a 16 px del borde). */
+ :root{--content-width:1280px;--type-item:.875rem;--type-control:.8125rem;--type-meta:.75rem;--metric-title-size:.75rem;--metric-meta-size:.75rem;--metric-value-size:1.75rem;--radius-card:24px}
  html[data-desktop-nav=side]{--control-height:36px}
  html[data-desktop-nav=side] #tab-dashboard{--capsule-pad:16px}
  .metric-trend{height:80px}
@@ -4146,15 +4107,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  .evo-view>button .vi{width:14px;height:14px}
  #topExp>.dashboard-activity-row{min-height:44px;padding-block:6px}
  #topExp .dashboard-activity-row .ico{width:28px;height:28px}
- /* Actividad: rótulo, cifra y nota de los tres mosaicos en las mismas líneas (subgrid), sin importar cuántas líneas ocupe un rótulo. */
- .act-total{margin-bottom:14px}
- .act-tiles{grid-template-rows:auto auto auto;gap:0 10px;margin-top:16px}
- .act-tile{grid-row:span 3;grid-template-rows:subgrid;row-gap:2px;align-items:baseline;padding:12px 14px;border-radius:calc(var(--radius-card) - 8px)}
- .act-tile-h{display:block}
- .act-tile b{font-size:1.125rem;line-height:1.35}
- .act-tile .act-u{font-size:var(--type-meta)}
- .act-tile small{align-self:start}
- /* «Movimientos recientes» llena hasta el pie de la barra (desktop.js fija su alto y oculta las filas que no caben enteras). */
+  /* «Movimientos recientes» llena hasta el pie de la barra (desktop.js fija su alto y oculta las filas que no caben enteras). */
  #tab-dashboard>.dashboard-activity{display:flex;flex-direction:column;min-height:0}
  #tab-dashboard>.dashboard-activity>#topExp{flex:1 1 auto;display:grid;grid-auto-rows:1fr;align-content:stretch;min-height:0;overflow:hidden}
  #topExp>[hidden]{display:none!important}
@@ -4251,7 +4204,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 }
 @media(prefers-reduced-motion:reduce){html[data-desktop-nav=side] #topExp>.dashboard-activity-row:hover{transform:none}}
 /* Borrador: «Mes calendario» pasa al pie del selector de mes; la barra solo muestra el mes.
-   Modo oscuro: el lienzo de la barra toma el gris de las tarjetas de Actividad (--surface-2). */
+   Modo oscuro: el lienzo de la barra toma el gris de los campos (--surface-2). */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side][data-mode=dark]{--canvas:color-mix(in srgb,var(--surface-2) 55%,var(--bg))}
 }
@@ -4271,9 +4224,6 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
  html[data-desktop-nav=side] #tab-dashboard{--text-x:10px}
  html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.dashboard-chart-heading .section-title,.dashboard-kpis>.kpi .delta){padding-inline:var(--text-x)}
- html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi>summary>:is(.value,.metric-preview:not(:has(>.delta))),html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:var(--text-x)}
- html[data-desktop-nav=side] #tab-dashboard .act-plot{margin-inline-start:var(--text-x)}
- html[data-desktop-nav=side] #tab-dashboard .act-tile{padding-inline:var(--text-x)}
 }
 /* 1.10.215: el resalte de Movimientos recientes no se corta. #topExp recorta filas por alto, así que su caja se ensancha
    hasta el borde de su tarjeta (16 px por lado, para que el filo de 1 px de la sombra no se corte) (4 px arriba para la subida de 2 px y 16 px abajo para la sombra de la última fila) y la fila ocupa ese ancho; el texto no se mueve.
@@ -4326,7 +4276,7 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
  #movBody .history-day-date>span:not(.plan-pill){font-size:12px}
  /* Controles de al menos 32 px: líneas/barras del gráfico de Inicio y el mes de la barra lateral (el margen negativo conserva su sitio). */
  .evo-view::before,.evo-view>button{width:32px;height:28px}
- .evo-view[data-view=bar]::before{transform:translateX(32px)}
+ .evo-view:is([data-view=bar],[data-view=act])::before{transform:translateX(32px)}
  /* Área de toque de 44 px con el mismo dibujo de 32 × 28: los márgenes negativos conservan el paso de 32 px que sigue el indicador. */
  .evo-view>button{width:44px;height:44px;margin:-8px -6px}
  #tab-dashboard>section>div:first-child>.btn.sm{min-height:44px;margin-block:-9px}
@@ -4349,8 +4299,8 @@ html dialog:not(#txDialog.tx-mobile-simple){border-radius:var(--radius-card)}
 }
 /* Profundidad sutil: todas las tarjetas de Inicio comparten la sombra de las demás superficies. */
 html[data-desktop-nav=side]:is([data-section=dashboard],#_) main.wrap :is(#tab-dashboard .dashboard-kpis>.kpi.card,#tab-dashboard>.dashboard-activity){box-shadow:var(--card-lift)}
-/* Gráfico de ingresos y gastos en grises, como Actividad: el color queda para las cifras de arriba. withAlpha necesita hex. */
-:root{--evo-income:oklch(.27394 .00548 286.03);--evo-expense:oklch(.71181 .01294 286.07)}
+/* Gráfico de ingresos y gastos en grises (al menos 3:1 sobre la tarjeta; los gastos, además, a trazos): el color queda para las cifras de arriba. withAlpha necesita hex. */
+:root{--evo-income:oklch(.27394 .00548 286.03);--evo-expense:oklch(.6 .014 286.07)}
 :root[data-mode=dark]{--evo-income:oklch(.91973 .00403 286.32);--evo-expense:oklch(.55166 .01381 285.94)}
 /* PC: las cifras de Inicio no se despliegan; sin flecha, sin cursor de enlace ni contorno al pasar. */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure>summary{cursor:default}
@@ -4358,7 +4308,6 @@ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.metric-disclosure .m
 /* Cifras de Inicio en PC: el importe se apoya en el mismo borde que las pastillas de título y variación,
    y queda a la misma distancia óptica de las dos (unos 10 px hasta la mayúscula y desde la línea base). */
 html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosure>summary>.value.value{margin-top:0;padding-inline-start:0}
-html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 /* Pulido (better-ui, 1.10.218): los iconos del menú y de «Nuevo movimiento» (18 px) junto a texto de peso 500 se dibujan a 2 px (antes 1,5);
    los anillos de selección conservan un borde en modo de alto contraste, que quita box-shadow (:where, para que el foco siga mandando). */
 :where(.dp[data-cycle-picker] .months .dp-c.sel,.dp-g.months .dp-c.now,#mobileTxExtras .chip:is(.active,[aria-pressed=true]),.dp[data-cycle-picker] .months .cal-disc.ink){outline:1px solid transparent;outline-offset:-1px}
@@ -4484,15 +4433,9 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  /* Cifras: cuatro tarjetas en una fila (1.10.223), valor de 28 px y curva de 64 px. */
  #tab-dashboard .dashboard-kpis>.kpi>summary .value{font-size:1.75rem;letter-spacing:-.035em}
  #tab-dashboard>.dashboard-kpis>.kpi:not([open]) .metric-trend{min-height:64px}
- /* Actividad compacta: cuadros de 11 a 14 px (ACT en dashboard.js), menos aire y mosaicos más bajos. */
- .act-total{margin-bottom:8px}
- .act-tiles{margin-top:12px;gap:8px}
- /* Mosaicos más bajos: mismas tres líneas, sin recortar fechas. */
- .act-tile{gap:0;padding:8px 12px}
- .act-tile b{font-size:1rem}
  /* Movimientos recientes: título e importe a 14 px, como el menú. */
  #topExp>.dashboard-activity-row :is(b,.dashboard-activity-amount){font-size:.875rem}
- /* «Ingresos y gastos» sigue la altura de Actividad, sin un mínimo que la estire. */
+ /* «Ingresos y gastos» sigue la altura de Presupuesto, sin un mínimo que la estire. */
  #tab-dashboard .dashboard-evolution #barsWrap{min-height:120px}
 }
 
@@ -4504,8 +4447,8 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
  .side-account #profChip{grid-template-rows:auto;min-height:40px;padding:4px 4px 4px 4px}
  /* Una sola fila: el avatar ya no abre una segunda fila vacía y el nombre queda centrado con él. */
  .side-account #profAv{grid-row:1}
- /* El nombre nunca se corta: con poco espacio pasa a una segunda línea equilibrada. */
- html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;text-wrap:balance;line-height:1.2}
+ /* Una línea; el nombre completo queda en el title. */
+ html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{white-space:nowrap}
  .side-account .prof-mail{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
  .side-account #syncBadge{top:24px}
  html:not([data-sidebar-rail]) .side-tools{gap:0;padding:0}
@@ -4521,7 +4464,6 @@ html[data-desktop-nav=side] #tab-dashboard .act-total{padding-inline-start:0}
 
 /* ==================== 1.10.229: pulido de superficies e iconos (better-ui) ==================== */
 /* Radios concéntricos: radio interior = radio exterior − separación (borde incluido). Las píldoras, los círculos y los botones del pie de diálogo (separación ≈ radio) son superficies aparte. */
-.act-tile{border-radius:calc(var(--radius-card) - 16px)}
 #tab-goals .goal-card .ico{border-radius:calc(var(--radius-card) - 16px)}
 #anKpis .analysis-metric .dot{border-radius:calc(var(--radius-lg) - 8px)}
 #analysisCategoryDetail .btn.sm{--control-radius:var(--radius-sm)}
@@ -4555,13 +4497,13 @@ html #movBody .history-day-date .history-day-title{font-size:var(--type-item);fo
 @media(max-width:359px){html:not([data-large-text]) #anKpis{grid-template-columns:minmax(0,1fr)}.analysis-available{flex-basis:100%}}
 /* 1.10.236: rótulos de las cifras de Inicio y del rango de Actividad crecen con su texto (traducción, texto grande) en vez de cortarse. */
 @media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
- html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label,.act-range){height:auto;min-height:22px;white-space:normal;overflow:visible;text-overflow:clip}
+ html[data-desktop-nav=side] #tab-dashboard :is(.dashboard-kpis>.kpi>summary .label){height:auto;min-height:22px;white-space:normal;overflow:visible;text-overflow:clip}
 }
 /* 1.10.236: espejo RTL del marco de PC (la barra lateral y el lienzo usan insets físicos por el zoom) e importes aislados en LTR. */
 html[dir=rtl] body::before{inset:0 calc(var(--frame-left) + var(--frame-start)) 0 var(--frame-right)}
 html[dir=rtl][data-desktop-nav=side] body::before{inset:var(--sidebar-inset) calc(var(--frame-left) + var(--frame-start)) var(--sidebar-inset) var(--frame-right)}
 html[dir=rtl][data-desktop-nav=side] #desktopSidebar{inset:var(--sidebar-inset) calc(var(--frame-left) + var(--sidebar-inset)) var(--sidebar-inset) auto}
-html[dir=rtl] :is(.amount,.ledger-amount,.history-amount,.dashboard-activity-amount,.value,.num,.budget-real,.budget-currency,.goal-amt,.cal-stats b,.insight-category b,.mobile-budget-tile-meta,.av-pct,.delta,.act-chip){unicode-bidi:isolate;direction:ltr;text-align:match-parent}
+html[dir=rtl] :is(.amount,.ledger-amount,.history-amount,.dashboard-activity-amount,.value,.num,.budget-real,.budget-currency,.goal-amt,.cal-stats b,.insight-category b,.mobile-budget-tile-meta,.av-pct,.delta){unicode-bidi:isolate;direction:ltr;text-align:match-parent}
 html[dir=rtl] :is(.month-nav,.year-nav) button .vi{scale:-1 1}
 
 /* ==================== 1.10.239: densidad y movimiento de PC (taste-skill, densidad 10 y movimiento 10) ==================== */
@@ -4856,7 +4798,7 @@ html[dir=rtl] #tab-budget .bud-table thead th:last-child{box-shadow:-12px 0 0 va
 /* Meta de ahorro: la cifra primero, en un recuadro de Niebla; los ajustes debajo, separados por espacio y sin líneas. */
 #budSave .sv-prog,#budSave>.sv-tip{margin:0 0 16px;padding:16px;border:0;border-radius:calc(var(--radius-card) - 12px);background:var(--surface-2)}
 #budSave .sv-amt{align-items:baseline;gap:8px}
-#budSave .sv-amt b{font-size:clamp(1.5rem,2.2vw,1.875rem);font-weight:600;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
+#budSave .sv-amt b{font-size:clamp(1.5rem,2.2vw,1.75rem);font-weight:600;letter-spacing:-.03em;color:var(--text);font-variant-numeric:tabular-nums}
 #budSave .sv-amt .muted{font-size:var(--type-meta)}
 .sv-badge{margin-inline-start:auto;align-self:center;padding:3px 10px;border-radius:999px;background:var(--income-soft,color-mix(in srgb,var(--income) 14%,transparent));color:var(--income);font-size:var(--type-meta);font-weight:600}
 #budSave .sv-prog .bar{background:color-mix(in srgb,var(--text) 10%,transparent)}
@@ -4895,9 +4837,6 @@ html[data-desktop-nav=side] #tab-analysis>.analysis-explorer{padding-top:16px}
 .analysis-change[data-tone=good]{background:var(--income-soft)}
 .analysis-change[data-tone=bad]{background:var(--expense-soft)}
 /* Pastilla de variación de Actividad: la misma que las cifras de Inicio. */
-.act-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:600;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap}
-.act-chip[data-dir=up]{background:var(--income-soft);color:var(--income)}
-.act-chip[data-dir=down]{background:var(--expense-soft);color:var(--expense)}
 
 /* 1.10.257: varias listas de compras. Cada lista tiene un tono apagado (--list) que solo aparece en un punto de 8 px
    y en un velo del 8 % sobre el resumen cuando se filtra; nada más se colorea. */
@@ -5093,12 +5032,12 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:var(--type-title);fon
  html[data-desktop-nav=side] #txDialog .tx-amount{margin:0;padding:0;border:0}
  html[data-desktop-nav=side] #txDialog .tx-amount label{font-size:var(--type-control);letter-spacing:.01em}
  /* Nuevo movimiento: frecuentes en una línea por tarjeta, opciones de 36 px y métodos que se ajustan a su texto. */
- html[data-desktop-nav=side] #txQuick .quick-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
- html[data-desktop-nav=side] #txQuick .q-chip{display:grid;grid-template-columns:24px minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;row-gap:0;align-items:center;min-height:0;padding:8px 10px;border-radius:var(--radius)}
- html[data-desktop-nav=side] #txQuick .q-chip .cico{grid-row:1/3}
- html[data-desktop-nav=side] #txQuick .q-chip .q-copy{grid-column:2;grid-row:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.4}
+ html[data-desktop-nav=side] #txQuick .quick-items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html[data-desktop-nav=side] #txQuick .q-chip{display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-rows:auto;column-gap:8px;row-gap:0;align-items:center;min-height:0;padding:8px 10px;border-radius:var(--radius)}
+ html[data-desktop-nav=side] #txQuick .q-chip .cico{grid-row:1}
+ html[data-desktop-nav=side] #txQuick .q-chip .q-copy{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;grid-column:2;grid-row:1;overflow:hidden;white-space:normal;line-height:1.3}
  html[data-desktop-nav=side] #txQuick .q-chip .q-copy small{display:none}
- html[data-desktop-nav=side] #txQuick .q-chip b{grid-column:2;grid-row:2;max-width:none;text-align:start;color:var(--muted)}
+ html[data-desktop-nav=side] #txQuick .q-chip b{grid-column:3;grid-row:1;max-width:none;text-align:end;color:var(--muted)}
  html[data-desktop-nav=side] #txDialog #fCatChips .chip{min-height:36px;padding-block:6px}
  html[data-desktop-nav=side] #txDialog #fMethodChips{display:flex;flex-wrap:wrap;gap:8px}
  html[data-desktop-nav=side] #txDialog #fMethodChips .chip{width:auto;min-height:36px;padding:6px 14px;border-radius:var(--radius-pill);white-space:nowrap}
@@ -5469,7 +5408,6 @@ tr.movement-saved::after{content:none}
  html[data-desktop-nav=side] .topbar .head-right :is(.period-trigger[aria-expanded=true],.month-label.open){background:color-mix(in srgb,var(--text) 6%,transparent)}
  @media(hover:hover){html[data-desktop-nav=side] .topbar .head-right :is(.plan-period,.month-nav,.year-nav) button:hover{background:color-mix(in srgb,var(--text) 6%,transparent)}}
  html:not([data-sidebar-rail])[data-desktop-nav=side] #desktopSidebar{padding-bottom:0}
- html[data-desktop-nav=side] #tab-dashboard .act-plot{margin-inline-start:0}
 }
 /* El marco alrededor de las tarjetas mide lo mismo por los cuatro lados. */
 @media(min-width:1050px){
@@ -5701,7 +5639,7 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
  /* La tarjeta común de PC: borde, 24 px de radio, 16 px de relleno y 12 px entre tarjetas. */
  :root{--radius-card:24px;--section-card-pad:16px;--section-card-gap:12px;--card-lift:0 1px 2px oklch(.21008 .03176 264.66 / .05),0 4px 12px -4px oklch(.21008 .03176 264.66 / .07)}
  html[data-mode=dark]{--card-lift:0 1px 2px oklch(0 0 0 / .4),0 6px 16px -8px oklch(0 0 0 / .5)}
- html #tab-dashboard .dashboard-kpis::before,html :is(#tab-dashboard .dashboard-kpis>.metric-disclosure,#tab-dashboard>#tab-movs,#mobileBudgetGauge,.mobile-budget-card,#tab-budget .bud-side>.card,#tab-goals .goal-card:not(.completed),#tab-goals .goal-done-group,#tab-shop .shop-summary,#tab-shop .shop-list,#tab-analysis>.analysis-explorer,#analysisCategoryDetail,#expenseCategories,#incomeCategories,#bothBody>.period-overview,#bothBody .both-kpis>.kpi,#bothBody .grid2.top>*,#bothExtra,#tab-settings .settings-home){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--card-lift)}
+ html #tab-dashboard .dashboard-kpis::before,html :is(#tab-dashboard .dashboard-kpis>.metric-disclosure,#planCard,#tab-dashboard>#tab-movs,#mobileBudgetGauge,.mobile-budget-card,#tab-budget .bud-side>.card,#tab-goals .goal-card:not(.completed),#tab-goals .goal-done-group,#tab-shop .shop-summary,#tab-shop .shop-list,#tab-analysis>.analysis-explorer,#analysisCategoryDetail,#expenseCategories,#incomeCategories,#bothBody>.period-overview,#bothBody .both-kpis>.kpi,#bothBody .grid2.top>*,#bothExtra,#tab-settings .settings-home){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--card-lift)}
  html :is(#tab-dashboard>#tab-movs,#mobileBudgetGauge,.mobile-budget-card,#tab-budget .bud-side>.card,#tab-analysis>.analysis-explorer,#expenseCategories,#incomeCategories,#bothBody>.period-overview,#bothBody .grid2.top>*){margin:0;padding:var(--section-card-pad)}
 
  /* Inicio: el selector filtra gráfico y lista, así que va fuera. Debajo, la tarjeta de la serie, Saldo y Ahorro lado a lado, y Movimientos. */
@@ -5897,3 +5835,167 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
  #shopDialog{--shop-hero-h:min(340px,42svh)}
  #shopDialog .shop-hero{padding:24px 24px 48px}
 }
+
+/* ==================== 1.10.287: Presupuesto y Actividad en una tarjeta de Inicio ==================== */
+/* Las dos vistas comparten esqueleto (cifra con pastilla, datos y gráfico) y ocupan la misma celda: al cambiar, la tarjeta no se mueve. */
+.pc-tools{display:flex;align-items:center;gap:12px;margin-inline-start:auto}
+.pc-views{flex:1;display:grid;min-width:0;min-height:0}
+.pc-view{grid-area:1/1;display:flex;flex-direction:column;min-width:0}
+.pc-view[inert]{visibility:hidden}
+.pc-main{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-height:44px;margin:0;color:var(--muted);font-size:var(--type-meta)}
+#planCard .pc-main>.value{margin:0;color:var(--text);font-size:1.75rem;font-weight:600;line-height:1.15;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+#planCard .pc-main>.value.neg{color:var(--expense)}
+.pc-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);font-size:var(--type-meta);font-weight:600;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-chip[hidden]{display:none}
+.pc-chip[data-dir=down]{background:var(--expense-soft);color:var(--expense)}
+.pc-facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:12px 0 0}
+.pc-facts>div{min-width:0;max-width:100%}
+.pc-facts dt{max-width:22ch;overflow:hidden;color:var(--muted);font-size:var(--type-meta);line-height:1.5;text-overflow:ellipsis;white-space:nowrap}
+.pc-facts dd{margin:0;font-size:var(--type-item);font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pc-facts dd.neg{color:var(--expense)}
+.pc-facts dd>small{margin-inline-start:6px;color:var(--muted);font-size:var(--type-meta);font-weight:400}
+.pc-facts dd>button{position:relative;padding:0;border:0;border-radius:var(--radius-sm);background:none;color:inherit;font:inherit;text-decoration:underline transparent;text-underline-offset:3px;cursor:pointer;transition:text-decoration-color var(--motion-fast) var(--motion-ease)}
+.pc-facts dd>button::after{content:"";position:absolute;inset:-22px -8px -6px}
+.pc-facts dd>button:active{text-decoration-color:currentColor}
+.pc-facts dd>button:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+@media(hover:hover) and (pointer:fine){.pc-facts dd>button:hover{text-decoration-color:currentColor}}
+.pc-empty{display:grid;justify-items:start;gap:12px}
+.pc-empty:empty,#planView[data-empty="1"]>:not(.pc-empty){display:none}
+.pc-empty p{max-width:44ch;margin:0;color:var(--muted);font-size:var(--type-control);line-height:1.5}
+.pc-chart{display:none;position:relative;flex:1 1 auto;min-height:140px}
+.pc-chart canvas{position:absolute;inset:0;max-width:100%;max-height:100%}
+.pc-chart canvas:focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:0 0 var(--radius-card) var(--radius-card)}
+/* Actividad: un cuadro por día, en cinco tonos de tinta. */
+#activityCard{--act-label:28px;--act-gap:3px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--surface));--act-2:color-mix(in srgb,var(--text) 44%,var(--surface));--act-3:color-mix(in srgb,var(--text) 68%,var(--surface));--act-4:color-mix(in srgb,var(--text) 92%,var(--surface))}
+.act-plot{position:relative;min-width:0;margin-top:auto;padding-top:16px;display:grid;grid-template-columns:var(--act-label) max-content;row-gap:6px;color:var(--muted);font-size:12px}
+.act-months{grid-column:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));column-gap:var(--act-gap);height:16px;line-height:1.333}
+.act-months span{white-space:nowrap}
+.act-days{grid-column:1;grid-row:2;display:grid;grid-template-rows:repeat(7,var(--act-cell));row-gap:var(--act-gap)}
+.act-days span{align-self:center;line-height:1}
+.act-grid{grid-column:2;grid-row:2;display:grid;grid-template-columns:repeat(var(--act-weeks),var(--act-cell));grid-template-rows:repeat(7,var(--act-cell));gap:var(--act-gap);border-radius:var(--radius-sm);outline:none}
+.act-grid:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
+.act-c{border-radius:4px;background:var(--act-0);transition:opacity var(--motion-fast) var(--motion-ease),box-shadow var(--motion-fast) var(--motion-ease)}
+.act-c[data-l="1"]{background:var(--act-1)}.act-c[data-l="2"]{background:var(--act-2)}.act-c[data-l="3"]{background:var(--act-3)}.act-c[data-l="4"]{background:var(--act-4)}
+.act-c.today{box-shadow:0 0 0 1.5px var(--surface),0 0 0 3px var(--text)}
+.act-grid.picking .act-c:not(.lit){opacity:.3}
+.act-c.on{box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--text)}
+.act-tip{position:absolute;z-index:3;top:0;inset-inline-start:0;padding:5px 9px;border-radius:var(--radius-sm);background:var(--inverse);color:var(--on-inverse);font-size:var(--type-meta);font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+.act-tip.show{opacity:1}
+@keyframes actIn{from{opacity:0;transform:scale(.9)}}
+.act-in .act-grid .act-c{animation:actIn 300ms var(--motion-ease) calc(var(--w) * 4ms) both}
+@media(prefers-reduced-motion:reduce){.act-in .act-grid .act-c{animation:none}.act-c,.act-tip{transition:none}}
+@media(forced-colors:active){.act-c{forced-color-adjust:none;border:1px solid CanvasText;background:Canvas}.act-c:not([data-l="0"]){background:CanvasText}}
+html[dir=rtl] .pc-chip{unicode-bidi:isolate;direction:ltr}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ /* El gráfico llega a los tres bordes de la tarjeta, como «Ingresos y gastos» y las curvas de las cifras. */
+ .pc-chart{display:block;margin:6px calc(-1 * var(--capsule-pad)) calc(-1 * var(--capsule-pad))}
+ #planView[data-empty="1"]>.pc-chart{display:none}
+}
+/* La muestra de Gastos va a trazos, como su curva. */
+.evo-tools:not(:has(.evo-view[data-view=bar])) .evo-legend>span:last-child::before{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 8px)}
+@media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
+ #tab-dashboard .dashboard-kpis>#planCard{grid-area:4/1/auto/-1;min-width:0;margin:var(--section-card-gap) 0 0;padding:var(--section-card-pad)}
+ #planCard .dashboard-chart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
+ #planCard .dashboard-chart-heading>.section-title{margin:0}
+ /* La barra inferior ya lleva a Presupuesto: en la cabecera queda solo el selector, con 44 px de toque. */
+ #planGo{display:none}
+ #planCard .evo-view{position:relative;display:flex;padding:2px;border-radius:var(--radius-pill);background:var(--surface-2)}
+ #planCard .evo-view::before{content:"";position:absolute;top:2px;inset-inline-start:2px;width:40px;height:32px;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow);transition:transform var(--motion-panel) var(--motion-spring)}
+ #planCard .evo-view[data-view=act]::before{transform:translateX(40px)}
+ #planCard .evo-view>button{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:-6px -2px;padding:0;border:0;background:none;color:var(--muted)}
+ #planCard .evo-view>button[aria-pressed=true]{color:var(--text)}
+ #planCard .evo-view>button .vi{width:16px;height:16px}
+ .pc-view[inert]{display:none}
+ .pc-facts{gap:8px 20px}
+ #activityCard .pc-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #activityCard .pc-facts dd>small{display:block;margin:0}
+ #planCard .pc-main>.value{font-size:1.5rem;letter-spacing:-.02em}
+ .pc-facts dt{line-height:1.4}
+ #tab-dashboard .dashboard-kpis>.metric-disclosure:not(#_){grid-row:5}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>#planCard{grid-row:5}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>.metric-disclosure:not(#_){grid-row:6}
+ html[data-large-text] #tab-dashboard .dashboard-kpis>.metric-disclosure.k-save:not(#_){grid-row:7}
+ html[data-large-text] .pc-facts{grid-template-columns:minmax(0,1fr)}
+ .mobile-home-limit{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5;opacity:.7}
+ #tab-dashboard .mobile-home-scale.limit{inset-inline:auto calc(var(--page-gutter) - 6px);color:var(--text)}
+}
+
+/* 1.10.287 · Metas: «Aportar» a la vista en cada tarjeta, sin desplegarla. */
+#tab-goals .goal-card .goal-add{grid-area:5/1/auto/-1;justify-self:start;margin-top:14px}
+@media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
+ #tab-goals .goal-card .goal-add{justify-self:stretch;min-height:var(--control-height-touch)}
+ /* Movimientos por día: la fecha encabeza el grupo y las filas ya no la repiten. */
+ .history-day-sep{list-style:none}
+ .history-day-sep h3{margin:0;padding:16px 0 4px;color:var(--muted);font-size:var(--type-meta);font-weight:600;line-height:1.5}
+ .history-day-sep:first-child h3{padding-top:4px}
+ /* Alta: las categorías más usadas en una fila que se desliza. */
+ .tx-mobile-simple .mobile-tx-cats{display:flex;order:2;flex:none;gap:8px;margin:14px -20px 0;padding-inline:20px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-inline:contain;scroll-padding-inline:20px}
+ .tx-mobile-simple .mobile-tx-cats::-webkit-scrollbar{display:none}
+ .tx-mobile-simple .mobile-tx-cats[hidden],#txDialog.kb-open .mobile-tx-cats{display:none}
+ .mobile-tx-cats>button{display:inline-flex;align-items:center;flex:none;gap:6px;min-height:var(--control-height-touch);padding:0 14px 0 12px;border:0;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--text);font:inherit;font-size:var(--type-control);font-weight:500;white-space:nowrap;cursor:pointer;transition:background-color var(--motion-fast) var(--motion-ease),color var(--motion-fast) var(--motion-ease),transform var(--motion-fast) var(--motion-ease)}
+ .mobile-tx-cats>button .vi{width:16px;height:16px}
+ .mobile-tx-cats>button[aria-pressed=true]{background:var(--text);color:var(--bg)}
+ .mobile-tx-cats>button[aria-pressed=true] .vi{color:inherit!important}
+ .mobile-tx-cats>button:active{transform:scale(.97);transition-duration:0s}
+ .mobile-tx-cats>button:focus-visible{outline:2px solid var(--ring);outline-offset:-2px}
+ .tx-mobile-simple .mobile-tx-cats+.mobile-tx-meta.mobile-tx-meta{margin-top:10px}
+}
+
+html[data-desktop-nav=side] #tab-dashboard #planCard .dashboard-chart-heading>.section-title.section-title{padding-inline:0}
+html[data-desktop-nav=side] #tab-dashboard #planGo{height:26px;min-height:26px;margin-block:-3px;font-size:12px}
+.dashboard-kpis>#planCard .dashboard-chart-heading{width:100%}
+/* 1.10.287 · Presupuesto: «Copiar mes anterior» y «Usar como base» en un menú; se usan una vez al mes. */
+.budget-more>summary.iconbtn{display:grid;place-items:center;width:32px;height:32px;min-width:0;padding:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);cursor:pointer;list-style:none}
+.budget-more[open]:not([data-menu-closing])>summary{background:var(--surface-2)}
+.mbs-pct>small{color:var(--muted);font-size:var(--type-meta);font-weight:400}
+.mbs-amount.neg{color:var(--expense)}
+/* Ambos: qué mide cada cifra, para no confundir resultado, ahorro y saldo. */
+.both-note{display:block;color:var(--muted);font-size:var(--type-meta);font-weight:400;line-height:1.4}
+@media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
+ .mobile-budget-card{position:relative}
+ #tab-budget .mobile-budget-card>.budget-actions{position:absolute;z-index:3;top:calc(var(--section-card-pad) - 10px);inset-inline-end:calc(var(--section-card-pad) - 10px);margin:0;padding:0;border:0}
+ #tab-budget .mobile-budget-card>.budget-actions>.btn-row{display:block}
+ #tab-budget .mobile-budget-card>.budget-actions #btnNewBudget{display:none}
+ .budget-more>summary.iconbtn{width:var(--control-height-touch);height:var(--control-height-touch);border:0;background:none}
+ .tx-mobile-simple .mobile-tx-meta.mobile-tx-meta{grid-template-columns:minmax(0,.78fr) minmax(0,1fr)}
+}
+
+/* 1.10.287 · Calendario: qué significan el tono y el punto. En el teléfono no se dibujan. */
+.cal-legend{display:none}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ .cal-legend:not(:empty){display:flex;flex-wrap:wrap;gap:4px 16px;margin:12px 0 0;color:var(--muted);font-size:var(--type-meta);line-height:1.5}
+ .cal-legend i{display:inline-block;width:6px;height:6px;margin-inline-end:6px;border-radius:50%;background:var(--expense);vertical-align:middle}
+}
+#tab-settings .settings-card>.app-name-field{margin:0}
+
+/* 1.10.287 · Botones de PC: una forma (8 px) y dos alturas, la de los campos y 32 px para los compactos. */
+.btn.sm{border-radius:var(--radius)}
+@media(min-width:601px) and (min-height:501px),(min-width:961px),(min-width:601px) and (pointer:fine){
+ html[data-desktop-nav=side] .tab .btn.sm.sm:not(#_){height:auto;min-height:32px;padding-block:5px}
+}
+
+/* 1.10.287 · Primer uso: un solo paso a la vista; las tarjetas vacías aparecen con el primer movimiento. */
+#tab-dashboard.no-movements>:is(.dashboard-kpis,.dashboard-charts,.dashboard-activity){display:none!important}
+html #tab-dashboard #firstMovement.first-movement:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:20px;max-width:640px;margin:0;padding:24px;border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--card-lift)}
+.first-copy h2{font-size:var(--type-section);line-height:1.3}
+.first-copy p{max-width:52ch;font-size:var(--type-item);line-height:1.5}
+.first-form:not([hidden]){display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:start;gap:16px;width:100%}
+.first-form .field{margin:0}
+.first-form .btn{grid-column:1/-1;justify-self:start}
+.mobile-budget-set{color:var(--muted);font-weight:500}
+@media(max-width:600px){
+ html #tab-dashboard #firstMovement.first-movement:not([hidden]){padding:var(--section-card-pad)}
+ .first-form:not([hidden]){grid-template-columns:minmax(0,1fr)}
+ .first-form .btn{justify-self:stretch}
+ #firstMovement .first-movement-actions{width:100%}
+}
+.budget-use[hidden]{display:none!important}
+.mobile-budget-tile-amount:has(.mobile-budget-set){align-self:center}
+
+/* ==================== 1.10.287: una sola voz para los títulos ==================== */
+/* Todo título de tarjeta (también el de las cifras, metas y diálogos) mide 16 px en peso 500: manda por tamaño, no por negrita.
+   Los nombres de fila van a 14/500 y el 600 queda para los importes. El título de la página no entra. */
+html :is(.section-title:not(.mobile-view-heading,.category-toolbar>*,.both-head h2),.dlg-head h2,.dlg-head h3,.first-copy h2,.goal-done-group>summary,#calDayTitle,.analysis-detail>summary>span:first-child,.home-metric>.home-scope,.goal-card:not(.completed) .goal-summary-copy>b,.dashboard-kpis>.kpi>summary>.label,.both-kpis>.kpi>summary>.label,.period-overview>div>span,.bo-main>span,.mbs-label,.shop-sum-label):not(#_#_#_){color:var(--text);font-size:var(--type-section);font-weight:500;letter-spacing:-.01em;line-height:1.4}
+html :is(.dashboard-activity-copy b,.history-mobile-title,.ledger-concept>b,.insight-cat-name,.cname,.catcell,.mobile-budget-tile-copy>b,.shop-copy b):not(#_#_#_){font-weight:500}
+/* A 320 px «Saldo acumulado» cabe en una línea y las dos cifras quedan a la misma altura. */
+@media(max-width:340px){:root{--type-section:.875rem}}

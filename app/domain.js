@@ -69,6 +69,16 @@ function planTotal(m,type){return cycleView()?cycleTotal(m,type):totalBudget(m,t
 function planSavings(m){return cycleView()?cycleSavings(m):savingsOf(m);}
 function planBalance(m){return cycleView()?cycleBalance(m):balanceOfMonth(m);}
 function planCurrentMonth(){return cycleView()?cycleMonthForDate():thisMonth();}
+// Período anterior para comparar. Con el período abierto llega solo hasta el mismo día: medio mes contra uno entero siempre parece una caída.
+function planCompare(m){
+  const pm=shiftMonth(m,-1),today=todayISO(),now=cycleView()?cyclePeriod(m):{start:m+'-01',end:dateFor(m,31)},prev=cycleView()?cyclePeriod(pm):{start:pm+'-01',end:dateFor(pm,31)};
+  const cut=today>=now.start&&today<now.end?BudgetFinance.sameDayBefore(today):null,end=cut&&cut<prev.end?cut:prev.end;
+  const txs=BudgetFinance.transactions(state.transactions,prev.start,end,today);
+  return {pm,cut:end===prev.end?null:end,txs,balance:BudgetFinance.balance(state.transactions,prev.start,end,today).total,
+    rate:BudgetFinance.savings(txs,{savingIds:savingCategoryIds(),mode:saveMode()}).rate};
+}
+// Con ingresos todavía por llegar, una tasa negativa no dice nada del ahorro: falta registrar el sueldo.
+const rateWaits=(rate,inc,expected,open)=>open&&rate!=null&&rate<0&&expected>inc+.005;
 function planLabel(m){return cycleView()?cycleLabel(m):monthLong(m);}
 
 // ---- Ahorro: meta (% de ingresos) y forma de medirlo ----

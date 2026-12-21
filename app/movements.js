@@ -33,7 +33,8 @@ function movementHistoryRow(t,mobile){
        </button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${title}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
    }
    const action = `${selMode?'Seleccionar':'Editar'} ${isI?'ingreso':isS?'ahorro':'gasto'}`;
-   const meta = `<span class="history-secondary"><span class="history-row-meta">${note?`${esc(c.name)} · `:''}<time datetime="${esc(t.date)}">${fmtDate(t.date)}</time></span></span>`;
+   // La fecha está en el encabezado del día.
+   const detail = [note ? c.name : '', t.method].filter(Boolean).join(' · '), meta = detail ? `<span class="history-secondary"><span class="history-row-meta">${esc(detail)}</span></span>` : '';
    return `<li class="history-row${planned?' planned':''}${selSet.has(t.id)?' picked':''}" data-row="${esc(t.id)}"><button type="button" class="history-edit" data-edit="${esc(t.id)}" aria-description="${action}"${selMode?` aria-pressed="${selSet.has(t.id)}"`:''}><span class="history-icon" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="history-copy"><span class="history-primary"><span class="history-mobile-title">${esc(note||c.name)}</span></span>${meta}</span><b class="history-amount ${isI?'pos':isS?'sv':'xp'}"${isS?' title="Separado como ahorro: no cuenta como gasto"':''}>${isI?'+':isS?'↗':'−'} ${fmt(t.amount)}${mobile&&planned?'<span class="plan-pill">Programado</span>':''}</b></button><button type="button" class="iconbtn history-options" data-row-menu="${esc(t.id)}" aria-label="Opciones de ${esc(note||c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></li>`;
 }
 function movementHistory(list,dayLbl,filtered){
@@ -44,6 +45,13 @@ function movementHistory(list,dayLbl,filtered){
   return `<section class="history-day" aria-labelledby="history-day-${day}"><header class="history-day-head"><div class="history-day-date"><h2 class="history-day-title" id="history-day-${day}">${label}</h2>${date?`<span>${date}</span>`:''}${planned?'<span class="plan-pill">Programado</span>':''}</div></header><ul class="history-items">${items.map(t=>movementHistoryRow(t,false)).join('')}</ul></section>`;
  }).join('');
 }
+// Encabezado de cada día en la lista del teléfono: «Hoy», «Ayer» o «vie 19 dic».
+function mobileDayHead(iso){
+  const today = todayISO(), [y,m,d] = iso.split('-').map(Number), other = y !== Number(today.slice(0,4));
+  const label = iso === today ? L('Hoy','Today') : iso === dateOffset(today,-1) ? L('Ayer','Yesterday')
+    : new Date(y,m-1,d).toLocaleDateString(LOCALE,{weekday:'short',day:'numeric',month:'short',...(other?{year:'numeric'}:{})}).replace(/[.,]/g,'');
+  return `<li class="history-day-sep" data-day="${iso}"><h3><time datetime="${iso}">${label[0].toUpperCase()+label.slice(1)}</time></h3></li>`;
+}
 function renderMobileMovementRows(body,list,append=false){
   let group = body.querySelector(':scope>.history-items');
   if (!group){
@@ -51,11 +59,13 @@ function renderMobileMovementRows(body,list,append=false){
     group.className = 'history-items';
     body.replaceChildren(group);
   }
-  const existing = append ? null : new Map([...group.children].map(row=>[row.dataset.row,row]));
-  const entries = list.map(tx=>{
-    const markup = movementHistoryRow(tx,true);
-    const row = existing?.get(tx.id);
-    return {markup,row:row?._movementMarkup === markup ? row : null};
+  const existing = append ? null : new Map([...group.children].map(row=>[row.dataset.row||row.dataset.day,row]));
+  let lastDay = append ? [...group.querySelectorAll('[data-day]')].at(-1)?.dataset.day : '';
+  const reuse = (key,markup)=>{ const row = existing?.get(key); return {markup,row:row?._movementMarkup === markup ? row : null}; };
+  const entries = list.flatMap(tx=>{
+    const head = tx.date === lastDay ? [] : [reuse(tx.date,mobileDayHead(tx.date))];
+    lastDay = tx.date;
+    return [...head,reuse(tx.id,movementHistoryRow(tx,true))];
   });
   const template = document.createElement('template');
   template.innerHTML = entries.filter(entry=>!entry.row).map(entry=>entry.markup).join('');
@@ -366,7 +376,7 @@ function loadMoreMovements(){
   }
   renderMobileMovementRows(body,movMatches.slice(start,movMobileLimit),true);
   movMore.hidden = movMobileLimit >= movMatches.length;
-  if(focusNew)body.querySelector('.history-items').children[start]?.querySelector('.history-edit').focus();
+  if(focusNew)body.querySelectorAll('.history-row')[start]?.querySelector('.history-edit').focus();
 }
 movMore.addEventListener('click',loadMoreMovements);
 const movementLoader = new IntersectionObserver(([entry])=>{
@@ -530,7 +540,7 @@ document.addEventListener('click', e => {
   const metric=e.target.closest('[data-metric-go]');if(metric)return goFromCard(metric.dataset.metricGo);
   const k = e.target.closest('.kpi.link[data-go]'); if (k) return goFromCard(k.dataset.go);
   const r = e.target.closest('[data-go-cat]'); if (r && r.dataset.goCat) return openCatDetail(r.dataset.goCat);
-  const t = e.target.closest('.prow.link[data-go-tx]'); if (t) return openTx(t.dataset.goTx);
+  const t = e.target.closest('[data-go-tx]'); if (t) return openTx(t.dataset.goTx);
 });
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.kpi.link')){ e.preventDefault(); goFromCard(e.target.dataset.go); } });
 
@@ -588,10 +598,9 @@ function renderCalendar(){
   });
   const exps = Object.values(byDay).map(o => o.exp).filter(Boolean), max = Math.max(1, ...exps);
   const srt = [...exps].sort((a, b) => a - b), med = srt.length ? srt[Math.floor(srt.length / 2)] : 0; // mediana: un gasto 'muy alto' es >2.5× un día normal
-  // Escala logarítmica: un día de alquiler no deja a los demás casi blancos
   const maxInc = Math.max(1, ...Object.values(byDay).map(o => o.inc));
-  // Escala logarítmica en tonos pastel: un día de alquiler no deja a los demás casi blancos
-  const lvlOf = (v, mx) => v ? 10 + 26 * Math.log1p(v) / Math.log1p(mx) : 0;
+  // Raíz cuadrada en tonos pastel: un día de alquiler no deja a los demás casi blancos y un gasto chico se distingue de uno grande
+  const lvlOf = (v, mx) => v ? 6 + 30 * Math.sqrt(v / mx) : 0;
   if (!calSel || calSel.slice(0, 7) !== m){
     const firstWith = Object.keys(byDay).map(Number).sort((a, b) => b - a)[0];
     calSel = dateFor(m, today || firstWith || 1);
@@ -619,6 +628,7 @@ function renderCalendar(){
     if (++col === 7) closeWeek(d);
   }
   if (col){ let next = 1; while (col < 7){ html += outDay(dateOffset(dateFor(m,dim), next++)); col++; } closeWeek(dim); }
+  $('#calLegend').innerHTML = exps.length ? `<span>${L('Más color, más gasto', 'More color, more spending')}</span>${exps.length > 3 && max > med * 2.5 ? `<span><i aria-hidden="true"></i>${L('Mucho más que un día normal', 'Much more than a normal day')}</span>` : ''}` : '';
   const grid = $('#calGrid'), previousMonth = grid._month;
   grid.innerHTML = html;
   grid._month = m;
@@ -903,8 +913,8 @@ function renderTxChips(){
 }
 function paintTxChips(){
   const cats = contributionGoal ? activeSavingCats() : catsOf(txType).filter(c => !c.archived || c.id === selCat);
-  // Sin categoría elegida se marca la más usada: la primera visible, nunca una oculta.
-  if (!cats.some(c => c.id === selCat)) selCat = txCategoryOrder(cats.filter(c => !c.archived))[0]?.id || null;
+  // Nada se elige por la persona: una categoría marcada de antemano guardaba gastos donde no iban. Solo se marca cuando no hay otra opción.
+  if (!cats.some(c => c.id === selCat)) { const open = cats.filter(c => !c.archived); selCat = open.length === 1 || contributionGoal ? txCategoryOrder(open)[0]?.id || null : null; }
   const gf = $('#fGoalField'), goals = myGoals().filter(g => !goalDone(g) || g.id === selGoal);
   gf.hidden = !!contributionGoal || !((txType === 'income' || isSavingCat(selCat) || (editingId && selGoal)) && goals.length);
   if (!gf.hidden) paintOptions($('#fGoalChips'), `<button type="button" class="chip${!selGoal ? ' active' : ''}" aria-pressed="${!selGoal}" tabindex="${selGoal ? -1 : 0}" data-goal="">Ninguna</button>` +
@@ -991,7 +1001,8 @@ function renderQuick(){
   const el = $('#txQuick'); if (!el) return;
   const list = quickOK ? quickPicks(txType) : [];
   el.hidden = !list.length;
-  el.innerHTML = list.length ? `<div class="quick-head"><span class="q-l">Frecuentes</span>${list.length>3?`<button type="button" class="quick-toggle" data-quick-toggle aria-controls="txQuickItems" aria-expanded="${quickExpanded}">${quickExpanded?'Ver menos':'Ver más'}</button>`:''}</div><div class="quick-items" id="txQuickItems">` + (quickExpanded?list:list.slice(0,3)).map((t, i) => { const c = getCat(t.catId);
+  const first = txPhone.matches ? 3 : 4; // PC: dos columnas, dos filas
+  el.innerHTML = list.length ? `<div class="quick-head"><span class="q-l">Frecuentes</span>${list.length>first?`<button type="button" class="quick-toggle" data-quick-toggle aria-controls="txQuickItems" aria-expanded="${quickExpanded}">${quickExpanded?'Ver menos':'Ver más'}</button>`:''}</div><div class="quick-items" id="txQuickItems">` + (quickExpanded?list:list.slice(0,first)).map((t, i) => { const c = getCat(t.catId);
     return `<button type="button" class="q-chip" tabindex="${i ? -1 : 0}" data-quick="${esc(t.id)}" title="${esc(`${t.desc || c.name} · ${t.method || 'Sin especificar'}`)}"><span class="cico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span><span class="q-copy">${esc(t.desc || c.name)}<small>${esc(t.method||'Sin especificar')}</small></span><b>${fmt(t.amount)}</b></button>`; }).join('')+'</div>' : '';
 }
 document.addEventListener('click',e=>{if(!e.target.closest('[data-quick-toggle]'))return;quickExpanded=!quickExpanded;renderQuick();$('#txQuick [data-quick-toggle]')?.focus({preventScroll:true});});

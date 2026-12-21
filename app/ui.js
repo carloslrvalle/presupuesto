@@ -357,7 +357,7 @@ if(!CSS.supports('overlay','auto')){
    if(d.open||reduceMotion())return;
    d._exit?.cancel();d.getAnimations().filter(a=>a instanceof CSSTransition).forEach(a=>a.cancel());
    const end=getComputedStyle(d),to={opacity:end.opacity,transform:end.transform,translate:end.translate,visibility:'visible'};
-   const animation=d.animate([from,to],{duration:MOTION.panel,easing:MOTION.ease});d._exit=animation;
+   const animation=d.animate([from,to],{duration:parseFloat(end.transitionDuration)*1000||MOTION.panel,easing:MOTION.ease});d._exit=animation;
    animation.onfinish=()=>{if(d._exit===animation)d._exit=null;};
   });
  },true);
@@ -671,12 +671,37 @@ function toast(msg, opt = {}){
   const dismiss = () => { t.classList.remove('show', 'has-action', 'sticky'); act.inert = true; close.inert = true; };
   close.onclick = () => { clearTimeout(t._h); dismiss(); };
   t._dismiss = sticky ? dismiss : null;
+  t._close = () => { clearTimeout(t._h); dismiss(); };
+  t.style.translate = '';
   act.onclick = opt.action ? () => { clearTimeout(t._h); dismiss(); opt.onAction?.(); } : null;
   t.classList.toggle('err', err); t.classList.toggle('neutral', !err && !!opt.icon); t.classList.toggle('has-action', !!opt.action); t.classList.toggle('sticky', sticky); t.style.setProperty('--t-dur', dur + 'ms');
   // Reinicia el progreso si llegan varios seguidos, conservando la posición del aviso.
   const progress=t.querySelector('.t-bar');progress.style.animation='none';void progress.offsetWidth;progress.style.animation='';t.classList.add('show');
   clearTimeout(t._h); if (!sticky) t._h = setTimeout(dismiss, dur);
 }
+
+// Deslizar el aviso hacia abajo lo cierra; un gesto rápido basta aunque recorra poco.
+(() => {
+  const t = $('#toast'); let drag = null;
+  t.addEventListener('pointerdown', e => {
+    if (!t.classList.contains('show') || !e.isPrimary || e.target.closest('button')) return;
+    drag = {id:e.pointerId, y:e.clientY, time:e.timeStamp, dy:0};
+    t.setPointerCapture(e.pointerId); t.style.transition = 'none';
+  });
+  t.addEventListener('pointermove', e => {
+    if (drag?.id !== e.pointerId) return;
+    const dy = e.clientY - drag.y;
+    drag.dy = dy > 0 ? dy : dy / (1 - dy / 40); // hacia arriba frena en lugar de chocar
+    t.style.translate = `0 ${drag.dy}px`;
+  });
+  const release = e => {
+    if (drag?.id !== e.pointerId) return;
+    const {dy, time} = drag; drag = null; t.style.transition = '';
+    if (e.type === 'pointerup' && (dy > 40 || dy / Math.max(1, e.timeStamp - time) > .11)) t._close();
+    else t.style.translate = '';
+  };
+  t.addEventListener('pointerup', release); t.addEventListener('pointercancel', release);
+})();
 
 /* ---------- Confirmación con el estilo de la app ---------- */
 // Devuelve true (Aceptar), false (Cancelar) o null (cerrado con Esc)
@@ -824,8 +849,17 @@ function tickChanges(root, selector, render){ render(); }
     if (motion) cancelAnimationFrame(motion.raf);
     delete dialog._sheetMotion;
     dialog.classList.remove('sheet-dragging','sheet-settling');
-    if (!keepPosition) dialog.style.removeProperty('transform');
+    if (!keepPosition){
+      dialog.style.removeProperty('transform');
+      // Cerrada por arrastre, el fondo se queda donde lo dejó el dedo hasta desaparecer.
+      if (!dialog.classList.contains('sheet-dismissed')) dialog.style.removeProperty('--sheet-progress');
+    }
     return motion;
+  }
+  // Posición de la hoja y, en --sheet-progress, cuánto se aclara el fondo.
+  function placeSheet(dialog, position){
+    dialog.style.transform = 'translateY('+position+'px)';
+    dialog.style.setProperty('--sheet-progress', Math.min(1, Math.max(0, position/dialog.offsetHeight)).toFixed(3));
   }
   function springSheet(dialog, position, velocity, dismiss){
     stopSheet(dialog, true);
@@ -860,7 +894,7 @@ function tickChanges(root, selector, render){ render(); }
         motion.position = target+decay*(x*cosine+(v+damping*omega*x)/frequency*sine);
         motion.velocity = decay*(v*cosine-(damping*omega*v+omega*omega*x)/frequency*sine);
       }
-      dialog.style.transform = 'translateY('+motion.position+'px)';
+      placeSheet(dialog, motion.position);
       if ((Math.abs(motion.position-target)<.5 && Math.abs(motion.velocity)<5) || now-motion.started>1500){
         if (dismiss){
           dialog.classList.add('sheet-dismissed');
@@ -890,7 +924,7 @@ function tickChanges(root, selector, render){ render(); }
     const position = dialog._sheetMotion?.position ?? ((transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42)+offset);
     stopSheet(dialog, true);
     dialog.classList.add('sheet-dragging');
-    dialog.style.transform = 'translateY('+position+'px)';
+    placeSheet(dialog, position);
     drag = {dialog, handle, id:event.pointerId, startY:event.clientY, startX:event.clientX, startPosition:position, position, moved:false, samples:[{time:event.timeStamp,position}]};
     if (event.isTrusted) handle.setPointerCapture(event.pointerId);
   });
@@ -908,7 +942,7 @@ function tickChanges(root, selector, render){ render(); }
     }
     drag.position = position;
     recordPosition(event, position);
-    drag.dialog.style.transform = 'translateY('+position+'px)';
+    placeSheet(drag.dialog, position);
   });
   function releaseSheet(event){
     if (!drag || event.pointerId !== drag.id) return;
@@ -941,6 +975,7 @@ function tickChanges(root, selector, render){ render(); }
     if (!(event.target instanceof HTMLDialogElement) || event.newState !== 'open') return;
     stopSheet(event.target);
     event.target.classList.remove('sheet-dismissed');
+    event.target.style.removeProperty('--sheet-progress');
   },true);
   window.addEventListener('resize',()=>{
     if (drag){

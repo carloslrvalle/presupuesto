@@ -192,8 +192,8 @@ function syncMobileTxUI(){
   if(!mobileLayout.matches)return;
   if(selCat)mobileTxCategory.classList.remove('tx-invalid');
   const category=getCat(selCat),picking=txDialog.classList.contains('category-open');
-  // Como en Dime: la píldora toma el color de la categoría y, con el selector abierto, se convierte en «Cerrar».
-  const pill=picking?'<span>Cerrar</span>':`${iconHTML(category.icon,category.color)}<span>${selCat?esc(category.name):'Categoría'}</span>`;
+  // La píldora toma el color de la categoría y conserva su nombre con el selector abierto; el chevrón gira para cerrarlo.
+  const pill=`${iconHTML(category.icon,category.color)}<span>${selCat?esc(category.name):'Categoría'}</span>${ic('chevron-down')}`;
   if(mobileTxCategory._pill!==pill)mobileTxCategory.innerHTML=mobileTxCategory._pill=pill;
   mobileTxCategory.classList.toggle('closing',picking);
   mobileTxCategory.setAttribute('aria-label',picking?'Cerrar categorías':'Categoría: '+(selCat?category.name:'Elegir'));
@@ -456,7 +456,8 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
     const accumulated = kinds.map(() => 0);
     for (const period of series){ period.cumulative = true; period.values = period.values.map((v,i) => accumulated[i] += v); }
   }
-  const width = 360, height = parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 200;
+  // En Todo las cifras ya están arriba: la lectura bajo el gráfico se oculta y sus 22 px pasan al trazo.
+  const width = 360, height = (parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 200) + (kind === 'both' ? 22 : 0);
   const key = JSON.stringify([kind, height, scope, filtered, series]);
   if (mobileHomeSeriesKey === key) return;
   mobileHomeSeriesKey = key;
@@ -494,7 +495,7 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
     const label = kind === 'both' ? 'Ingresos y gastos acumulados' : `${kind === 'income' ? 'Ingresos' : 'Gastos'} por ${longRange?(series[0]?.label?.length===4?'año':'mes'):'semana'}`;
     const weekLabel = week => kind === 'both' ? `hasta ${week.label||weekDate(week.end)}, ingresos ${fmt(week.values[1])}, gastos ${fmt(week.values[0])}` : fmt(week.values[0]);
     const {svg, steps} = mobileTrendSvg(width, height, kinds, series, label);
-    mobileHomeChart.innerHTML = `<div class="mobile-home-plot">
+    mobileHomeChart.innerHTML = `<div class="mobile-home-plot" style="height:${height}px">
       ${svg}
       ${steps.map(([v,y]) => `<span class="mobile-home-scale" style="top:${y}px" aria-hidden="true">${compactS(v)}</span>`).join('')}
       <div class="mobile-home-weeks" role="group" aria-label="${label}" style="--week-count:${series.length}">
@@ -691,7 +692,7 @@ function renderMobileBudget(){
     const over = !saving && budget>0 && left<-.005;
     const editable = Boolean(c.id) && !isArch(c,startMonth), tag=editable?'button':'div';
     const action = editable ? `type="button" data-mobile-budget-edit="${esc(c.id)}" aria-description="Editar presupuesto"` : '';
-    const caption = !budget ? (real?(saving?'Ahorro registrado':'Gastado sin presupuesto'):editable?'Toca para asignar':'Sin presupuesto') : saving ? (left>.005?'Por ahorrar':'Ahorro adicional') : over?'Exceso':left<=.005?'Completo':'';
+    const caption = !budget ? (real?(saving?'Ahorro registrado':'Gastado sin presupuesto'):editable?'Toca para asignar':'Sin presupuesto') : saving ? (left>.005?'Por ahorrar':'Ahorro adicional') : over?'Exceso':left<=.005?'Completo':pct>=85?'Cerca del límite':'';
     const state = over ? ' over' : saving ? (pct>=100?' done':' saving') : pct>=85 && left>.005 ? ' warn' : '';
     // El signo y el tono son los de la columna «Disponible» de PC.
     const amount = !budget ? (real?fmt(real):'Sin definir') : over ? '− '+fmt(-left) : saving&&left<-.005 ? '+ '+fmt(-left) : fmt(Math.abs(left));

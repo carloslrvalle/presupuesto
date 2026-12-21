@@ -80,7 +80,7 @@ function renderShopping(){
       <button type="button" class="shop-copy" data-shop-act="edit" title="Editar ítem">${img ? `<img class="shop-thumb" src="${esc(shopSized(img, SHOP_THUMB_W))}" data-src="${esc(img)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">` : shopImgs(x).length ? shopNoPhoto() : ''}<span class="shop-copy-text"><b>${esc(x.name)}</b>${meta || tag ? `<small>${tag}${tag && meta ? ' · ' : ''}${meta}</small>` : ''}</span></button>
       <span class="shop-move"><button type="button" class="iconbtn" data-shop-act="up" aria-label="Subir ${esc(x.name)}"${k ? '' : ' disabled'}>${ic('arrow-up')}</button><button type="button" class="iconbtn" data-shop-act="down" aria-label="Bajar ${esc(x.name)}"${k < list.length - 1 ? '' : ' disabled'}>${ic('arrow-down')}</button></span>
       <span class="shop-amt">${Number(x.cost) > 0 ? fmt(x.cost) : '—'}</span>
-      ${links.length ? `<span class="shop-links">${links.map(u => `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(shopHost(u))}</a>`).join('')}</span>` : ''}
+      ${links.length ? `<span class="shop-links">${links.map(u => `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${ic('link')}${esc(shopHost(u))}</a>`).join('')}${links.length > 1 ? `<span class="chip shop-links-more" aria-hidden="true">+${links.length - 1}</span>` : ''}</span>` : ''}
     </div>`;
   };
   const pending = items.filter(x => !x.done), done = items.filter(x => x.done), wasOpen = $('#shopDone')?.open;
@@ -100,7 +100,7 @@ function renderShopping(){
   const bar = sum.querySelector('.shop-sum-bar');
   // Importes, barra y los contadores de cada lista ya lo dicen todo: sin nota de resumen.
   bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', pct); bar.setAttribute('aria-valuetext', `${pct}% del total`); bar.style.setProperty('--p', pct / 100);
-  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(x => shopImgs(x).length) ? `<label class="check shop-photos"><input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}${items.length > 1 ? `<button type="button" class="chip shop-order" data-shop-order aria-pressed="${shopOrdering}">${shopOrdering ? 'Listo' : 'Ordenar'}</button>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
+  main.querySelector('#shopLists').innerHTML = `<section class="shop-list" aria-labelledby="shopPendingTitle"><div class="shop-list-head"><h2 class="section-title" id="shopPendingTitle">Por comprar · ${pending.length}</h2>${items.some(x => shopImgs(x).length) ? `<label class="check shop-photos">${ic('camera')}<input type="checkbox" data-shop-photos${shopPhotos ? ' checked' : ''}> <span>Fotos</span></label>` : ''}${items.length > 1 ? `<button type="button" class="chip shop-order" data-shop-order aria-pressed="${shopOrdering}">${shopOrdering ? 'Listo' : 'Ordenar'}</button>` : ''}</div>${pending.map(row).join('') || '<p class="small muted">Ya compraste todo lo de la lista.</p>'}</section>
     ${done.length ? `<details class="shop-list shop-done" id="shopDone"${wasOpen ? ' open' : ''}><summary class="section-title">Comprados · ${done.length}${ic('chevron-down')}</summary><div>${done.map(row).join('')}</div></details>` : ''}`;
 }
 

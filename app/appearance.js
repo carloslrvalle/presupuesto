@@ -90,6 +90,14 @@ function refreshFontLayout(){
     if (chart.canvas.getBoundingClientRect().width){ chart.resize(); chart.update('none'); }
   }
 }
+async function setIconPack(id){
+ const info=ICON_PACKS_INFO.find(p=>p.id===id);if(!info||id===iconPack)return;
+ try{await loadIconPack(id);}catch(error){toast('No se pudieron cargar los iconos. Revisa tu conexión.');return;}
+ iconPack=id;
+ try{localData.writeText(iconPackKey,id);}catch(error){/* Se aplican aunque no se puedan recordar. */}
+ paintIcons();if(typeof renderSettingsIcons==='function')renderSettingsIcons();
+ toast('Iconos '+info.name+' aplicados');
+}
 let activeFontId;
 function applyAppFont(){
  const root=document.documentElement,font=currentFont();

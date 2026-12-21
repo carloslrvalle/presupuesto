@@ -165,8 +165,37 @@ function toneHex(hex, light, minSat){
 const strokeOn = () => 'currentColor';
 const isV = ic => typeof ic === 'string' && ic.startsWith('svg:');
 VICONS.menu = '<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/>';
+VICONS['chevron-up'] = '<path d="m18 15-6-6-6 6"/>';
+VICONS['chart-spline'] = '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"/>';
 VICONS.ellipsis = '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>';
-const svgIcon = (name, stroke) => VICONS[name = VICONS[name] ? name : 'circle-help'] ? `<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VICONS[name]}</svg>` : '❔';
+// Pack de iconos (Ajustes → Apariencia). Lucide va en VICONS; Phosphor y MingCute se cargan aparte con los mismos nombres.
+const ICON_PACKS_INFO = [{id:'lucide',name:'Lucide',note:'Trazo fino de 2 px.'},{id:'ph',name:'Phosphor',note:'Trazo redondo con un segundo tono suave.'},{id:'mc',name:'MingCute',note:'Formas redondeadas y amables.'}];
+const iconPackKey = 'budgetPlanner.icons';
+let iconPack = 'lucide';
+try { const v = localData.readText(iconPackKey); if (ICON_PACKS_INFO.some(p => p.id === v)) iconPack = v; } catch (e) { /* Sin preferencia: Lucide. */ }
+const svgIcon = (name, stroke, pack = iconPack) => {
+  name = VICONS[name] ? name : 'circle-help';
+  const set = window.ICON_PACKS?.[pack], d = set?.i[name];
+  if (d) return `<svg class="vi vi-pack" data-i="${name}" viewBox="${set.vb}" fill="${stroke}" aria-hidden="true">${Array.isArray(d) ? `<path d="${d[0]}" opacity=".2"/><path d="${d[1]}"/>` : `<path d="${d}"/>`}</svg>`;
+  return `<svg class="vi" data-i="${name}" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${VICONS[name]}</svg>`;
+};
+const loadIconPack = id => id === 'lucide' || window.ICON_PACKS?.[id] ? Promise.resolve() : new Promise((ok, fail) => {
+  const s = document.createElement('script'); s.src = './app/icons-' + id + '.js'; s.onload = ok; s.onerror = fail; document.head.append(s);
+});
+// Redibuja los iconos ya puestos (los del HTML no traen data-i: se reconocen por su dibujo de Lucide).
+let lucideByBody;
+function paintIcons(root = document){
+  if (!lucideByBody){ const t = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lucideByBody = new Map(Object.keys(VICONS).map(k => { t.innerHTML = VICONS[k]; return [t.innerHTML, k]; })); }
+  const tpl = document.createElement('template');
+  for (const el of root.querySelectorAll('svg.vi')){
+    if (el.closest('.icon-pack-sample')) continue; // muestras de Ajustes: cada una en su pack
+    const name = el.dataset.i || lucideByBody.get(el.innerHTML); if (!name) continue;
+    tpl.innerHTML = svgIcon(name, 'currentColor'); const n = tpl.content.firstElementChild;
+    for (const a of ['viewBox','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin']) n.hasAttribute(a) ? el.setAttribute(a, n.getAttribute(a)) : el.removeAttribute(a);
+    el.classList.toggle('vi-pack', n.classList.contains('vi-pack')); el.dataset.i = name; el.innerHTML = n.innerHTML;
+  }
+}
+if (iconPack !== 'lucide') loadIconPack(iconPack).then(() => paintIcons()).catch(() => { iconPack = 'lucide'; });
 // Ícono de categoría/meta: emoji o vectorial, siempre en currentColor (el contenedor decide el color)
 function iconHTML(icon){
   if (!icon) icon = 'svg:circle-help';

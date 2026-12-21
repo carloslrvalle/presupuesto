@@ -397,7 +397,7 @@ function renderCats(){
       ${type === 'income' ? `<button type="button" class="pay-btn${c.pay ? ' set' : ''}" data-act="pay" aria-haspopup="dialog" aria-expanded="false" aria-controls="payPicker" title="${c.pay ? esc(payHumanCfg(payCfg(c.pay))) : 'Día de pago'}">${ic('calendar-days')}<span>${c.pay ? 'Cobro: ' + payLabel(c.pay) : 'Día de pago'}</span></button>` : ''}
       <div class="row-acts"><details class="cat-actions"><summary class="iconbtn" aria-label="Acciones de ${esc(c.name)}" title="Acciones de categoría">${ic('ellipsis')}</summary><div class="cat-actions-menu">${type==='expense'? `<button type="button" data-act="saving">${ic('piggy-bank')} ${isSavingCat(c.id)?'Contar como gasto':'Contar como ahorro'}</button>` : ''}<button type="button" data-act="arch">${ic('archive')} Archivar</button><button type="button" data-act="del">${ic('trash-2')} Eliminar</button></div></details></div>
     </div>`).join('') || '<p class="category-empty small muted">Sin categorías activas.</p>';
-    if (arch.length) $(type === 'income' ? '#catsIncome' : '#catsExpense').insertAdjacentHTML('beforeend', `<details class="arch-group"><summary>${CHEV_D}${arch.length} ${arch.length === 1 ? 'categoría archivada' : 'categorías archivadas'}</summary>${arch.map(c => `<div class="arch-row" data-id="${esc(c.id)}"><div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div><span>${esc(c.name)}<small>desde ${monthLong(c.archived).toLowerCase()}</small></span><button class="btn sm" data-unarch="${esc(c.id)}">${ic('archive-restore')} Restaurar</button></div>`).join('')}</details>`);
+    if (arch.length) $(type === 'income' ? '#catsIncome' : '#catsExpense').insertAdjacentHTML('beforeend', `<details class="arch-group"><summary>${CHEV_D()}${arch.length} ${arch.length === 1 ? 'categoría archivada' : 'categorías archivadas'}</summary>${arch.map(c => `<div class="arch-row" data-id="${esc(c.id)}"><div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div><span>${esc(c.name)}<small>desde ${monthLong(c.archived).toLowerCase()}</small></span><button class="btn sm" data-unarch="${esc(c.id)}">${ic('archive-restore')} Restaurar</button></div>`).join('')}</details>`);
   });
 }
 $('#tab-cats').addEventListener('change', e => {
@@ -541,7 +541,7 @@ function paintPreview(){
   p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
 }
 // Íconos por grupos plegables: solo se dibuja el grupo abierto (evita pintar 277 íconos de golpe)
-const CHEV_D = `<svg class="vi chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${VICONS['chevron-down']}</svg>`;
+const CHEV_D = () => svgIcon('chevron-down', 'currentColor').replace('class="vi', 'class="vi chev');
 const iconName = n => L((ICON_ES[n] || n).split(',')[0], n.replaceAll('-', ' ')), iconTitle = n => { const t = iconName(n); return t[0].toUpperCase() + t.slice(1); };
 const groupHTML = names => names.map(n => `<button type="button" data-icon="svg:${n}" title="${iconTitle(n)}" aria-label="${iconTitle(n)}">${svgIcon(n, 'currentColor')}</button>`).join('');
 function iconInk(){ return frameCfg && frameCfg.soft ? strokeOn(frameCfg.color) : ''; }
@@ -555,7 +555,7 @@ function renderIconGrid(){
   if (found){ g.innerHTML = found.length ? `<div class="ig"><div class="emoji-grid">${groupHTML(found)}</div></div>` : ''; return markSel(); }
   const openIdx = Math.max(0, VGROUPS.findIndex(([, names]) => names.includes(cur)));
   g.innerHTML = VGROUPS.map(([gname, names], i) => `<div class="ig${i === openIdx ? ' open' : ''}" data-g="${i}">
-    <button type="button" class="ig-head" aria-expanded="${i === openIdx}"><span class="ig-prev">${names.slice(0, 4).map(n => svgIcon(n, 'currentColor')).join('')}</span><span class="ig-name">${gname}</span><span class="small muted">${names.length}</span>${CHEV_D}</button>
+    <button type="button" class="ig-head" aria-expanded="${i === openIdx}"><span class="ig-prev">${names.slice(0, 4).map(n => svgIcon(n, 'currentColor')).join('')}</span><span class="ig-name">${gname}</span><span class="small muted">${names.length}</span>${CHEV_D()}</button>
     <div class="acc-body"${i === openIdx ? '' : ' inert'}><div class="acc-in"><div class="emoji-grid">${i === openIdx ? groupHTML(names) : ''}</div></div></div></div>`).join('');
   markSel();
   const sel = g.querySelector('.sel'); if (sel) requestAnimationFrame(() => sel.scrollIntoView({block:'nearest'}));

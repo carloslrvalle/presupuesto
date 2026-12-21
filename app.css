@@ -459,6 +459,7 @@ html[data-large-text] .month-nav .month-label{height:auto;padding-block:4px;font
  }
  @media(forced-colors:active){
   #mobileNav>button,#mobileNav>button.active{color:ButtonText}
+  #mobileNav>.mobile-nav-dot{background:ButtonText}
   #mobileNav>#mobileNew .mobile-nav-glyph{forced-color-adjust:none;background:ButtonText;color:Canvas}
   #mobileNav>button:focus-visible{outline-color:Highlight}
  }
@@ -685,15 +686,23 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  #tab-dashboard>.dashboard-kpis{order:1;grid-template-columns:minmax(0,1fr);gap:8px}
  #tab-dashboard .dashboard-kpis[data-home-kind=expense]>.home-metric.k-inc,#tab-dashboard .dashboard-kpis[data-home-kind=income]>.home-metric.k-exp{display:none}
- #tab-dashboard .mobile-home-selector{display:grid;order:-1;justify-self:start;background:var(--surface-2);max-width:100%}
+ #tab-dashboard .mobile-home-selector{display:grid;order:-1;justify-self:start;background:none;border:1px solid var(--border);max-width:100%}
  #tab-dashboard .mobile-home-selector.seg,#tab-dashboard .mobile-home-selector button,#tab-dashboard .mobile-home-selector::before{--control-radius:var(--radius-pill);border-radius:var(--radius-pill)}
  #tab-dashboard .mobile-home-selector button{min-height:var(--control-height-touch);padding:4px 16px;white-space:normal}
  /* Gastos · Ingresos · Todo: tres columnas iguales para que el indicador se deslice parejo. */
- #tab-dashboard .mobile-home-selector{grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1;justify-self:stretch;padding:2px}
+ #tab-dashboard .mobile-home-selector{grid-template-columns:repeat(3,minmax(0,1fr));grid-column:1/-1;justify-self:stretch;padding:3px}
  #tab-dashboard .mobile-home-selector{position:relative}
  #tab-dashboard .mobile-home-selector::before{display:none}
- .home-seg-ind{position:absolute;z-index:0;top:2px;bottom:2px;inset-inline-start:0;width:0;border-radius:var(--radius-pill);background:var(--surface);box-shadow:0 1px 3px 0 oklch(0 0 0 / .08);transform-origin:top left;pointer-events:none}
- #tab-dashboard .mobile-home-selector>button{position:relative;z-index:1;font-weight:600;transition:color var(--motion-panel) var(--motion-ease)}
+ /* Opción B «Tinta»: la activa en negro como el «+». El recorte se desliza; la capa repite la rejilla y el relleno de los botones. */
+ .home-seg-ind{position:absolute;z-index:2;top:3px;bottom:3px;left:0;width:0;overflow:hidden;border-radius:var(--radius-pill);background:var(--primary);color:var(--on-primary);pointer-events:none;gap:inherit;transition:transform var(--motion-panel) var(--motion-ease)}
+ .home-seg-labels{position:absolute;top:-3px;left:0;height:calc(100% + 6px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:inherit;padding:3px;transition:transform var(--motion-panel) var(--motion-ease)}
+ .home-seg-ind.instant,.home-seg-ind.instant>.home-seg-labels{transition:none}
+ .home-seg-labels>span{display:flex;align-items:center;justify-content:center;min-width:0;padding:4px 16px;font-weight:600;line-height:1.25;text-align:center}
+ html[data-large-text] .home-seg-labels>span{padding-inline:8px}
+ #tab-dashboard .mobile-home-selector:has(>button:nth-of-type(1):focus-visible) .home-seg-labels>:nth-child(1),#tab-dashboard .mobile-home-selector:has(>button:nth-of-type(2):focus-visible) .home-seg-labels>:nth-child(2),#tab-dashboard .mobile-home-selector:has(>button:nth-of-type(3):focus-visible) .home-seg-labels>:nth-child(3){outline:2px solid var(--on-primary);outline-offset:-4px;border-radius:var(--radius-pill)}
+ @media(prefers-reduced-motion:reduce){.home-seg-ind,.home-seg-labels{transition:none}}
+ @media(forced-colors:active){.home-seg-ind{background:Highlight;color:HighlightText}}
+ #tab-dashboard .mobile-home-selector>button{position:relative;z-index:1;font-weight:600}
  /* Mismo peso activo e inactivo: el ancho no cambia y nada se corre al elegir. */
  /* El alcance y el contexto conservan su fila al cambiar de serie. */
  #tab-dashboard .dashboard-kpis>.kpi.home-metric{position:relative;display:grid;min-width:0;border:0;border-radius:0;background:transparent;box-shadow:none;transform:none}
@@ -701,22 +710,20 @@ html[data-large-text] .kpi .value{font-size:var(--metric-value-size)}
  .home-metric>.home-scope{display:block;grid-row:1;grid-column:1/-1;color:var(--muted);font-size:var(--type-control);line-height:1.4}
  .home-metric>.value,.mbs-amount{font-size:clamp(20px,6.6vw,26px);line-height:1.3;min-height:34px;letter-spacing:-.02em}
  .home-metric>.value{grid-row:2;grid-column:2;min-width:0;margin:0}
- .home-metric>:is(.metric-preview,.home-ratio){display:block;grid-row:3;grid-column:1/-1;min-height:0;overflow:hidden;color:var(--muted);font-size:var(--type-meta);line-height:1.417;white-space:nowrap;text-overflow:ellipsis}
+ .home-metric>.metric-preview{display:block;grid-row:3;grid-column:1/-1;min-height:0;overflow:hidden;color:var(--muted);font-size:var(--type-meta);line-height:1.417;white-space:nowrap;text-overflow:ellipsis}
  html[data-large-text] #tab-dashboard .dashboard-kpis>.kpi.home-metric{grid-template-rows:auto minmax(34px,auto) auto}
- html[data-large-text] .home-metric>:is(.home-scope,.metric-preview,.home-ratio){line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+ html[data-large-text] .home-metric>:is(.home-scope,.metric-preview){line-height:1.4;white-space:normal;overflow-wrap:anywhere}
  html[data-large-text] .home-metric>.value{line-height:1.2}
  html[data-large-text] #tab-dashboard .mobile-home-selector button{padding-inline:8px;overflow-wrap:normal}
  .dp:has(.dp-g.months) :is(button.dp-t,.dp-c,.dp-f>button){min-height:var(--control-height-touch)}
  html[data-large-text] #tab-dashboard .dashboard-kpis[data-home-kind=both]>.kpi.home-metric{align-content:start;grid-template-rows:auto minmax(34px,max-content) auto}
  /* El disponible ya está en Presupuesto (a un toque) y la variación va en la pastilla: Inicio no repite una línea más. */
- #tab-dashboard .home-metric>:is(.home-ratio,.metric-preview){display:none}
- #tab-dashboard [data-home-kind=both]>.home-metric.k-exp>.home-ratio{display:block}
+ #tab-dashboard .home-metric>.metric-preview{display:none}
  /* Gutter fijo: cambiar de modo (listas de distinto largo) no mueve el encabezado. */
  html{scrollbar-gutter:stable}
  #tab-dashboard .dashboard-kpis>.mobile-home-trend{grid-column:1/-1}
  .mobile-home-readout strong{display:flex;flex-wrap:wrap;gap:4px 12px;white-space:nowrap}
  .mobile-home-readout strong>span{color:var(--text)}
- #tab-dashboard .mobile-home-selector button.active{color:var(--text);font-weight:600}
  #tab-dashboard .mobile-home-selector button:focus-visible{outline:2px solid var(--primary);outline-offset:-3px}
  main.wrap{--mobile-overview-plot-height:200px}
  .mobile-home-trend{--home-plot-height:var(--mobile-overview-plot-height);display:block;margin-inline:calc(-1 * var(--page-gutter))}
@@ -3144,7 +3151,9 @@ html[data-large-text] .month-nav{height:auto}
  /* Navegación y controles compartidos con las vistas de detalle. */
  #mobileNav{position:fixed;z-index:30;isolation:isolate;inset:auto max(24px,env(safe-area-inset-right,0px)) var(--dock-inset) max(24px,env(safe-area-inset-left,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;min-height:var(--dock-height);max-width:var(--dock-max-width);margin-inline:auto;padding:var(--dock-padding);border:var(--dock-border) solid var(--border);border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow-sm)}
  #mobileNav .mobile-nav-glyph{border-radius:50%}
- #mobileNav>button[aria-current=page]::after{content:"";position:absolute;inset-block-end:2px;inset-inline-start:50%;translate:-50% 0;width:0;height:0;border:2px solid currentColor;border-radius:50%;pointer-events:none}
+ /* Un solo punto que viaja a la sección activa (mobile.js, placeMobileNavDot). */
+ #mobileNav>.mobile-nav-dot{position:absolute;inset:0 auto auto 0;width:4px;height:4px;border-radius:50%;background:var(--primary);pointer-events:none;opacity:0;transition:opacity var(--motion-popup) var(--motion-ease)}
+ #mobileNav>.mobile-nav-dot.on{opacity:1}
  /* «+» elevado: círculo tinta con anillo de superficie que sobresale de la cápsula. El realce es estado, no movimiento. */
  #mobileNav>#mobileNew .mobile-nav-glyph{width:52px;height:52px;border-radius:50%;translate:0 -16px;background:var(--primary-fill,var(--primary));color:var(--on-primary);box-shadow:0 0 0 4px var(--surface),0 6px 16px -4px oklch(0 0 0 / .32),inset 0 1px 0 oklch(1 0 0 / .18)}
  @media(forced-colors:active){#mobileNav>#mobileNew .mobile-nav-glyph{background:ButtonText;color:Canvas;box-shadow:0 0 0 4px Canvas}}
@@ -5167,6 +5176,10 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:var(--type-title);fon
 .settings-card>#settingsFont{padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--border)}
 #fontGrid{display:flex;flex-wrap:wrap}
 #fontGrid>.btn{flex:1 1 auto;white-space:nowrap}
+/* Pack de iconos: tres muestras sobre el nombre, para comparar el dibujo antes de elegir. */
+.icon-pack-option{flex-direction:column;gap:8px;padding-block:12px}
+.icon-pack-sample{display:flex;gap:8px;min-height:20px}
+.icon-pack-sample>.vi{width:20px;height:20px}
 .settings-font-field>p{margin:12px 0}
 .settings-font-sample{border-radius:var(--radius)}
 /* Usuarios: la etiqueta «En uso» ya no acorta solo el nombre de su fila. */
@@ -5698,15 +5711,22 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
  #tab-dashboard .dashboard-kpis>.mobile-home-selector{grid-area:1/1/auto/-1;justify-self:stretch;margin-bottom:var(--section-card-gap)}
  #tab-dashboard .dashboard-kpis>.kpi.home-metric{grid-row:2;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;align-content:start;gap:4px;padding:var(--section-card-pad) var(--section-card-pad) 8px}
  #tab-dashboard .dashboard-kpis:not([data-home-kind=both])>.home-metric{grid-column:1/-1}
- #tab-dashboard .dashboard-kpis[data-home-kind=both]>.home-metric.k-inc{grid-column:1;padding-inline-end:0}
- #tab-dashboard .dashboard-kpis[data-home-kind=both]>.home-metric.k-exp{grid-column:2;padding-inline:0 var(--section-card-pad)}
+ /* 1.10.283: en Todo, Ingresos y Gastos van uno sobre otro, con la cifra, el rótulo y la variación de Gastos o Ingresos solos
+    (lado a lado no cabían a 24 px y se encogían a 19). El trazo junto al rótulo hace de leyenda de la gráfica. */
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]::before{grid-area:2/1/5/-1}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>.home-metric{grid-column:1/-1}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>.home-metric.k-inc{grid-row:2;padding-bottom:0}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>.home-metric.k-exp{grid-row:3;padding-top:12px}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>.mobile-home-trend{grid-row:4}
+ #tab-dashboard .dashboard-kpis[data-home-kind=both]>.metric-disclosure.metric-disclosure{grid-row:5}
+ [data-home-kind=both]>.home-metric>.home-scope::before{content:"";display:inline-block;vertical-align:middle;width:12px;height:2px;margin:-2px 6px 0 0;border-radius:var(--radius-pill);background:var(--income-chart)}
+ [data-home-kind=both]>.home-metric.k-exp>.home-scope::before{background:repeating-linear-gradient(90deg,var(--expense-chart) 0 5px,transparent 5px 7px)}
  .home-metric>.label{display:none}
  .home-metric>.home-scope{grid-area:1/1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #tab-dashboard .home-metric>.value{grid-area:2/1;margin:0}
  #tab-dashboard .home-metric>.value:not(.neg):not(:has(.neg)){color:var(--text)}
- .home-metric>:is(.metric-preview,.home-ratio){grid-area:3/1}
+ .home-metric>.metric-preview{grid-area:3/1}
  .home-metric>.home-delta{grid-area:1/1/3/1;justify-self:end;align-self:end;margin-bottom:5px}
- [data-home-kind=both]>.home-metric>.home-delta{display:none}
  #tab-dashboard .dashboard-kpis>.mobile-home-trend{--page-gutter:var(--section-card-pad);grid-area:3/1/auto/-1;margin:0;padding-bottom:var(--section-card-pad)}
  #tab-dashboard .mobile-home-scale{background:var(--surface)}
  #tab-dashboard .dashboard-kpis>.metric-disclosure{display:block;grid-area:4/1;margin-top:var(--section-card-gap);overflow:hidden;pointer-events:none}

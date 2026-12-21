@@ -127,6 +127,9 @@ function setupSettings(){
  themeDetails.querySelector('summary').insertAdjacentHTML('beforeend','<small id="settingsThemeName"></small>');
  const fontField=document.createElement('div');fontField.id='settingsFont';fontField.className='settings-font-field';
  fontField.innerHTML='<h3>Fuente de la interfaz</h3><div class="theme-grid" id="fontGrid" role="group" aria-label="Fuente de la interfaz">'+APP_FONTS.map(f=>'<button type="button" class="btn" data-font="'+f.id+'">'+f.name+'</button>').join('')+'</div><p class="small muted"><span id="settingsFontName"></span> Disponibles sin conexión.</p><div class="settings-font-sample"><strong>Resumen del período</strong><span>Alimentación · S/ 1,250.90</span></div>';
+ const iconField=document.createElement('div');iconField.id='settingsIcons';iconField.className='settings-font-field';
+ iconField.innerHTML='<h3>Iconos de la interfaz</h3><div class="theme-grid" id="iconPackGrid" role="group" aria-label="Iconos de la interfaz">'+ICON_PACKS_INFO.map(p=>'<button type="button" class="btn icon-pack-option" data-icon-pack="'+p.id+'"><span class="icon-pack-sample" aria-hidden="true"></span>'+p.name+'</button>').join('')+'</div><p class="small muted" id="settingsIconsNote"></p>';
+ iconField.querySelector('#iconPackGrid').addEventListener('click',e=>{const button=e.target.closest('[data-icon-pack]');if(button)setIconPack(button.dataset.iconPack);});
  const financeForm=document.createElement('form');
  financeForm.className='settings-finance-colors';
  financeForm.innerHTML='<p class="small muted">Personaliza las series y las cifras destacadas de este dispositivo.</p>'+
@@ -202,7 +205,7 @@ function setupSettings(){
  financeForm.querySelector('[data-reset-colors]').onclick=()=>submitFinanceColors({tone:'standard',colors:{}},'Colores originales restaurados.');
  const soundField=document.createElement('label');soundField.className='check settings-sound';soundField.innerHTML='<input type="checkbox" id="soundToggle"> <span>Sonidos al registrar y marcar</span>';soundField.querySelector('input').checked=soundOn;
  // Fuente y sonidos comparten una tarjeta, como los desplegables vecinos.
- const looks=document.createElement('div');looks.className='card settings-card';looks.append(fontField,soundField);
+ const looks=document.createElement('div');looks.className='card settings-card';looks.append(fontField,iconField,soundField);
  panel('appearance').append(themeDetails,financePanel,looks);
  for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
@@ -286,10 +289,21 @@ function renderSettingsHome(){
 function renderSettingsOverview(){
  if(!$('#settingsThemeName'))return;
  $('#settingsThemeName').textContent=appearanceModeName();
- renderSettingsFont();
+ renderSettingsFont();renderSettingsIcons();
  renderSettingsHome();
  $('#settingsMethods').innerHTML=(state.settings.methods||[]).map((m,i)=>`<span class="settings-method-chip"><button type="button" data-index="${i}" data-action="edit" aria-label="Editar ${esc(m)}">${esc(m)}</button><button type="button" data-index="${i}" data-action="remove" aria-label="Eliminar ${esc(m)}">${ic('x')}</button></span>`).join('')||'<p class="small muted">Aún no agregaste métodos de pago.</p>';
  renderSettingsStatus();
+}
+// Cada opción muestra tres iconos en su propio pack; los packs se cargan al abrir Ajustes.
+let iconSamplesLoaded=false;
+function renderSettingsIcons(){
+ const field=$('#settingsIcons');if(!field)return;
+ for(const button of field.querySelectorAll('[data-icon-pack]')){
+  const id=button.dataset.iconPack,on=id===iconPack;button.classList.toggle('primary',on);button.setAttribute('aria-pressed',on);
+  button.querySelector('.icon-pack-sample').innerHTML=['wallet','shopping-cart','utensils'].map(n=>svgIcon(n,'currentColor',id)).join('');
+ }
+ $('#settingsIconsNote').textContent=(ICON_PACKS_INFO.find(p=>p.id===iconPack)||ICON_PACKS_INFO[0]).note;
+ if(!iconSamplesLoaded){iconSamplesLoaded=true;Promise.all(ICON_PACKS_INFO.map(p=>loadIconPack(p.id).catch(()=>{}))).then(renderSettingsIcons);}
 }
 function renderSettingsFont(){
  const font = currentFont();

@@ -10,7 +10,22 @@ mobileNav.innerHTML = mobileNavItem('dashboard', 'Inicio', 'layout-dashboard')
   + `<button type="button" id="mobileNew" aria-label="Nuevo movimiento"><span class="mobile-nav-glyph">${ic('plus')}</span></button>`
   + mobileNavItem('shop', 'Lista de compras', 'shopping-cart')
   + `<button type="button" id="mobileMoreButton" aria-label="Más opciones" title="Más opciones" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileMore"><span class="mobile-nav-glyph">${ic('menu')}</span></button>`;
+// El punto de la sección activa es uno solo y se desliza de una a otra.
+const mobileNavDot = document.createElement('span');
+mobileNavDot.className = 'mobile-nav-dot';
+mobileNavDot.setAttribute('aria-hidden', 'true');
+mobileNav.append(mobileNavDot);
 document.body.append(mobileNav);
+function placeMobileNavDot(animate = true){
+  const active = mobileNav.querySelector('button[aria-current=page]'), shown = mobileNavDot.classList.contains('on');
+  mobileNavDot.classList.toggle('on', !!active);
+  if (!active?.offsetWidth) return;
+  const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1, box = active.getBoundingClientRect(), nav = mobileNav.getBoundingClientRect();
+  const geometry = {left: (box.left + box.width / 2 - nav.left) / zoom - 2 + 'px', top: (box.bottom - nav.top) / zoom - 6 + 'px'};
+  if (animate && shown) moveIndicator(mobileNavDot, geometry, undefined, MOTION.panel);
+  else { mobileNavDot._motion?.cancel(); Object.assign(mobileNavDot.style, geometry); }
+}
+new ResizeObserver(() => { if (!mobileNavDot._motion) placeMobileNavDot(false); }).observe(mobileNav);
 const mobileMore = document.createElement('dialog');
 mobileMore.id = 'mobileMore';
 mobileMore.className = 'mobile-more';
@@ -37,6 +52,7 @@ function updateMobileNavigation(current = activeTab()) {
     if (button.dataset.mobileDestination === current) button.setAttribute('aria-current', 'page');
     else button.removeAttribute('aria-current');
   });
+  placeMobileNavDot();
   const add = $('#mobileNew');
   add.disabled = bothMode;
   add.title = bothMode ? 'Elige un perfil para registrar movimientos' : current === 'goals' ? 'Nueva meta' : current === 'shop' ? 'Nuevo ítem' : current === 'cats' ? 'Nueva categoría' : 'Nuevo movimiento';
@@ -125,7 +141,8 @@ txBody.append(mobileTxKeypadSlot);
 const mobileTxBackspace=document.createElement('button');
 mobileTxBackspace.type='button';mobileTxBackspace.id='mobileTxBackspace';mobileTxBackspace.className='mobile-only iconbtn';
 mobileTxBackspace.setAttribute('aria-label','Borrar último dígito');
-mobileTxBackspace.innerHTML='<svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg>';
+VICONS.delete='<path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/>';
+mobileTxBackspace.innerHTML=svgIcon('delete','currentColor');
 $('#fAmount').closest('.tx-amount').append(mobileTxBackspace);
 const TX_KEYPAD_MAX_INTEGER=8; // como Dime: hasta 99,999,999.99
 function setKeypadAmount(value){
@@ -321,30 +338,30 @@ mobileHomeSelector.className = 'seg mobile-only mobile-home-selector';
 mobileHomeSelector.setAttribute('role', 'group');
 mobileHomeSelector.setAttribute('aria-label', 'Serie de la gráfica y de Movimientos');
 // Ambos compara las dos curvas; Gastos e Ingresos además filtran la lista de abajo.
-// Gastos primero; Todo al final. Un indicador se desliza entre opciones.
-mobileHomeSelector.innerHTML = `<span class="home-seg-ind" aria-hidden="true"></span><button type="button" data-home-kind="expense" class="active" aria-pressed="true" aria-controls="mobileHomeChart movBody">Gastos</button>
+// Gastos primero; Todo al final. La píldora de tinta lleva una copia de las etiquetas en blanco que se mueve al revés:
+// el texto cambia de color justo en el borde de la píldora y todo va en transform (fluido aunque la lista se redibuje).
+mobileHomeSelector.innerHTML = `<span class="home-seg-ind" aria-hidden="true"><span class="home-seg-labels"><span>Gastos</span><span>Ingresos</span><span>Todo</span></span></span><button type="button" data-home-kind="expense" class="active" aria-pressed="true" aria-controls="mobileHomeChart movBody">Gastos</button>
   <button type="button" data-home-kind="income" aria-pressed="false" aria-controls="mobileHomeChart movBody">Ingresos</button>
   <button type="button" data-home-kind="both" aria-pressed="false" aria-controls="mobileHomeChart movBody">Todo</button>`;
 const homeSegIndicator = mobileHomeSelector.firstElementChild;
 function moveHomeSegIndicator(animate = true, active = mobileHomeSelector.querySelector('button.active')){
   if (!active?.offsetWidth) return;
-  // Con decimales: offsetLeft redondea y el icono quedaba fuera del centro de la píldora.
   const zoom = Number(getComputedStyle(document.documentElement).zoom) || 1, box = active.getBoundingClientRect();
-  const geometry = {left: (box.left - mobileHomeSelector.getBoundingClientRect().left) / zoom + 'px', width: box.width / zoom + 'px'};
-  if (!animate || !homeSegIndicator.style.width){ homeSegIndicator._motion?.cancel(); Object.assign(homeSegIndicator.style, geometry); return; }
-  moveIndicator(homeSegIndicator, geometry, undefined, MOTION.panel);
-  // Al terminar, se ajusta al ancho final (la opción activa pasa a 600 y cambia de ancho).
-  homeSegIndicator._motion?.finished.then(() => moveHomeSegIndicator(false), () => {});
+  // Con el borde real (clientLeft redondea a enteros y la píldora quedaba corrida un tercio de píxel).
+  const x = (box.left - mobileHomeSelector.getBoundingClientRect().left) / zoom - parseFloat(getComputedStyle(mobileHomeSelector).borderLeftWidth), labels = homeSegIndicator.firstElementChild;
+  homeSegIndicator.classList.toggle('instant', !animate || !homeSegIndicator.style.width || reduceMotion());
+  homeSegIndicator.style.width = box.width / zoom + 'px';
+  homeSegIndicator.style.transform = `translateX(${x}px)`;
+  labels.style.width = mobileHomeSelector.clientWidth + 'px';
+  labels.style.transform = `translateX(${-x}px)`;
 }
-new ResizeObserver(() => requestAnimationFrame(() => { if (!homeSegIndicator._motion) moveHomeSegIndicator(false); })).observe(mobileHomeSelector);
+new ResizeObserver(() => requestAnimationFrame(() => moveHomeSegIndicator(false))).observe(mobileHomeSelector);
 // Las cifras llevan el rótulo de PC con su alcance («Gastos del mes») y la variación en una pastilla.
 for (const card of ['.k-exp','.k-inc']){
   const details = mobileHomeMetrics.querySelector(card);
   const summary = details.querySelector('summary');
   const value = summary.querySelector('.value');
   value.insertAdjacentHTML('afterend','<span class="home-scope mobile-only"></span>');
-  // En Ambos, Gastos muestra qué parte de los ingresos del período se gastó (sin ahorro ni aportes).
-  if (card === '.k-exp') summary.insertAdjacentHTML('beforeend','<span class="home-ratio mobile-only"></span>');
   summary.insertAdjacentHTML('beforeend','<span class="home-delta mobile-only"></span>');
   const parts = [...summary.children].filter(part => !part.matches('.metric-chevron'));
   const mobileCard = document.createElement('div');
@@ -412,12 +429,11 @@ mobileHistory.addEventListener('focusin', keepMobileFocusAboveDock);
 $('#goalsGrid').addEventListener('focusin', keepMobileFocusAboveDock);
 let mobileHomeSeriesKey = '';
 const mobileHomePlots = new Map();
-let mobileHomeWeeks = [];
+let mobileHomeWeeks = [], mobileHomeWeek = -1, mobileHomeLastWeek = -1, mobileHomeTotals = [0, 0];
 function selectMobileHomeWeek(index){
-  const week = mobileHomeWeeks[index];
-  if (!week) return;
+  const week = mobileHomeWeeks[index], readout = mobileHomeChart.querySelector('.mobile-home-readout');
+  if (!week || !readout) return;
   markMobileChartWeek(mobileHomeChart, index);
-  const readout = mobileHomeChart.querySelector('.mobile-home-readout');
   readout.querySelector('span').textContent = week.label ? (week.cumulative?'Hasta ':'')+week.label : week.cumulative ? `Al ${weekDate(week.end)}` : weekRange(week);
   readout.querySelector('strong').innerHTML = week.values.length > 1
     ? `<span class="pos">+ ${fmt(week.values[1])}</span><span>− ${fmt(week.values[0])}</span>`
@@ -426,6 +442,19 @@ function selectMobileHomeWeek(index){
   const strong = readout.querySelector('strong');
   readout.style.setProperty('--x', (index + .5) / mobileHomeWeeks.length * 100 + '%');
   if (strong.offsetWidth) readout.style.setProperty('--w', strong.offsetWidth + 'px');
+  mobileHomeWeek = index;
+  if (mobileHomeMetrics.dataset.homeKind === 'both') showMobileHomeWeekTotals(week, index !== mobileHomeLastWeek);
+}
+// En Todo la lectura bajo el gráfico se oculta: las cifras de arriba pasan a lo acumulado hasta la semana elegida.
+// En la última semana con datos ese acumulado es el total del período, así que vuelven el rótulo y la variación.
+function showMobileHomeWeekTotals(week, picked){
+  const until = week.label ? L('hasta ', 'through ') + week.label : L('al ', 'through ') + weekDate(week.end);
+  [['.k-exp', '#kExpense', L('Gastos', 'Spending')], ['.k-inc', '#kIncome', L('Ingresos', 'Income')]].forEach(([card, value, name], i) => {
+    const box = mobileHomeMetrics.querySelector(card), scope = box.querySelector('.home-scope');
+    scope.textContent = picked ? name + ' ' + until : scope.dataset.label;
+    box.querySelector('.home-delta').hidden = picked;
+    countUp($(value), picked ? week.values[i ? 1 : 0] : mobileHomeTotals[i]);
+  });
 }
 function revealMobileHomeChart(){
   motionAnimate(mobileHomeChart.querySelector('svg'), [{opacity:.65,clipPath:'inset(0 50% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
@@ -447,8 +476,9 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   const kinds = kind === 'both' ? ['expense','income'] : [kind];
   // Gastos excluye ahorro y aportes; en Ambos, gasto e ingreso comparten escala.
   const byKind = kinds.map(k => txs.filter(t => t.type === k && (k === 'income' || !isSavingTx(t))));
-  countUp($('#kExpense'),spendSum(txs));
-  countUp($('#kIncome'),sum(txs.filter(t=>t.type==='income')));
+  mobileHomeTotals = [spendSum(txs), sum(txs.filter(t=>t.type==='income'))];
+  countUp($('#kExpense'),mobileHomeTotals[0]);
+  countUp($('#kIncome'),mobileHomeTotals[1]);
   const longRange=scope==='all'||scope==='year';
   const series = homeChartPeriods(scope,txs).map(week => ({...week, values: byKind.map(list => weekTotal(list, week))}));
   // Ambos compara acumulados (como un saldo que crece): ingreso y gasto se cruzan si el mes se pasa.
@@ -459,7 +489,7 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   // En Todo las cifras ya están arriba: la lectura bajo el gráfico se oculta y sus 22 px pasan al trazo.
   const width = 360, height = (parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 200) + (kind === 'both' ? 22 : 0);
   const key = JSON.stringify([kind, height, scope, filtered, series]);
-  if (mobileHomeSeriesKey === key) return;
+  if (mobileHomeSeriesKey === key){ if (kind === 'both' && mobileHomeWeek >= 0) selectMobileHomeWeek(mobileHomeWeek); return; }
   mobileHomeSeriesKey = key;
   mobileHomeWeeks = series;
   const focused = document.activeElement?.closest('[data-home-week]');
@@ -471,16 +501,14 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   const noun = kind === 'both' ? 'movimientos' : kind === 'income' ? 'ingresos' : 'gastos';
   for (const [card, name, en] of [['.k-exp','Gastos','Spending'],['.k-inc','Ingresos','Income']]){
     const label = {cycle:L(name+' del ciclo',en+' this cycle'),month:L(name+' del mes',en+' this month'),year:L(name+' del año',en+' this year'),all:L(name+' del historial','All '+en.toLowerCase())}[scope];
-    mobileHomeMetrics.querySelector(card+' .home-scope').textContent = label+(filtered?' · '+tr('Filtrado'):'');
+    const scopeLabel = mobileHomeMetrics.querySelector(card+' .home-scope');
+    scopeLabel.textContent = scopeLabel.dataset.label = label+(filtered?' · '+tr('Filtrado'):'');
+    mobileHomeMetrics.querySelector(card+' .home-delta').hidden = false;
     // Igual que en PC, frente al período anterior. Con filtros u otro alcance no hay un período anterior comparable.
     const income = card === '.k-inc', comparable = !longRange && !filtered && scope === (cycleView()?'cycle':'month');
     const before = comparable ? planTx(shiftMonth(currentMonth,-1)) : [];
     mobileHomeMetrics.querySelector(card+' .home-delta').innerHTML = comparable
       ? deltaTxt(income ? sum(txs.filter(t=>t.type==='income')) : spendSum(txs), income ? sum(before.filter(t=>t.type==='income')) : spendSum(before), income ? 'income' : 'expense', shiftMonth(currentMonth,-1)) : '';
-  }
-  if (kind === 'both'){
-    const [periodSpend,periodIncome] = series.at(-1)?.values || [0,0];
-    mobileHomeMetrics.querySelector('.home-ratio').textContent = periodIncome > 0 ? `${pctTxt(periodSpend / periodIncome * 100)} de tus ingresos` : 'Sin ingresos en el período';
   }
   if (!max){
     // Sin datos no hay gráfico: el historial de abajo ya muestra el estado vacío con su acción.
@@ -504,7 +532,8 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
     </div><div class="mobile-home-readout" role="status"><span class="visually-hidden"></span><strong></strong></div>`;
     mobileHomePlots.set(kind, {key, nodes:[...mobileHomeChart.children]});
   }
-  const selected = focused ? Math.min(Number(focused.dataset.homeWeek),series.length-1) : Math.max(0, series.findLastIndex(week => week.values.some(Boolean)));
+  mobileHomeLastWeek = Math.max(0, series.findLastIndex(week => week.values.some(Boolean)));
+  const selected = focused ? Math.min(Number(focused.dataset.homeWeek),series.length-1) : mobileHomeLastWeek;
   selectMobileHomeWeek(selected);
   if (focused) mobileHomeChart.querySelector(`[data-home-week="${selected}"]`).focus({preventScroll:true});
   if (animate) revealMobileHomeChart();
@@ -535,10 +564,20 @@ mobileHomeChart.addEventListener('keydown', event => stepMobileChartWeek(event, 
 mobileHomeSelector.onclick = event => {
   const button = event.target.closest('[data-home-kind]');
   if (!button || button.classList.contains('active')) return;
-  // El tipo de #fltType es la única fuente: renderMovs sincroniza selector y gráfica.
-  const type = $('#fltType');
-  type.value = button.dataset.homeKind === 'both' ? '' : button.dataset.homeKind;
-  type.dispatchEvent(new Event('change', {bubbles:true}));
+  // La píldora arranca en este cuadro; el filtro redibuja gráfico y lista después del primer cuadro, para no retrasar
+  // su salida. El temporizador de respaldo cubre pestañas sin cuadros (en segundo plano no hay requestAnimationFrame).
+  mobileHomeSelector.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === button));
+  moveHomeSegIndicator(true, button);
+  let done = false;
+  const apply = () => {
+    if (done) return; done = true;
+    // El tipo de #fltType es la única fuente: renderMovs sincroniza selector y gráfica.
+    const type = $('#fltType');
+    type.value = button.dataset.homeKind === 'both' ? '' : button.dataset.homeKind;
+    type.dispatchEvent(new Event('change', {bubbles:true}));
+  };
+  requestAnimationFrame(() => setTimeout(apply));
+  setTimeout(apply, 120);
 };
 
 function placeMobileToolIndicator(indicator, button){

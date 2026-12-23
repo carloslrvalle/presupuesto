@@ -168,12 +168,12 @@ function recentMovementRows(txs) {
     const kind = saving ? 'saving' : incoming ? 'income' : 'expense';
     const label = saving ? 'Ahorro' : incoming ? 'Ingreso' : 'Gasto';
     const sign = saving ? '↗' : incoming ? '+' : '−';
-    const context = [note ? c.name : '', t.method, fmtDate(t.date)].filter(Boolean).map(esc).join(' · ');
+    const context = [note ? c.name : '', t.method].filter(Boolean).map(esc).join(' · ');
     return `<button type="button" class="prow link dashboard-activity-row" data-go-tx="${esc(t.id)}" data-kind="${kind}" title="Editar movimiento">
       <span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
-      <span class="dashboard-activity-copy"><b>${esc(note || c.name)}</b><small>${context}</small></span>
-      <span class="dashboard-activity-kind">${label}</span>
-      <span class="dashboard-activity-amount">${sign} ${fmt(t.amount)}</span>
+      <span class="dashboard-activity-copy"><b>${esc(note || c.name)}</b><small>${context || label}</small></span>
+      ${context ? `<span class="dashboard-activity-kind">${label}</span>` : ''}
+      <span class="dashboard-activity-amount"><span>${sign} ${fmt(t.amount)}</span><small>${fmtDate(t.date)}</small></span>
     </button>`;
   }).join('') : emptyBox('receipt', 'Aún no hay movimientos registrados en este período.', 'tx', 'Nuevo movimiento');
 }
@@ -189,7 +189,7 @@ function renderSpend(m){
     return `<${tag} class="${c.id ? 'prow link ' : ''}dashboard-activity-row" data-spend="${esc(key)}"${c.id ? ` type="button" data-go-cat="${esc(c.id)}" title="${L('Ver detalle de la categoría', 'See category details')}"` : ''}>
       <span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
       <span class="dashboard-activity-copy"><b>${esc(c.name)}</b><span class="spend-bar" aria-hidden="true"><i style="width:${share.toFixed(2)}%"></i></span></span>
-      <span class="dashboard-activity-amount">${fmt(real)}<small>${pctTxt(share)}</small></span>
+      <span class="dashboard-activity-amount"><span>${share < .5 ? '&lt;1%' : pctTxt(share)}</span><small>${fmt(real)}</small></span>
     </${tag}>`;
   }).join('') || emptyBox('receipt', L('Aún no hay gastos en este período.', 'No spending in this period yet.'));
   // Al cambiar de mes o de datos, cada barra parte de lo que ya mostraba esa categoría.

@@ -292,7 +292,7 @@ function fitRecent(){
  recent.style.height=shares.style.gridTemplateRows='';keep(list,Infinity);keep(shares,Infinity);
  if(document.documentElement.dataset.desktopNav!=='side'||!(typeof activeTab==='function'&&activeTab()==='dashboard'&&recent.offsetParent))return;
  spend.style.alignSelf='start'; // Sin estirarse, para conocer el alto natural de sus filas.
- const rows=list.children,shareRow=shares.firstElementChild?.offsetHeight||0,beside=spend.offsetTop===recent.offsetTop;
+ const rows=list.children,tall=e=>e?Math.ceil(e.getBoundingClientRect().height):0,shareRow=tall(shares.firstElementChild),beside=spend.offsetTop===recent.offsetTop;
  spend.style.alignSelf='';
  // En una columna la página ya se desplaza: cuatro filas en cada tarjeta, sin llenar la ventana.
  if(!beside){keep(list,4);return keep(shares,4);}
@@ -302,7 +302,7 @@ function fitRecent(){
  const header=top.offsetParent?top.getBoundingClientRect():null,start=(header||page.getBoundingClientRect()).top+scrollY;
  const end=page.getBoundingClientRect().bottom+scrollY,spare=innerHeight-2*inset-(end-start);
  // El relleno de la lista es holgura para el resalte, no lugar para filas.
- const pad=getComputedStyle(list),row=Math.max(rows[0].offsetHeight,shares.querySelector('[data-spend]')?shareRow:0),chrome=recent.offsetHeight-list.offsetHeight+parseFloat(pad.paddingTop)+parseFloat(pad.paddingBottom);
+ const pad=getComputedStyle(list),row=Math.max(tall(rows[0]),shares.querySelector('[data-spend]')?shareRow:0),chrome=recent.offsetHeight-list.offsetHeight+parseFloat(pad.paddingTop)+parseFloat(pad.paddingBottom);
  // Mínimo dos filas: en ventanas más bajas la página se desplaza en lugar de apretar la lista.
  const height=Math.max(chrome+row*2,recent.offsetHeight+spare);
  const fit=Math.max(2,Math.min(rows.length,Math.floor((height-chrome)/row)));

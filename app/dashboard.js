@@ -182,7 +182,7 @@ function recentMovementRows(txs) {
 // Estilo común de los gráficos
 function chartTheme(){
   Chart.defaults.font.family = cssVar('--font-body') || 'system-ui, sans-serif';
-  Chart.defaults.color = cssVar('--muted');
+  Chart.defaults.color = cssVar('--subtle');
   Chart.defaults.animation.duration=reduceMotion()?0:MOTION.data;
   Chart.defaults.animation.easing=MOTION.dataEasing;
   Chart.defaults.transitions.active.animation.duration=reduceMotion()?0:MOTION.fast;
@@ -442,7 +442,7 @@ function renderCharts(txs,previous){
       datasets.forEach((d,i)=>Object.assign(chBars.data.datasets[i],d));
       chBars.options.plugins.tooltip.callbacks.title = title;
       chBars.options.scales.x.ticks.callback = monthTick;
-      chBars.options.scales.x.ticks.color=chBars.options.scales.y.ticks.color=cssVar('--muted');
+      chBars.options.scales.x.ticks.color=chBars.options.scales.y.ticks.color=cssVar('--subtle');
       Object.assign(chBars.options.scales.y, yRange);
       chBars.$tick = monthTick;
       chBars.update(chartMorph && !reduceMotion() ? undefined : 'none');
@@ -461,8 +461,8 @@ function renderCharts(txs,previous){
       plugins:{...(bars ? {} : {softEdges:{fade:false,glow:true}}),legend:{display:false},tooltip:{filter:item=>item.raw!=null,...(bars ? {yAlign:'center',caretPadding:({chart}) => bandWidth(chart)/2} : {}),callbacks:{title,labelColor:ctx=>({borderColor:ctx.chart.options.plugins.tooltip.bodyColor,backgroundColor:ctx.dataset.borderColor}),label:ctx=>` ${ctx.dataset.label}: ${fmt(ctx.parsed.y)}`,
         footer:items=>items.length===2?`${tr('Diferencia')}: ${fmt(items[0].parsed.y-items[1].parsed.y)}`:''}}},
       scales:{
-        x:{display:bars,offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--muted'),maxRotation:0,callback:monthTick,font:{size:12}}},
-        y:{...yRange,display:bars,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},afterBuildTicks:trimTicks,ticks:{color:cssVar('--muted'),callback:compactS,maxTicksLimit:4,padding:8,font:{size:12}}}
+        x:{display:bars,offset:true,grid:{display:false},border:{display:false},ticks:{color:cssVar('--subtle'),maxRotation:0,callback:monthTick,font:{size:12}}},
+        y:{...yRange,display:bars,grid:bars ? chartGrid('--bg') : {display:false},border:{display:false},afterBuildTicks:trimTicks,ticks:{color:cssVar('--subtle'),callback:compactS,maxTicksLimit:4,padding:8,font:{size:12}}}
       }}
   });
   chBars.$signature = signature;
@@ -494,7 +494,7 @@ const monthBand = {id:'monthBand', beforeDraw(chart) {
 const insideMonths = {id:'insideMonths', afterDatasetsDraw(chart) {
   const {ctx, chartArea:{left, right, bottom}, scales:{x}} = chart, tick = chart.$tick;
   if (!tick) return;
-  ctx.save(); ctx.fillStyle = cssVar('--muted'); ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.save(); ctx.fillStyle = cssVar('--subtle'); ctx.font = `400 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
   chart.data.labels.forEach((_, i) => { const text = tick(i), half = ctx.measureText(text).width / 2 + 16; if (text) ctx.fillText(text, Math.max(left + half, Math.min(right - half, x.getPixelForValue(i))), bottom - 14); });
   ctx.restore();
 }};
@@ -520,11 +520,11 @@ const insideScale = {id:'insideScale',
     ctx.save(); ctx.strokeStyle = cssVar('--border'); ctx.setLineDash([2, 4]);
     scaleSteps(chart).forEach(([, py]) => { ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); });
     ctx.restore();
-    ctx.save(); ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.font = `400 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
     scaleSteps(chart).forEach(([v, py]) => {
       const text = compactS(v), w = ctx.measureText(text).width + 12;
-      ctx.fillStyle = cssVar('--bg'); ctx.beginPath(); ctx.roundRect(left + 12, py - 10, w, 20, 10); ctx.fill();
-      ctx.fillStyle = cssVar('--muted'); ctx.fillText(text, left + 18, py);
+      ctx.fillStyle = cssVar('--surface'); ctx.beginPath(); ctx.roundRect(left + 12, py - 10, w, 20, 10); ctx.fill();
+      ctx.fillStyle = cssVar('--subtle'); ctx.fillText(text, left + 18, py);
     });
     ctx.restore();
   }};
@@ -658,9 +658,9 @@ const planLimit = {id:'planLimit', afterDatasetsDraw(chart) {
   const {ctx, chartArea:{left, right}, scales:{y}} = chart, py = y.getPixelForValue(chart.$plan.limit), text = `${L('Presupuesto', 'Budget')} ${fmt(chart.$plan.limit)}`;
   ctx.save(); ctx.strokeStyle = cssVar('--muted'); ctx.globalAlpha = .7; ctx.setLineDash([2, 4]);
   ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke(); ctx.globalAlpha = 1;
-  ctx.font = `500 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
+  ctx.font = `400 12px ${cssVar('--font-body') || 'sans-serif'}`; ctx.textBaseline = 'middle';
   ctx.fillStyle = cssVar('--surface'); ctx.beginPath(); ctx.roundRect(left + 10, py - 10, ctx.measureText(text).width + 12, 20, 10); ctx.fill();
-  ctx.fillStyle = cssVar('--muted'); ctx.fillText(text, left + 16, py); ctx.restore();
+  ctx.fillStyle = cssVar('--subtle'); ctx.fillText(text, left + 16, py); ctx.restore();
 }};
 
 // Presupuesto o Actividad en la misma tarjeta; la elección queda en este dispositivo.

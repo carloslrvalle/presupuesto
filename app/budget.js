@@ -553,7 +553,7 @@ function iconFor(icon){ // dibuja el ícono como se verá en su marco
 function paintPreview(){
   const p = $('#iconPreview'); p.innerHTML = iconFor(previewIcon || '❔');
   p.style.background = frameBg();
-  p.style.color = frameCfg && !frameCfg.soft ? inkOn(frameCfg.color || '#4f46e5') : '';
+  p.style.color = frameCfg && !frameCfg.soft ? themeForeground('#ffffff', frameCfg.color || '#4f46e5') : '';
   p.style.boxShadow = frameCfg && !frameCfg.soft ? 'inset 0 0 0 1px rgba(127,127,127,.25)' : '';
   p.classList.remove('pop'); void p.offsetWidth; p.classList.add('pop');
 }

@@ -145,7 +145,7 @@ function renderAnalysisChart(){
   const values=analysisValues(),color=cssVar(metric.color);
   const background=cssVar('--bg');
   const seriesKey=JSON.stringify([activeProfile,data.months[0],analysisMetric,analysisChartMode]);
-  const chartKey=JSON.stringify([seriesKey,phone,reduceMotion(),indices,values,color,isDarkUI(),...['--surface','--text','--muted','--bg','--border'].map(cssVar)]);
+  const chartKey=JSON.stringify([seriesKey,phone,reduceMotion(),indices,values,color,isDarkUI(),...['--surface','--text','--subtle','--bg','--border'].map(cssVar)]);
   if (chYear?.$analysisKey === chartKey){
     if(chYear.$analysisMonth !== analysisSelectedMonth){
       chYear.$analysisMonth=analysisSelectedMonth;
@@ -241,7 +241,7 @@ function renderAnalysisChart(){
         const selectedIndex=indices.findIndex(index=>data.months[index]===analysisSelectedMonth);
         if(phone&&labels.length>8&&value!==selectedIndex&&(value%2||Math.abs(value-selectedIndex)===1))return '';
         return this.getLabelForValue(value);
-      },color:ctx=>data.months[indices[ctx.index]]===analysisSelectedMonth?cssVar('--text'):cssVar('--muted'),font:ctx=>({size:phone?11:12,weight:data.months[indices[ctx.index]]===analysisSelectedMonth?600:400}),padding:10}},
+      },color:ctx=>data.months[indices[ctx.index]]===analysisSelectedMonth?cssVar('--text'):cssVar('--subtle'),font:ctx=>({size:phone?11:12,weight:data.months[indices[ctx.index]]===analysisSelectedMonth?600:400}),padding:10}},
         y:{min:domainMin,max:domainMax,afterBuildTicks:trimTicks,grid:chartGrid('--bg'),border:{display:false},ticks:{precision:2,callback:value=>percentage?Number(value).toLocaleString('es-PE',{maximumFractionDigits:1})+'%':value&&Math.abs(value)<1?fmt(value):compactS(value),maxTicksLimit:phone?4:5,font:{size:phone?11:12},padding:8}}}
   };
   if(chYear){

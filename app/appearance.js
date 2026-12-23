@@ -11,10 +11,10 @@ const R = (...c) => c;
 // Historial: seis temas desde 1.10.86, con Vercel como base. Desde 1.10.138 solo se exponen Claro y Oscuro.
 function neutralPalette(dark){
  const bg=dark?'#09090b':'#ffffff',surface=dark?'#121214':'#ffffff',text=dark?'#ededef':'#18181b',muted=dark?'#a1a1aa':'#52525b',secondary=dark?'#1f1f23':'#f3f3f5',border=dark?'#27272a':'#e4e4e7';
- return {background:bg,foreground:text,card:surface,'card-foreground':text,popover:surface,'popover-foreground':text,primary:text,'primary-foreground':bg,secondary,'secondary-foreground':text,muted:secondary,'muted-foreground':muted,accent:secondary,'accent-foreground':text,destructive:dark?'#ee7a9a':'#ba135a','destructive-foreground':'#ffffff',border,input:border,ring:muted,'chart-1':dark?'#ff9b9b':'#db666a','chart-2':dark?'#77ddb1':'#319e77','chart-3':dark?'#91c5ff':'#528dce','chart-4':text,'chart-5':dark?'#c3abff':'#9670d1',radius:'0.5rem',sidebar:bg,'sidebar-foreground':text,'sidebar-primary':text,'sidebar-primary-foreground':bg,'sidebar-accent':secondary,'sidebar-accent-foreground':text,'sidebar-border':border,'sidebar-ring':muted,'shadow-opacity':'.08','shadow-blur':'3px','shadow-spread':'0px','shadow-offset-x':'0px','shadow-offset-y':'1px'};
+ // Ingresos y saldo van un paso más claros que gastos y ahorro: con daltonismo rojo-verde se distinguen por luminosidad (ΔE ≥ 6,7 entre todos).
+ return {background:bg,foreground:text,card:surface,primary:text,'primary-foreground':bg,muted:secondary,'muted-foreground':muted,accent:secondary,destructive:dark?'#ee6c98':'#b8165e',border,ring:muted,'chart-1':dark?'#f48e83':'#c6564d','chart-2':dark?'#71dcba':'#2da181','chart-3':dark?'#93cafb':'#4f95d7','chart-5':dark?'#bb9cee':'#8d63c0',radius:'0.5rem','shadow-opacity':'.08','shadow-blur':'3px','shadow-spread':'0px','shadow-offset-x':'0px','shadow-offset-y':'1px'};
 }
 const THEMES=['light','dark'].map(mode=>({id:mode,name:mode==='dark'?'Oscuro':'Claro',mode,accent:mode==='dark'?'#ededef':'#18181b',c:R('#8b829c','#b67a65','#6398a6','#ad4056','#698a73','#b0966b','#8f819d','#82755f','#b44c60','#6d7d91','#8b8b8b','#5b8c71','#9b875d','#8a7994','#688898','#798595'),palette:{light:neutralPalette(false),dark:neutralPalette(true)}}));
-const PALETTE_KEYS = [...new Set(THEMES.flatMap(t => Object.keys(t.palette?.light || {})))];
 function themeName(t){return t.name;}
 function themePalette(t, dark = isDarkUI()){ return t.palette?.[dark ? 'dark' : 'light']; }
 function themeUi(t, dark){
@@ -227,39 +227,39 @@ function saveFinanceColors(preference){
   return true;
 }
 
+// Con «más contraste» en el sistema, las tintas suben de 4,65:1 a 7:1.
+const moreContrast=matchMedia('(prefers-contrast:more)');
+moreContrast.addEventListener('change',()=>renderAll());
 function applyThemeVars(){
   const r=oklchStyle(document.documentElement.style), t=curTheme(), dark=isDarkUI();
   // Superficies propias del tema: ui en oscuro, uiLight en claro; texto y texto secundario son opcionales.
   const ui=themeUi(t,dark),uiMap=[['--bg','bg'],['--surface','surface'],['--surface-2','s2'],['--border','border'],['--text','text'],['--muted','muted']];
   for(const [key,field] of uiMap){if(ui?.[field])r.setProperty(key,ui[field]);else r.removeProperty(key);}
-  const palette = themePalette(t, dark);
-  for (const key of PALETTE_KEYS){
-    if (palette?.[key]) r.setProperty('--color-'+key, palette[key]);
-    else r.removeProperty('--color-'+key);
-  }
+  const palette = themePalette(t, dark), textMin = moreContrast.matches ? 7 : 4.65;
   for (const key of ['--ring','--radius','--shadow-sm','--destructive-ink']) r.removeProperty(key);
   if (palette){
     r.setProperty('--ring', palette.ring);
     r.setProperty('--radius', palette.radius);
-    r.setProperty('--muted',fitThemeColor(palette['muted-foreground'],[palette.background,palette.card,palette.muted,palette.popover],4.65));
+    r.setProperty('--muted',fitThemeColor(palette['muted-foreground'],[palette.background,palette.card,palette.muted],textMin));
     if (palette['shadow-blur']) r.setProperty('--shadow-sm', palette['shadow-offset-x']+' '+palette['shadow-offset-y']+' '+palette['shadow-blur']+' '+palette['shadow-spread']+' oklch(0 0 0 / '+palette['shadow-opacity']+')');
   }
   const surface=ui.surface, textSurfaces=[surface,ui.s2,ui.bg];
+  // Texto terciario (rótulos de gráficos, ejemplos en campos): el gris más suave que aún se lee sobre la tarjeta.
+  r.setProperty('--subtle',fitThemeColor(mixHex(palette['muted-foreground'],surface,.5),surface,textMin));
   for(const [role,,key] of FINANCE_COLOR_ROLES){
     const base = fitThemeColor(palette[key], surface);
     const soft = mixHex(base, surface, dark ? .84 : .88);
-    const ink = fitThemeColor(base, [...textSurfaces, soft], 4.65);
+    const ink = fitThemeColor(base, [...textSurfaces, soft], textMin);
     const series = financialChartColor(financeColors.colors[role] || palette[key], surface);
     const tint = mixHex(series, surface, dark ? .84 : .88);
     r.setProperty('--'+role+'-chart',series);
     r.setProperty('--'+role+'-soft',soft);
     r.setProperty('--'+role,ink);
-    r.setProperty('--'+role+'-figure',fitThemeColor(series,[...textSurfaces,tint],financeColors.tone==='strong'?5.5:4.65));
+    r.setProperty('--'+role+'-figure',fitThemeColor(series,[...textSurfaces,tint],Math.max(textMin,financeColors.tone==='strong'?5.5:0)));
     r.setProperty('--'+role+'-figure-soft',tint);
-    r.setProperty('--on-'+role,themeForeground('#ffffff',ink));
   }
   // Destructivo y errores: tono propio, a más de 15° del gasto, con la misma regla de contraste.
-  const dangerBase=fitThemeColor(palette.destructive,surface), dangerSoft=mixHex(dangerBase,surface,dark?.84:.88), danger=fitThemeColor(dangerBase,[...textSurfaces,dangerSoft],4.65);
+  const dangerBase=fitThemeColor(palette.destructive,surface), dangerSoft=mixHex(dangerBase,surface,dark?.84:.88), danger=fitThemeColor(dangerBase,[...textSurfaces,dangerSoft],textMin);
   r.setProperty('--destructive',danger);
   r.setProperty('--destructive-soft',dangerSoft);
   r.setProperty('--destructive-ink',themeForeground('#ffffff',danger));
@@ -267,7 +267,7 @@ function applyThemeVars(){
 
 function applyAccent(){
  const r=oklchStyle(document.documentElement.style),p=themePalette(curTheme());
- for(const [key,value] of Object.entries({'--primary':p.primary,'--primary-fill':p.primary,'--primary-soft':p.accent,'--on-primary':p['primary-foreground'],'--accent':p.primary,'--accent-bg':p.accent,'--accent-ink':p.primary}))r.setProperty(key,value);
+ for(const [key,value] of Object.entries({'--primary':p.primary,'--primary-soft':p.accent,'--on-primary':p['primary-foreground']}))r.setProperty(key,value);
 }
 // El nombre se edita en Ajustes: en la cabecera era fácil cambiarlo por accidente.
 nameInput.addEventListener('keydown', e => {

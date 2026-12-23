@@ -958,7 +958,7 @@ function mobileTrendSvg(width, height, kinds, periods, label, limit = 0){
   const svg = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
     <defs><clipPath id="mobileHomeOverExpense"><path d="${lines[0].path} V0 H0 Z"/></clipPath>${lines.map(({kind, color, high}) =>
       `<linearGradient id="mobileHomeFade-${kind}" x1="0" x2="0" y1="${Math.min(y(high), y(0) - 1)}" y2="${y(0)}" gradientUnits="userSpaceOnUse">${washStops(color)}</linearGradient>`).join('')}</defs>
-    ${periods.map((_, i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x(i)} ${top}V${height - 34}" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${periods.map((_, i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x(i)} ${Math.min(height - 34, ...lines.map(({points}) => points[i].y))}V${height - 34}" vector-effect="non-scaling-stroke"/>`).join('')}
     ${lines.map(({kind, path}, s) => `<path class="mobile-weekly-area" d="${path} V${y(0)} H0 Z" fill="url(#mobileHomeFade-${kind})"${s ? ' clip-path="url(#mobileHomeOverExpense)"' : ''}/>`).join('')}
     ${steps.map(([, at]) => `<path class="mobile-home-grid" d="M0 ${at}H${width}" vector-effect="non-scaling-stroke"/>`).join('')}
     ${limit ? `<path class="mobile-home-limit" d="M0 ${y(limit)}H${width}" vector-effect="non-scaling-stroke"/>` : ''}

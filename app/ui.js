@@ -203,8 +203,6 @@ function iconHTML(icon){
   if (!isV(icon)) return esc(icon);
   return svgIcon(icon.slice(4), 'currentColor');
 }
-// Tinta legible sobre un fondo sólido (marco de logo)
-const inkOn = bg => hexLum(bg) > .45 ? '#1b2232' : '#ffffff';
 const iconText = c => isV(c.icon) ? c.name : c.icon + ' ' + c.name; // para <option> y leyendas de gráficos
 // Íconos de la interfaz (pestañas, tarjetas): emoji o vectorial según Ajustes
 const UI_MAP = {'👥':'users','🔤':'type','📊':'chart-pie','🧾':'receipt','🎯':'target','🔁':'repeat','🐷':'piggy-bank','📈':'chart-line','🏷️':'tags','⚙️':'settings','⬇️':'arrow-down','⬆️':'arrow-up','⚖️':'scale','🔮':'telescope','💸':'trending-down','💰':'wallet','💾':'save','☁️':'cloud','💳':'credit-card','🧹':'triangle-alert','🎨':'palette','📥':'download','❓':'circle-help','🗑️':'trash-2'};

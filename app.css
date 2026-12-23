@@ -5639,7 +5639,7 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
  /* La tarjeta común de PC: borde, 24 px de radio, 16 px de relleno y 12 px entre tarjetas. */
  :root{--radius-card:24px;--section-card-pad:16px;--section-card-gap:12px;--card-lift:0 1px 2px oklch(.21008 .03176 264.66 / .05),0 4px 12px -4px oklch(.21008 .03176 264.66 / .07)}
  html[data-mode=dark]{--card-lift:0 1px 2px oklch(0 0 0 / .4),0 6px 16px -8px oklch(0 0 0 / .5)}
- html #tab-dashboard .dashboard-kpis::before,html :is(#tab-dashboard .dashboard-kpis>.metric-disclosure,#planCard,#tab-dashboard>#tab-movs,#mobileBudgetGauge,.mobile-budget-card,#tab-budget .bud-side>.card,#tab-goals .goal-card:not(.completed),#tab-goals .goal-done-group,#tab-shop .shop-summary,#tab-shop .shop-list,#tab-analysis>.analysis-explorer,#analysisCategoryDetail,#expenseCategories,#incomeCategories,#bothBody>.period-overview,#bothBody .both-kpis>.kpi,#bothBody .grid2.top>*,#bothExtra,#tab-settings .settings-home){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--card-lift)}
+ html #tab-dashboard .dashboard-kpis::before,html :is(#tab-dashboard .dashboard-kpis>.metric-disclosure,#tab-dashboard>#tab-movs,#mobileBudgetGauge,.mobile-budget-card,#tab-budget .bud-side>.card,#tab-goals .goal-card:not(.completed),#tab-goals .goal-done-group,#tab-shop .shop-summary,#tab-shop .shop-list,#tab-analysis>.analysis-explorer,#analysisCategoryDetail,#expenseCategories,#incomeCategories,#bothBody>.period-overview,#bothBody .both-kpis>.kpi,#bothBody .grid2.top>*,#bothExtra,#tab-settings .settings-home){border:1px solid var(--border);border-radius:var(--radius-card);background:var(--surface);box-shadow:var(--card-lift)}
  html :is(#tab-dashboard>#tab-movs,#mobileBudgetGauge,.mobile-budget-card,#tab-budget .bud-side>.card,#tab-analysis>.analysis-explorer,#expenseCategories,#incomeCategories,#bothBody>.period-overview,#bothBody .grid2.top>*){margin:0;padding:var(--section-card-pad)}
 
  /* Inicio: el selector filtra gráfico y lista, así que va fuera. Debajo, la tarjeta de la serie, Saldo y Ahorro lado a lado, y Movimientos. */
@@ -5894,28 +5894,8 @@ html[dir=rtl] .pc-chip{unicode-bidi:isolate;direction:ltr}
 /* La muestra de Gastos va a trazos, como su curva. */
 .evo-tools:not(:has(.evo-view[data-view=bar])) .evo-legend>span:last-child::before{background:repeating-linear-gradient(90deg,var(--c) 0 5px,transparent 5px 8px)}
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
- #tab-dashboard .dashboard-kpis>#planCard{grid-area:4/1/auto/-1;min-width:0;margin:var(--section-card-gap) 0 0;padding:var(--section-card-pad)}
- #planCard .dashboard-chart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 4px}
- #planCard .dashboard-chart-heading>.section-title{margin:0}
- /* La barra inferior ya lleva a Presupuesto: en la cabecera queda solo el selector, con 44 px de toque. */
- #planGo{display:none}
- #planCard .evo-view{position:relative;display:flex;padding:2px;border-radius:var(--radius-pill);background:var(--surface-2)}
- #planCard .evo-view::before{content:"";position:absolute;top:2px;inset-inline-start:2px;width:40px;height:32px;border-radius:var(--radius-pill);background:var(--surface);box-shadow:var(--shadow);transition:transform var(--motion-panel) var(--motion-spring)}
- #planCard .evo-view[data-view=act]::before{transform:translateX(40px)}
- #planCard .evo-view>button{position:relative;display:grid;place-items:center;width:44px;height:44px;margin:-6px -2px;padding:0;border:0;background:none;color:var(--muted)}
- #planCard .evo-view>button[aria-pressed=true]{color:var(--text)}
- #planCard .evo-view>button .vi{width:16px;height:16px}
- .pc-view[inert]{display:none}
- .pc-facts{gap:8px 20px}
- #activityCard .pc-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- #activityCard .pc-facts dd>small{display:block;margin:0}
- #planCard .pc-main>.value{font-size:1.5rem;letter-spacing:-.02em}
- .pc-facts dt{line-height:1.4}
- #tab-dashboard .dashboard-kpis>.metric-disclosure:not(#_){grid-row:5}
- #tab-dashboard .dashboard-kpis[data-home-kind=both]>#planCard{grid-row:5}
- #tab-dashboard .dashboard-kpis[data-home-kind=both]>.metric-disclosure:not(#_){grid-row:6}
- html[data-large-text] #tab-dashboard .dashboard-kpis>.metric-disclosure.k-save:not(#_){grid-row:7}
- html[data-large-text] .pc-facts{grid-template-columns:minmax(0,1fr)}
+ /* 1.10.288: el Inicio del teléfono no lleva esta tarjeta; su gráfica ya marca el presupuesto. */
+ #planCard{display:none}
  .mobile-home-limit{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 5;opacity:.7}
  #tab-dashboard .mobile-home-scale.limit{inset-inline:auto calc(var(--page-gutter) - 6px);color:var(--text)}
 }

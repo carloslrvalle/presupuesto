@@ -432,12 +432,6 @@ function focusMobileHistory(){
 }
 positionMobileHistory();
 mobileLayout.addEventListener('change', positionMobileHistory);
-// «Presupuesto» es la misma tarjeta en las dos plataformas: en PC junto a la evolución; en el teléfono, bajo la gráfica.
-const planCardHome = document.createComment('Posición de Presupuesto en escritorio');
-$('#planCard').before(planCardHome);
-function positionPlanCard(){ if (mobileLayout.matches) mobileHomeChart.after($('#planCard')); else planCardHome.after($('#planCard')); }
-positionPlanCard();
-mobileLayout.addEventListener('change', positionPlanCard);
 // El foco nativo de WebKit puede quedar dentro de la reserva de la barra fija.
 function keepMobileFocusAboveDock({target}){
   if (!mobileLayout.matches || !target.matches(':focus-visible')) return;

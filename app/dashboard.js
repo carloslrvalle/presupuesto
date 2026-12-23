@@ -110,8 +110,8 @@ function renderDashboard(){
     savingsValue.removeAttribute('aria-label');
   }
   renderDashboardKpis({m,inc,bInc,bExp,pInc,pExp,pp,cash,closing,closed,sv});
-  renderPlanCard({m,exp,bExp,pExp,daysLeft,closing,closed});
-  renderActivity(false);
+  // La tarjeta Presupuesto / Actividad es solo de PC.
+  if (!mobileLayout.matches) { renderPlanCard({m,exp,bExp,pExp,daysLeft,closing,closed}); renderActivity(false); }
 
   const before = planCompare(m), {pm, cut} = before;
   $('#kBalancePreview').innerHTML = deltaTxt(cash.total, before.balance, 'balance', pm, cut) || 'Al cierre del período';
@@ -584,7 +584,6 @@ function renderPlanCard({m, exp, bExp, pExp, daysLeft, closing, closed}){
   const left = bExp - exp, free = left - pExp, over = left < -.005, none = bExp <= 0, main = $('#planLeft'), chip = $('#planChip');
   $('#planView').dataset.empty = none ? '1' : '';
   syncPlanView();
-  $('#planCardMeter').innerHTML = mobileLayout.matches ? budgetMeter(bExp, exp) : '';
   if (none) {
     main.textContent = ''; main.removeAttribute('aria-label');
     chPlan?.destroy(); chPlan = null;
@@ -616,8 +615,7 @@ const planSpan = m => cycleView() ? cyclePeriod(m) : {start:`${m}-01`, end:`${m}
 let chPlan = null;
 function renderPlanChart(m, limit){
   const wrap = $('#planChart');
-  // En el teléfono la gráfica de Inicio ya compara el gasto con el presupuesto.
-  if (mobileLayout.matches || !loadChartFor(wrap)) return;
+  if (!loadChartFor(wrap)) return;
   chartTheme();
   const {start, end} = planSpan(m), days = [], byDay = {};
   for (let d = start; d <= end; d = dateOffset(d, 1)) days.push(d);

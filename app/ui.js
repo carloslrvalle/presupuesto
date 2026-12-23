@@ -877,7 +877,9 @@ tabBar.addEventListener('click', e => {
 // Cifras recalculadas en su sitio: el texto final se escribe de inmediato, sin efecto.
 function tickChanges(root, selector, render){ render(); }
 // Hojas inferiores en teléfono: arrastrar el asa o la cabecera hacia abajo equivale a Esc (respeta diálogos que impiden cancelar).
+// En el ítem de compras la foto y los campos ocupan casi toda la hoja: también se cierra tirando de ellos si el contenido está arriba.
 (() => {
+  const pullSheet = $('#shopDialog');
   const phone = matchMedia('(max-width:700px), (max-width:960px) and (max-height:500px) and (pointer:coarse)');
   let drag = null;
   function stopSheet(dialog, keepPosition = false){
@@ -951,24 +953,53 @@ function tickChanges(root, selector, render){ render(); }
   document.addEventListener('pointerdown', event => {
     if (!phone.matches || event.button>0 || drag || (event.isTrusted && !event.isPrimary)) return;
     const dialog = event.target.closest('dialog[open]');
-    if (!dialog || outsideDialog(event,dialog) || event.target.closest('button,input,select,textarea,a,label,[contenteditable]')) return;
-    const handle = event.target.closest('.dlg-head,.pp-h,.shop-hero') || (event.target === dialog ? dialog : null);
+    if (!dialog || outsideDialog(event,dialog)) return;
+    const pull = event.pointerType === 'touch' && dialog === pullSheet && !event.target.closest('.dlg-head') && atTop(event.target);
+    if (!pull && event.target.closest('button,input,select,textarea,a,label,[contenteditable]')) return;
+    const handle = pull ? event.target : event.target.closest('.dlg-head,.pp-h,.shop-hero') || (event.target === dialog ? dialog : null);
     if (!handle) return;
     const {transform,translate} = getComputedStyle(dialog);
     const y = translate.split(' ')[1] || '0';
     const offset = y.endsWith('%') ? parseFloat(y)*dialog.offsetHeight/100 : parseFloat(y);
     const position = dialog._sheetMotion?.position ?? ((transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42)+offset);
-    stopSheet(dialog, true);
-    dialog.classList.add('sheet-dragging');
-    placeSheet(dialog, position);
-    drag = {dialog, handle, id:event.pointerId, startY:event.clientY, startX:event.clientX, startPosition:position, position, moved:false, samples:[{time:event.timeStamp,position}]};
-    if (event.isTrusted) handle.setPointerCapture(event.pointerId);
+    drag = {dialog, handle, pull, id:event.pointerId, startY:event.clientY, startX:event.clientX, startPosition:position, position, moved:false, samples:[{time:event.timeStamp,position}]};
+    // Al tirar del contenido, la hoja no se toca hasta que el dedo baja: así un toque sigue enfocando el campo.
+    if (!pull || dialog._sheetMotion) beginDrag();
+    if (event.isTrusted && !pull) handle.setPointerCapture(event.pointerId);
   });
+  function atTop(node){
+    for (; node && node !== pullSheet; node = node.parentElement) if (node.scrollTop > 0) return false;
+    return true;
+  }
+  function beginDrag(){
+    drag.begun = true;
+    stopSheet(drag.dialog, true);
+    drag.dialog.classList.add('sheet-dragging');
+    placeSheet(drag.dialog, drag.position);
+  }
+  // El navegador desplaza el contenido salvo que el primer movimiento vaya hacia abajo. Solo en esta hoja: no puede ser pasivo.
+  pullSheet.addEventListener('touchmove', event => {
+    if (!drag?.pull) return;
+    if (!drag.moved){
+      const touch = event.touches[0], dy = touch.clientY-drag.startY, dx = Math.abs(touch.clientX-drag.startX);
+      if (!dy && !dx) return;
+      if (event.touches.length>1 || dy<=0 || dx>dy){
+        const {dialog, position, begun} = drag;
+        drag = null;
+        if (begun) springSheet(dialog,position,0,false);
+        return;
+      }
+    }
+    if (event.cancelable) event.preventDefault();
+  }, {passive:false});
   document.addEventListener('pointermove', event => {
     if (!drag || event.pointerId !== drag.id) return;
-    const distance = event.clientY-drag.startY;
-    if (!drag.moved && (Math.abs(distance)<8 || Math.abs(distance)<Math.abs(event.clientX-drag.startX))) return;
-    drag.moved = true;
+    let distance = event.clientY-drag.startY;
+    if (!drag.moved){
+      if (Math.abs(distance)<8 || Math.abs(distance)<Math.abs(event.clientX-drag.startX) || (drag.pull && distance<0)) return;
+      drag.moved = true;
+      if (drag.pull){ drag.startY = event.clientY; distance = 0; if (!drag.begun) beginDrag(); }
+    }
     const height = drag.dialog.offsetHeight;
     let position = drag.startPosition+distance;
     if (position<0) position = position*height*.55/(height+.55*Math.abs(position));
@@ -987,6 +1018,7 @@ function tickChanges(root, selector, render){ render(); }
     if (!cancelled) recordPosition(event,current.position);
     drag = null;
     if (current.handle.hasPointerCapture(current.id)) current.handle.releasePointerCapture(current.id);
+    if (current.pull && !current.begun) return;
     const first = current.samples[0], last = current.samples.at(-1);
     const startTime = Math.max(first.time,last.time-80);
     const second = current.samples[1] || first;
@@ -995,7 +1027,8 @@ function tickChanges(root, selector, render){ render(); }
     const elapsed = Math.max(1,last.time-startTime);
     const velocity = cancelled ? 0 : (last.position-startPosition)*1000/elapsed;
     const projected = current.position+(velocity/1000)*.998/(1-.998);
-    const wantsClose = !cancelled && current.moved && current.position>10 && projected>current.dialog.offsetHeight*.5;
+    // Con algo escrito, tirar del contenido no descarta el borrador: la hoja vuelve a su sitio.
+    const wantsClose = !cancelled && current.moved && !(current.pull && current.dialog._draft) && current.position>10 && projected>current.dialog.offsetHeight*(current.pull ? .3 : .5); // desde un campo queda menos recorrido que desde la cabecera
     const dismiss = wantsClose && current.dialog.dispatchEvent(new Event('cancel',{cancelable:true}));
     springSheet(current.dialog,current.position,velocity,dismiss);
   }

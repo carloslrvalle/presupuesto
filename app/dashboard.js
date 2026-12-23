@@ -119,16 +119,16 @@ function renderDashboard(){
   if (mobileLayout.matches){
     if (movView==='cal') renderMobileHomeChart(txOfMonth(m),'month');
     else if (!dirty.has('movs')) renderMovs(false);
-    renderBalanceTrends(trendPeriods(txs, planTx(pm)));
+    renderBalanceTrends(trendPeriods(txs), waiting);
     if (activeTab()==='dashboard') loadChartFor(); // Prepara el script sin crear los gráficos de PC ocultos.
     return;
   }
 
-  const previous = planTx(pm);
   $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(before.txs.filter(t=>t.type==='income')), 'income', pm, cut) || 'Aún sin ingresos';
   $('#kExpensePreview').innerHTML = deltaTxt(exp, spendSum(before.txs), 'expense', pm, cut) || 'Aún sin gastos';
   $('#topExp').innerHTML = recentMovementRows(txs);
-  renderCharts(txs, previous);
+  renderSpend(m);
+  renderCharts(txs, waiting);
 }
 
 // Medidor del presupuesto (Presupuesto en PC y móvil), adaptado del Spending Meter de Motion Brew: 10 píldoras de un 10 %.
@@ -176,6 +176,27 @@ function recentMovementRows(txs) {
       <span class="dashboard-activity-amount">${sign} ${fmt(t.amount)}</span>
     </button>`;
   }).join('') : emptyBox('receipt', 'Aún no hay movimientos registrados en este período.', 'tx', 'Nuevo movimiento');
+}
+
+// En qué se fue: las categorías con más gasto del período y su parte del total. desktop.js decide cuántas caben, junto a los recientes.
+let spendShares = {};
+function renderSpend(m){
+  const rows = budgetRows(m, 'expense').filter(r => !r.saving && r.real > .005).sort((a, b) => b.real - a.real), total = rows.reduce((n, r) => n + r.real, 0), before = spendShares, list = $('#spendList');
+  spendShares = {};
+  list.innerHTML = rows.slice(0, 12).map(({c, real}) => {
+    const share = real / total * 100, tag = c.id ? 'button' : 'div', key = c.id || '';
+    spendShares[key] = share;
+    return `<${tag} class="${c.id ? 'prow link ' : ''}dashboard-activity-row" data-spend="${esc(key)}"${c.id ? ` type="button" data-go-cat="${esc(c.id)}" title="${L('Ver detalle de la categoría', 'See category details')}"` : ''}>
+      <span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
+      <span class="dashboard-activity-copy"><b>${esc(c.name)}</b><span class="spend-bar" aria-hidden="true"><i style="width:${share.toFixed(2)}%"></i></span></span>
+      <span class="dashboard-activity-amount">${fmt(real)}<small>${pctTxt(share)}</small></span>
+    </${tag}>`;
+  }).join('') || emptyBox('receipt', L('Aún no hay gastos en este período.', 'No spending in this period yet.'));
+  // Al cambiar de mes o de datos, cada barra parte de lo que ya mostraba esa categoría.
+  if (activeTab() === 'dashboard') list.querySelectorAll('[data-spend]').forEach(row => {
+    const from = before[row.dataset.spend] || 0, to = spendShares[row.dataset.spend];
+    if (Math.abs(from - to) > .01) motionAnimate(row.querySelector('i'), [{transform:`scaleX(${from / to})`}, {transform:'none'}], 'data');
+  });
 }
 
 // Estilo común de los gráficos
@@ -342,7 +363,7 @@ function renderMetricTrend(id, data, role, labels) {
     const {x,y} = runs.at(-1).at(-1);
     paths.push(`<path class="metric-trend-end" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`);
   }
-  const values = data.map((v,i)=>`${labels[i]}: ${v == null ? 'sin datos' : role === 'savings' ? pctTxt(v) : fmt(v)}`).join(', ');
+  const values = data.map((v,i)=>`${labels[i]}: ${v == null ? tr('sin datos') : role === 'savings' ? pctTxt(v) : fmt(v)}`).join(', ');
   trend.innerHTML = `<svg viewBox="0 0 200 64" preserveAspectRatio="none" shape-rendering="geometricPrecision" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1">${TREND_WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:currentColor;stop-opacity:${alpha}"/>`).join('')}</linearGradient>${tail ? `<linearGradient id="tail-${id}" gradientUnits="userSpaceOnUse" x1="${tail - 44}" x2="${tail}"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="end-${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="64"><path d="M0 0H200V64H0z" fill="url(#tail-${id})"/></mask>` : ''}</defs>${tail ? `<g mask="url(#end-${id})">${paths.join('')}</g>` : paths.join('')}</svg>`;
   if (activeTab() === 'dashboard') revealTrend(trend.firstChild);
 }
@@ -351,19 +372,22 @@ function revealTrend(plot) {
   return motionAnimate(plot, [{opacity:.5,clipPath:'inset(0 100% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
 }
 
-// Los últimos seis períodos, desde el primero con datos.
-function trendPeriods(txs,previous){
+// Los últimos seis períodos, desde el primero con datos. Con el período abierto, todos llegan solo hasta el mismo día, como las variaciones: medio mes contra meses enteros siempre parece una caída.
+function trendPeriods(txs){
+  const today = todayISO(), open = currentMonth === planCurrentMonth();
   const periods = Array.from({length:6}, (_,i) => {
-    const month = shiftMonth(currentMonth,i-5);
-    return {month, items:i===5 ? txs : i===4 ? previous : planTx(month)};
+    const month = shiftMonth(currentMonth,i-5), {start,end} = planSpan(month), all = i===5 ? txs : planTx(month);
+    const cut = open ? BudgetFinance.dateFor(shiftMonth(today.slice(0,7),i-5), Number(today.slice(8))) : end, to = cut < end ? cut : end;
+    return {month, start, to, any:all.length>0, items:to === end ? all : all.filter(t => t.date <= to), name:to === end ? monthLong(month) : fmtDateLong(to)};
   });
-  return periods.slice(Math.max(0, periods.findIndex(p=>p.items.length)));
+  return periods.slice(Math.max(0, periods.findIndex(p=>p.any)));
 }
 // Saldo y tasa de ahorro llevan la misma curva en PC y en el teléfono.
-function renderBalanceTrends(series){
-  const labels = series.map(p=>monthLong(p.month));
-  renderMetricTrend('kBalance', series.map(p=>p.items.length ? planBalance(p.month).total : null), 'balance', labels);
-  renderMetricTrend('kSavings', series.map(p=>p.items.length ? planSavings(p.month).rate : null), 'savings', labels);
+function renderBalanceTrends(series, waiting){
+  const labels = series.map(p=>p.name), last = series.length - 1, options = {savingIds:savingCategoryIds(), mode:saveMode()};
+  renderMetricTrend('kBalance', series.map(p=>p.any ? BudgetFinance.balance(state.transactions,p.start,p.to,todayISO()).total : null), 'balance', labels);
+  // Mientras falta el sueldo la tasa no se conoce: la línea recorre los períodos completos y se corta antes del actual.
+  renderMetricTrend('kSavings', series.map((p,i)=>!p.any || waiting && i === last ? null : waiting ? planSavings(p.month).rate : BudgetFinance.savings(p.items,options).rate), 'savings', waiting ? series.map(p=>monthLong(p.month)) : labels);
 }
 /* ---------- Columnas: el gráfico común de Inicio (PC y móvil) y Ambos (1.10.291) ---------- */
 // Marcas redondas (1, 2, 2.5 o 5 por potencia de 10) que siempre incluyen el cero y cubren el mínimo y el máximo.
@@ -443,16 +467,17 @@ function columnNote(list, i, value) {
 }
 const averageNote = (count, cycles) => cycles ? L(`Promedio por período, últimos ${count}`, `Average per period, last ${count}`) : L(`Promedio al mes, últimos ${count}`, `Monthly average, last ${count}`);
 
-/* Ingresos y gastos. Cada columna llega hasta el ingreso y la parte en tinta es lo gastado; si se gastó de más, la tinta sigue por encima y un corte marca el ingreso. */
-const FLOW_COLORS = ['var(--evo-strong)','var(--evo-soft)','var(--evo-strong)'];
-const flowStack = ({inc, exp}, kind) => kind === 'income' ? [0, inc, 0] : kind === 'expense' ? [exp, 0, 0] : [Math.min(inc, exp), Math.max(0, inc - exp), Math.max(0, exp - inc)];
+/* Ingresos y gastos. Cada columna llega hasta el ingreso y la parte en tinta es lo gastado; si se gastó de más, la tinta sigue por encima y un corte marca el ingreso.
+   En el período abierto, el rayado es el ingreso previsto que falta recibir (due) y cuenta para ese corte. */
+const FLOW_COLORS = ['var(--evo-strong)','var(--evo-soft)','var(--evo-strong)','repeating-linear-gradient(135deg,var(--evo-soft) 0 1px,transparent 1px 6px)'];
+const flowStack = ({inc, exp, due = 0}, kind) => kind === 'income' ? [0, inc, 0, due] : kind === 'expense' ? [exp, 0, 0, 0] : [Math.min(inc + due, exp), Math.max(0, inc - exp), Math.max(0, exp - inc - due), Math.max(0, inc + due - Math.max(inc, exp))];
 let evoPeriods = [], evoEnd = '', evoKind = 'both';
 // Seis períodos hasta evoEnd, sin los vacíos del comienzo.
 function flowPeriods(){
   evoEnd = columnWindow(evoEnd, currentMonth, month => planTx(month).length > 0);
   const months = Array.from({length:6}, (_, i) => {
-    const month = shiftMonth(evoEnd, i - 5), items = planTx(month);
-    return {month, tick:monthShort(month).slice(0,3), end:planSpan(month).end, any:items.length > 0, inc:sum(items.filter(t => t.type === 'income')), exp:spendSum(items)};
+    const month = shiftMonth(evoEnd, i - 5), items = planTx(month), inc = sum(items.filter(t => t.type === 'income'));
+    return {month, tick:monthShort(month).slice(0,3), end:planSpan(month).end, any:items.length > 0, inc, exp:spendSum(items), due:month === planCurrentMonth() ? Math.max(0, planTotal(month,'income') - inc) : 0};
   });
   return months.slice(Math.max(0, Math.min(months.findIndex(p => p.any), months.findIndex(p => p.month === currentMonth))));
 }
@@ -460,13 +485,13 @@ function drawFlow(box, periods, kind){
   const inc = L('ingresos','income'), exp = L('gastos','spending');
   drawColumns(box, {stacked:true, periods:periods.map(p => ({...p, values:flowStack(p, kind)})), colors:FLOW_COLORS, on:periods.findIndex(p => p.month === currentMonth),
     label:kind === 'both' ? tr('Ingresos y gastos') : tr(kind === 'income' ? 'Ingresos' : 'Gastos'),
-    say:p => `${planLabel(p.month)}: ${[kind !== 'expense' && `${inc} ${fmt(p.inc)}`, kind !== 'income' && `${exp} ${fmt(p.exp)}`].filter(Boolean).join(', ')}`});
+    say:p => `${planLabel(p.month)}: ${[kind !== 'expense' && `${inc} ${fmt(p.inc)}`, kind !== 'income' && `${exp} ${fmt(p.exp)}`, kind !== 'expense' && p.due > .005 && L(`faltan ${fmt(p.due)} por recibir`, `${fmt(p.due)} still to come in`)].filter(Boolean).join(', ')}`});
 }
-function renderCharts(txs,previous){
-  const series = trendPeriods(txs,previous), labels = series.map(p=>monthLong(p.month));
-  renderMetricTrend('kIncome', series.map(p=>p.items.length ? sum(p.items.filter(t=>t.type==='income')) : null), 'income', labels);
-  renderMetricTrend('kExpense', series.map(p=>p.items.length ? spendSum(p.items) : null), 'expense', labels);
-  renderBalanceTrends(series);
+function renderCharts(txs,waiting){
+  const series = trendPeriods(txs), labels = series.map(p=>p.name);
+  renderMetricTrend('kIncome', series.map(p=>p.any ? sum(p.items.filter(t=>t.type==='income')) : null), 'income', labels);
+  renderMetricTrend('kExpense', series.map(p=>p.any ? spendSum(p.items) : null), 'expense', labels);
+  renderBalanceTrends(series, waiting);
   evoPeriods = flowPeriods();
   const empty = !evoPeriods.some(p=>p.any), blank = $('#evoEmpty');
   $('#evoColumns').hidden = $('#evoRead').hidden = $('#evoKinds').hidden = empty; blank.hidden = !empty;
@@ -478,14 +503,17 @@ function paintEvo(){
   drawFlow($('#evoColumns'), evoPeriods, evoKind);
   readEvo(evoAt());
 }
-// La cifra es la del período con banda: el elegido o, al señalar otro, ese.
+// La cifra es el promedio de los períodos cerrados, porque el resultado del elegido ya sale de las cifras de arriba; al señalar una columna, la de ese período.
 function readEvo(index) {
-  const p = evoPeriods[index] || evoPeriods.find(p => p.month === currentMonth);
-  if (!p) return;
-  const gap = Math.round((p.inc - p.exp) * 100) / 100, both = evoKind === 'both';
-  countUp($('#evoMain'), both ? Math.abs(gap) : evoKind === 'income' ? p.inc : p.exp, 'money', 'duo-big' + (both && gap < 0 ? ' neg' : ''));
-  $('#evoNote').textContent = !both ? '' : gap < 0 ? L('de más gastado', 'overspent') : L('a favor', 'left over');
-  $('#evoWhen').textContent = planLabel(p.month);
+  const closed = closedPeriods(evoPeriods.filter(p => p.any)), p = evoPeriods[index] || (closed.length === 1 ? closed[0] : null);
+  if (!closed.length) return;
+  const both = evoKind === 'both', value = q => both ? q.inc - q.exp : evoKind === 'income' ? q.inc : q.exp, gap = Math.round((p ? value(p) : average(closed, value)) * 100) / 100;
+  const short = both && gap < 0, wait = short && p?.due > .005, cy = cycleView();
+  countUp($('#evoMain'), Math.abs(gap), 'money', 'duo-big' + (short && !wait ? ' neg' : ''));
+  const what = short ? L('de más gastado', 'overspent') : both ? L('a favor', 'left over') : evoKind === 'income' ? L('de ingresos', 'income') : L('de gastos', 'spending');
+  $('#evoNote').textContent = wait ? L(`de más hasta hoy, faltan ${fmt(p.due)} por recibir`, `over so far, ${fmt(p.due)} still to come in`)
+    : p ? cy ? `${what}, ${planLabel(p.month)}` : `${what} ${L('en', 'in')} ${L(monthLong(p.month).toLowerCase(), monthLong(p.month))}`
+    : `${what} ${cy ? L('por ciclo', 'per cycle') : L('al mes', 'per month')}, ${L(`promedio de ${closed.length}`, `average of ${closed.length}`)}`;
 }
 const evoAt = readColumns($('#evoColumns'), readEvo);
 $('#evoColumns').addEventListener('click', event => { const button = event.target.closest('[data-col]'); if (button) goMonth(evoPeriods[button.dataset.col].month); });
@@ -548,11 +576,13 @@ function renderPlanCard({m, exp, bExp, pExp, daysLeft, closing, closed}){
   $('#planEmpty').innerHTML = '';
   countUp(main, Math.abs(left), 'money', 'value' + (over ? ' neg' : ''));
   $('#planLeftNote').textContent = over ? L('de exceso', 'over budget') : closed ? L('sin gastar', 'unspent') : L('disponible', 'left to spend');
-  chip.textContent = L(`${pctTxt(exp / bExp * 100)} usado`, `${pctTxt(exp / bExp * 100)} used`);
-  chip.title = `${fmt(exp)} ${L('de', 'of')} ${fmt(bExp)}`;
   chip.dataset.dir = over ? 'down' : '';
   // Cada dato: [rótulo, valor, ayuda, clase, atributo si lleva a su detalle].
   const facts = [], {start, end} = planSpan(m), days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  // Lo usado, junto al tiempo que pasó: solo así el porcentaje dice si vas bien.
+  const used = pctTxt(exp / bExp * 100), passed = daysLeft ? pctTxt((days - daysLeft + 1) / days * 100) : '';
+  chip.textContent = !daysLeft ? L(`${used} usado`, `${used} used`) : cycleView() ? L(`${used} usado al ${passed} del ciclo`, `${used} used, ${passed} into the cycle`) : L(`${used} usado al ${passed} del mes`, `${used} used, ${passed} into the month`);
+  chip.title = `${fmt(exp)} ${L('de', 'of')} ${fmt(bExp)}`;
   if (daysLeft && free > .005) facts.push([L('Máximo por día', 'Max per day'), fmt(free / daysLeft), L(`${daysLeft === 1 ? 'Queda 1 día' : `Quedan ${daysLeft} días`}. Es un tope para no pasarte del presupuesto${pExp ? ', ya sin los pagos programados' : ''}; no es dinero en tu cuenta.`, `${daysLeft} day${daysLeft === 1 ? '' : 's'} to go. A cap to stay within budget${pExp ? ', after scheduled payments' : ''}; it is not money in your account.`)]);
   if (closed) facts.push([L('Gasto por día', 'Spent per day'), fmt(exp / days), '']);
   if (pExp > .005) facts.push([L('Por pagar', 'To pay'), fmt(pExp), free < -.005 ? L(`Al pagarlo te pasas por ${fmt(-free)}`, `${fmt(-free)} over after paying it`) : L(`Al pagarlo te quedan ${fmt(free)}`, `${fmt(free)} left after paying it`), '', 'data-metric-go="expense"']);

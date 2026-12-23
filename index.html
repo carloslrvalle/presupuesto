@@ -141,7 +141,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
           <h2 class="section-title" id="dashboardEvolutionTitle">Ingresos y gastos</h2>
           <div class="duo-seg" id="evoKinds" role="group" aria-label="Dato del gráfico"><span class="duo-ind" aria-hidden="true"></span><button type="button" data-evo-kind="expense"><i class="duo-dot" style="--c:var(--evo-strong)"></i>Gastos</button><button type="button" data-evo-kind="income"><i class="duo-dot" style="--c:var(--evo-soft)"></i>Ingresos</button><button type="button" data-evo-kind="both">Todo</button></div>
         </div>
-        <p id="evoRead"><span class="visually-hidden" id="evoWhen"></span><strong class="duo-big" id="evoMain"></strong><span id="evoNote"></span></p>
+        <p id="evoRead"><strong class="duo-big" id="evoMain"></strong><span id="evoNote"></span></p>
         <div id="evoColumns"></div>
         <div id="evoEmpty" hidden></div>
       </section>
@@ -152,6 +152,13 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
         <button type="button" class="btn ghost sm" data-metric-go="all">Ver todos</button>
       </div>
       <div id="topExp"></div>
+    </section>
+    <section class="dashboard-activity" aria-labelledby="spendTitle">
+      <div class="dashboard-chart-heading">
+        <h2 class="section-title" id="spendTitle">En qué se fue</h2>
+        <button type="button" class="btn ghost sm" data-metric-go="budget" aria-label="Ver todas en Presupuesto">Ver todas</button>
+      </div>
+      <div id="spendList"></div>
     </section>
   </section>
 

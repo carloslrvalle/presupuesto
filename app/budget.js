@@ -384,7 +384,7 @@ ppEl.addEventListener('click', e => {
     if (a.dataset.pp === 'clear'){ S.w = []; S.months = []; S.dates = []; S.pend = null; renderPayPicker(); placePayPicker(); }
     else if (a.dataset.pp === 'adddate'){ const base = S.dates.length ? S.dates[S.dates.length - 1] : todayISO();
       dpOpen(a, {mode:'date', value:'', align:'center', onPick: v => { if (v && ppS){ if (!ppS.dates.includes(v)) ppS.dates = [...ppS.dates, v].sort(); renderPayPicker(); placePayPicker(); } }}); if (dpS) { dpS.y = Number(base.slice(0, 4)); dpS.m = Number(base.slice(5, 7)); dpRender(); dpPlace(); } }
-    else closePayPicker(a.dataset.pp !== 'cancel');
+    else { shieldTaps(ppEl); closePayPicker(a.dataset.pp !== 'cancel'); }
     return;
   }
   const b = e.target.closest('[data-pd]'); if (!b) return;
@@ -402,7 +402,7 @@ ppEl.addEventListener('click', e => {
 });
 document.addEventListener('pointerdown', e => { if (ppS && !ppEl.contains(e.target) && !ppS.btn.contains(e.target) && !dpEl.contains(e.target)) closePayPicker(true,false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ppS && !dpS){ e.preventDefault(); e.stopPropagation(); closePayPicker(false); } }, true);
-addEventListener('resize', () => closePayPicker());
+addEventListener('resize', () => ppS?.btn.getClientRects().length ? placePayPicker() : closePayPicker());
 function renderCats(){
   ['income','expense'].forEach(type => {
     const arch = catsOf(type).filter(c => c.archived);

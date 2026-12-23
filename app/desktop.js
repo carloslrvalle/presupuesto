@@ -52,11 +52,14 @@ function applySidebarMode(){
 // La barra mide el mayor de los dos anchos mientras dura y se recorta como una ventana: ella se desliza y su contenido
 // recorre lo mismo al revés. Lo que debe acortarse sin perder su borde redondo («Nuevo movimiento», la cápsula, la fila elegida)
 // lleva dos ventanas redondas, una fija y otra que se desliza: donde coinciden queda la pieza al ancho justo.
-let sidebarAnims=[],sidebarFlap=null;
+let sidebarAnims=[],sidebarFlap=null,cardFlaps=[],openClips=[];
 function finishSidebarMotion(){
  for(const a of sidebarAnims)a.cancel();
  sidebarAnims=[];
  sidebarFlap?.remove();sidebarFlap=null;
+ for(const flap of cardFlaps){flap.closest('.side-unframed')?.classList.remove('side-unframed');flap.remove();}
+ for(const el of openClips)el.classList.remove('side-open');
+ cardFlaps=[];openClips=[];
  desktopSidebar.style.width='';
  desktopSidebar.classList.remove('switching');
 }
@@ -64,8 +67,9 @@ function finishSidebarMotion(){
 // en las anchas sigue hasta sus columnas, porque lo alineado a la derecha es lo que saltaría con el cambio de ancho. «edge» es el lado que su texto mantiene fijo.
 function pageBlocks(){
  // Movimientos y Análisis dibujan el marco de su tarjeta con un ::before de la rejilla.
- const framed=el=>{const b=getComputedStyle(el,'::before');return b.content!=='none'&&b.position==='static'&&b.borderTopWidth!=='0px';};
- const out=[],moving=new Set(sidebarAnims.map(a=>a.effect.target));
+ const framed=el=>{const b=getComputedStyle(el,'::before');return b.content!=='none'&&b.position==='static'&&b.borderTopWidth!=='0px'&&b;};
+ const skin=(s,frame)=>({frame,width:frame?parseFloat(s.width)+2:0,line:s.borderTopColor,fill:s.backgroundColor==='rgba(0, 0, 0, 0)'?'':s.backgroundColor,radius:parseFloat(s.borderTopRightRadius)||0});
+ const out=[],clips=out.clips=[],moving=new Set(sidebarAnims.map(a=>a.effect.target));
  (function visit(parent,holder,depth){
   for(const el of parent.children){
    const r=el.getBoundingClientRect();
@@ -73,13 +77,27 @@ function pageBlocks(){
    if(!r.width||!r.height||r.bottom<0||r.top>innerHeight||el.matches('hr'))continue;
    const s=getComputedStyle(el);
    if(s.position==='absolute'||s.position==='fixed'||(s.translate!=='none'&&!moving.has(el))||s.visibility!=='visible'||s.opacity==='0')continue;
-   const box=s.backgroundColor!=='rgba(0, 0, 0, 0)'||s.borderTopWidth!=='0px'||s.borderBottomWidth!=='0px'||s.borderTopLeftRadius!=='0px'||s.boxShadow!=='none'||framed(el);
+   const frame=framed(el),box=s.backgroundColor!=='rgba(0, 0, 0, 0)'||s.borderTopWidth!=='0px'||s.borderBottomWidth!=='0px'||s.borderTopLeftRadius!=='0px'||s.boxShadow!=='none'||frame;
    const opens=depth<8&&r.width>230&&el instanceof HTMLElement&&el.childElementCount&&!el.matches('.act-grid')&&(/flex|grid/.test(s.display)||![...el.childNodes].some(n=>n.nodeType===3?n.data.trim():n.nodeType===1&&getComputedStyle(n).display==='inline'));
-   const own=box||!opens?out.push({el,holder,edge:/^(right|end)$/.test(s.textAlign)?'right':'left'})&&out.at(-1):holder;
+   const own=box||!opens?out.push({el,holder,edge:/^(right|end)$/.test(s.textAlign)?'right':'left',card:opens&&(frame||s.borderLeftWidth!=='0px'&&s.borderRightWidth!=='0px'&&!el.matches('.kpi'))&&skin(frame||s,!!frame)})&&out.at(-1):holder;
+   // Las cifras de Inicio quedan recortadas: su línea llega hasta las esquinas.
+   if(opens&&s.overflowX!=='visible'&&!el.scrollTop&&!el.scrollLeft&&!el.matches('.kpi'))clips.push(el);
    if(opens)visit(el,own,depth+1);
   }
  })($('main.wrap'),null,0);
  return out;
+}
+// Prolonga una tarjeta por la derecha con su mismo fondo y borde, detrás de su contenido. Si el marco es un ::before, dos solapas lo reemplazan mientras dura.
+function growCard(card,{frame,line,fill,radius},gap,{width,height},move,px){
+ // Lo que se añade a un <details> cerrado no se pinta: va en su cabecera.
+ const home=card.matches('details:not([open])')?card.firstElementChild:card;
+ const piece=(side,size)=>{
+  const el=document.createElement('span');el.className='card-flap '+side;el.setAttribute('aria-hidden','true');
+  el.style.cssText=`width:${size}px;border-color:${line};border-radius:${side==='end'?`0 ${radius}px ${radius}px 0`:`${radius}px 0 0 ${radius}px`};background-color:${fill};${frame?`inset:0 auto auto ${side==='end'?width-size:0}px;height:${height}px`:''}`;
+  home.append(el);cardFlaps.push(el);return el;
+ };
+ if(frame){card.classList.add('side-unframed');piece('start',width-radius);}
+ move(piece('end',Math.min(width-radius,gap+radius+2)),[px(gap),px(0)]);
 }
 sidebarToggle.onclick=()=>{
  const motion=!reduceMotion()&&document.documentElement.dir!=='rtl',zoom=Number(getComputedStyle(document.documentElement).zoom)||1;
@@ -91,7 +109,7 @@ sidebarToggle.onclick=()=>{
  // Lo que se ve ahora, también a mitad de otro plegado: de ahí parte cada pieza.
  const inner0=shiftX(create),side0=box(desktopSidebar),fromSide=side0.left+inner0,fromWidth=side0.width-inner0;
  const page0=box(page);if(sidebarFlap)page0.left+=shiftX(sidebarFlap);
- const inPage=motion?[...[...$('.topbar>.wrap').children].map(el=>({el,edge:'left'})),...pageBlocks()]:[];
+ const blocks=motion?pageBlocks():[],inPage=motion?[...[...$('.topbar>.wrap').children].map(el=>({el,edge:'left'})),...blocks]:[];
  for(const p of inPage)p.from=box(p.el);
  const inSide=[create,$('#desktopSidebar .side-nav'),sidebarToggle,sideBrand,foot.querySelector('.side-account'),...foot.querySelectorAll('.side-tools button')].map(el=>[el,box(el)]);
  const cat0=[catBody,catTail,catHead].map(pose),catFade=getComputedStyle(catBody).opacity,tailTurn=getComputedStyle(catTail).rotate,[brandFade,toggleFade]=[sideBrand,sidebarToggle].map(el=>getComputedStyle(el).opacity);
@@ -112,7 +130,8 @@ sidebarToggle.onclick=()=>{
  const cap=[px(fromWidth-wide),px(toWidth-wide)],inner=[px(wide-fromWidth),px(wide-toWidth)];
  const line=trim=>[fromWidth,toWidth].map(w=>({scale:(w-trim)/(wide-trim)+' 1'}));
  // Todas las medidas antes de la primera animación: así el navegador calcula la página una sola vez.
- for(const p of inPage){p.to=box(p.el);if(p.el instanceof SVGElement)p.turn=getComputedStyle(p.el).transform.replace('none','');}
+ for(const p of inPage){p.to=box(p.el);if(p.card?.frame){const f=getComputedStyle(p.el,'::before');p.size={width:parseFloat(f.width)+2,height:parseFloat(f.height)+2};}
+  if(p.el instanceof SVGElement)p.turn=getComputedStyle(p.el).transform.replace('none','');}
  const page1=box(page),sideTo=inSide.map(([el])=>box(el)),cat1=[catBody,catTail,catHead].map(pose);
  const opening=!sidebarCollapsed,left=page0.left-page1.left,right=page0.right-page1.right,pageDx=opening?right:left;
  move(desktopSidebar,[px(sideDx+fromWidth-wide),px(toWidth-wide)]);
@@ -144,9 +163,13 @@ sidebarToggle.onclick=()=>{
   // Los contenedores van antes que su contenido: cada pieza recorre solo lo que no recorre ya la que la contiene.
   const seen=p.from.width&&p.to.width,base=p.holder||{dx:page.contains(p.el)?pageDx:0,dy:0};
   p.dx=seen?p.from[p.edge]-p.to[p.edge]:base.dx;p.dy=seen?p.from.top-p.to.top:base.dy;
-  const dx=p.dx-base.dx,dy=p.dy-base.dy;
-  if(Math.abs(dx)>.5||Math.abs(dy)>.5)move(p.el,[px(dx,dy),px(0)],null,p.turn);
+  const dx=p.dx-base.dx,dy=p.dy-base.dy,size=p.size||p.to,gap=(p.size?p.card.width:p.from.width)-size.width,grows=opening&&seen&&p.card&&gap>.5;
+  if(grows||Math.abs(dx)>.5||Math.abs(dy)>.5)move(p.el,[px(dx,dy),px(0)],null,p.turn);
+  // Al abrir, la tarjeta ya mide su ancho nuevo y lo alineado a la derecha aún viene de más lejos: una solapa igual a ella la prolonga
+  // hasta su borde anterior, y así ningún importe asoma fuera.
+  if(grows)growCard(p.el,p.card,gap,size,move,px);
  }
+ if(opening){openClips=blocks.clips;for(const el of openClips)el.classList.add('side-open');}
  // Todo espera en su sitio mientras el navegador dibuja las piezas en su ancho nuevo; arranca tras dos cuadros seguidos sin retraso
  // (unos 35 ms; la primera vez, algo más). Si arrancara antes, esos cuadros se perderían a mitad del recorrido.
  const cast=[...anims,catMotion];

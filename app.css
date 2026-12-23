@@ -4308,6 +4308,11 @@ html[data-desktop-nav=side] #tab-dashboard .dashboard-kpis>.kpi.metric-disclosur
  #desktopSidebar.switching :is(.side-toggle,.side-cat-tail){transition:none}
  #desktopSidebar.switching .side-create{overflow:hidden;border-radius:var(--radius-row)}
  /* Al abrir, el panel conserva su borde derecho; esta solapa, con su mismo fondo y bajo su contenido, cubre la izquierda mientras cede. */
+ .card-flap{position:absolute;z-index:-1;box-sizing:border-box;inset-block:-1px;border:1px solid;background:var(--bg);pointer-events:none}
+ .card-flap.end{inset-inline-end:-1px;border-inline-start:0}
+ .card-flap.start{border-inline-end:0}
+ .side-unframed::before{visibility:hidden}
+ .side-open{overflow:visible!important;min-width:0!important;min-height:0!important}
  .side-flap{position:absolute;z-index:-1;inset:-1px auto -1px -1px;width:260px;border:1px solid var(--border);border-inline-end:0;border-start-start-radius:var(--radius-card);border-end-start-radius:var(--radius-card);background:var(--bg);pointer-events:none}
  /* Al abrir, los nombres aparecen cuando ya hay sitio para ellos. */
  html:not([data-sidebar-rail]) #desktopSidebar :is(#tabs .tb-t,#profNm),html:not([data-sidebar-rail]) #desktopSidebar #fab::after{transition-duration:180ms;transition-delay:60ms}

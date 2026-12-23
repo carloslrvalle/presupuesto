@@ -371,6 +371,7 @@ function dpRender(){
 // Al elegir un día, el disco de tinta salta hasta él y el selector se cierra al terminar.
 function dpPick(v, cell){
   const S = dpS; if(S.max && v > S.max)return;
+  shieldTaps(dpEl);
   const days = cell?.closest('.dp-g');
   if (!days || reduceMotion()){ dpClose(true); S.onPick(v); return; }
   days.querySelectorAll('.dp-c.sel').forEach(c => c.classList.remove('sel')); cell.classList.add('sel');
@@ -442,7 +443,8 @@ dpEl.addEventListener('pointerover', e => {
 dpEl.addEventListener('pointerleave', () => { const days = dpEl.querySelector('.dp-g'); if (days) calendarDisc(days, 'hover').classList.remove('show'); });
 document.addEventListener('pointerdown', e => { if (dpS && !dpEl.contains(e.target) && !dpS.anchor.contains(e.target)) dpClose(); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dpS){ e.preventDefault(); e.stopPropagation(); dpClose(true); } }, true);
-addEventListener('resize', () => dpClose());
+// El alto cambia al ocultarse el teclado o la barra del navegador: el selector se recoloca; solo se cierra si su botón ya no está.
+addEventListener('resize', () => dpS?.anchor.getClientRects().length ? dpPlace() : dpClose());
 window.visualViewport?.addEventListener('resize',dpPlace);
 window.visualViewport?.addEventListener('scroll',dpPlace);
 document.addEventListener('scroll', e => { if (dpS && !dpEl.contains(e.target)) dpPlace(); }, true);

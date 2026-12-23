@@ -357,6 +357,16 @@ function outsideDialog(event,dialog){
  const {left,right,top,bottom}=dialog.getBoundingClientRect();
  return event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom;
 }
+// Al elegir en un selector flotante, un segundo toque caía sobre lo que hay debajo (la ✕ de la hoja, el teclado propio): se ignora hasta que termina de retirarse.
+let tapShield=null;
+function shieldTaps(el){tapShield={box:el.getBoundingClientRect(),until:performance.now()+MOTION.panel+300};}
+for(const type of ['pointerdown','mousedown','click'])document.addEventListener(type,event=>{
+ if(!tapShield)return;
+ if(performance.now()>tapShield.until){tapShield=null;return;}
+ const {left,right,top,bottom}=tapShield.box;
+ if(type==='click'&&!event.detail||event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)return;
+ event.preventDefault();event.stopImmediatePropagation();
+},true);
 let backdropPress=null;
 document.addEventListener('pointerdown',event=>{
  const dialog=event.target;
@@ -746,8 +756,23 @@ cfDialog.addEventListener('close', () => { if (!cfDialog.open) cfDone(null); });
 
 // El CSS lee estos estados en <html>: un «:has()» desde la raíz obliga a revisar toda la página en cada cambio.
 document.documentElement.dataset.section = 'dashboard';
-new MutationObserver(() => document.documentElement.toggleAttribute('data-modal', !!document.querySelector('dialog[open]')))
-  .observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
+let modalScroll = null;
+new MutationObserver(() => {
+  const open = !!document.querySelector('dialog[open]');
+  if (open === !!modalScroll) return;
+  document.documentElement.toggleAttribute('data-modal', open);
+  // En iPhone, enfocar el importe al abrir la hoja lleva la página al inicio: al cerrar vuelve a donde estaba.
+  if (open) modalScroll = {y:window.scrollY, tab:activeTab()};
+  else { const {y, tab, moved} = modalScroll; modalScroll = null; if (moved && tab === activeTab()) window.scrollTo({top:y, behavior:'instant'}); }
+}).observe(document.body, {subtree:true, attributes:true, attributeFilter:['open']});
+
+window.addEventListener('scroll', () => {
+  if (!modalScroll || Math.abs(window.scrollY - modalScroll.y) < 1) return;
+  modalScroll.moved = true;
+  // Sin teclado del sistema no hay nada que revelar: la página vuelve en el acto y no se ve el salto.
+  const field = document.activeElement;
+  if (!field?.matches('input,textarea') || field.readOnly) window.scrollTo({top:modalScroll.y, behavior:'instant'});
+}, {passive:true});
 
 /* ---------- Tabs y mes ---------- */
 function showTab(name, scrollTop = 0){

@@ -3,7 +3,7 @@
    al terminar de bajarla, la app ofrece actualizar (main.js). La sincronización con la nube no pasa por aquí.
    Cada publicación debe cambiar la versión de CACHE: sin ese cambio, los dispositivos siguen con la copia anterior. */
 const CACHE_PREFIX = 'presupuesto:' + new URL(self.registration.scope).pathname + ':';
-const CACHE = CACHE_PREFIX + '1.10.295';
+const CACHE = CACHE_PREFIX + '1.10.296';
 const CORE = ["./","./index.html","./manifest.webmanifest","./favicon-16.png","./favicon-32.png","./icon.svg","./apple-touch-icon.png","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./app.css","./sync-core.js","./app/i18n.js","./app/bootstrap.js","./vendor/chart.umd.js","./vendor/number-flow.js","./app/finance.js","./app/storage.js","./app/utils.js","./app/dates.js","./app/state.js","./app/domain.js","./app/ui.js","./app/sound.js","./app/dashboard.js","./app/movements.js","./app/budget.js","./app/goals.js","./app/shopping.js","./app/analysis.js","./app/appearance.js","./app/data.js","./app/sync.js","./app/profiles.js","./app/settings.js","./app/mobile.js","./app/desktop.js","./app/main.js","./fonts.css","./fonts/geist/geist-latin-variable.woff2","./fonts/geist/OFL.txt","./fonts/inter/inter-latin-variable.woff2","./fonts/inter/OFL.txt","./fonts/jetbrains-mono/jetbrains-mono-variable.ttf","./fonts/jetbrains-mono/OFL.txt"];
 
 self.addEventListener('install', e => {

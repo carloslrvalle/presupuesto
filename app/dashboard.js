@@ -213,7 +213,7 @@ function chartTheme(){
 }
 // Difuminado común de las áreas: cae en cuatro pasos, sin un corte visible, hasta desaparecer en cero.
 const WASH = [[0,.16],[.3,.09],[.62,.03],[1,0]]; // Relleno apenas sugerido: la línea lleva el dato.
-const TREND_WASH = [[0,.24],[.55,.09],[1,0]]; // Tendencias de las cifras: más color bajo la línea, que es corta.
+const TREND_WASH = [[0,.16],[.55,.06],[1,0]]; // Tendencias de las cifras: más color bajo la línea, que es corta.
 const washStops = color => WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:${color};stop-opacity:${alpha}"/>`).join('');
 // Curva de Inicio móvil: escala redonda, trazo en la franja alta y relleno hasta el pie.
 const niceSteps = max => {
@@ -320,6 +320,27 @@ function trendLine(points, end, start = 0){
   }).join(' ') + ` H${end}`;
 }
 
+// Líneas a píxel exacto: un tramo plano entre dos filas de la pantalla se ve borroso con cualquier zoom o densidad.
+// Grosor y altura se ajustan a filas enteras; al cambiar el alto o la densidad, cada gráfico se vuelve a dibujar sin animarse.
+const chartRows = new WeakMap();
+const rowsObserver = new ResizeObserver(entries => entries.forEach(({target, contentRect, devicePixelContentBoxSize}) => {
+  const height = contentRect.height * devicePixelRatio, exact = devicePixelContentBoxSize?.[0].blockSize, old = chartRows.get(target);
+  const rows = Math.abs(exact - height) < 1.5 ? exact : Math.round(height); // El navegador redondea el alto según dónde empieza la caja.
+  if (!rows || !old || (old.rows === rows && old.ratio === devicePixelRatio)) return;
+  old.rows = rows; old.ratio = devicePixelRatio; old.draw();
+}));
+function drawCrisp(box, units, draw) {
+  const known = chartRows.get(box), state = known || {rows:Math.round(box.getBoundingClientRect().height * devicePixelRatio), ratio:devicePixelRatio};
+  state.draw = () => {
+    const {rows, ratio} = state;
+    // Fila más cercana para un trazo de `width` píxeles de pantalla.
+    const snap = (y, width) => rows ? +((Math.round(y * rows / units - width / 2) + width / 2) * units / rows).toFixed(4) : y;
+    draw(snap, Math.ceil(2 * ratio), ratio);
+  };
+  chartRows.set(box, state); state.draw();
+  if (!known) try { rowsObserver.observe(box, {box:'device-pixel-content-box'}); } catch { rowsObserver.observe(box); } // Safari no mide en píxeles de pantalla.
+}
+
 function renderMetricTrend(id, data, role, labels) {
   const summary = document.getElementById(id).closest('summary');
   if (!summary) return; // La cifra sigue en la tarjeta móvil; main.js repinta al terminar el cambio a PC.
@@ -333,37 +354,39 @@ function renderMetricTrend(id, data, role, labels) {
   if (key === trend.dataset.series) return;
   trend.dataset.series = key;
   const valid = data.filter(Number.isFinite);
-  if (valid.length < 2) { trend.replaceChildren(); return; }
+  if (valid.length < 2) { chartRows.delete(trend); trend.replaceChildren(); return; }
   // La altura se mide desde cero, como el relleno: un cambio de 3 % no se dibuja igual que uno de 140 %.
   const low = Math.min(0,...valid), high = Math.max(0,...valid);
-  const runs = [];
-  let points;
-  data.forEach((value, index) => {
-    if (value == null) { points = null; return; }
-    if (!points) { points = []; runs.push(points); }
-    // Los datos ocupan del 6% al 94%: la línea sigue plana hasta cada borde y el punto final queda antes del extremo, como en móvil.
-    // La curva usa la franja 8–44 de 64: el relleno cae largo hasta el pie de la tarjeta.
-    points.push({i:index, x:12 + index * 176 / (data.length - 1), y:high === low ? 44 : 44 - (value - low) * 36 / (high - low)});
-  });
-  // Sin dato en el último período la curva se desvanece a la derecha: cortada en vertical parecía caer a cero.
-  const tail = data.at(-1) == null ? runs.at(-1).at(-1).x : 0;
-  const paths = runs.map(group => {
-    const first = group[0], last = group.at(-1);
-    if (group.length === 1) return `<circle cx="${first.x}" cy="${first.y}" r="1.6" fill="currentColor"/>`;
-    const start = first.i ? first.x : -1, path = trendLine(group, last.i === data.length - 1 ? 201 : last.x, start); // Un punto de más a cada lado: con zoom fraccionario quedaba una raya blanca junto al borde.
-    return `<path d="${path} V64 H${start} Z" fill="url(#fade-${id})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>`;
-  });
-  if (data.at(-1) != null && runs.at(-1).length > 1) {
-    const {x,y} = runs.at(-1).at(-1);
-    paths.push(['ring','end'].map(part => `<path class="metric-trend-${part}" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`).join(''));
-  }
+  const tail = data.at(-1) == null ? 12 + data.findLastIndex(v => v != null) * 176 / (data.length - 1) : 0; // Sin dato en el último período la curva se desvanece a la derecha: cortada en vertical parecía caer a cero.
   const values = data.map((v,i)=>`${labels[i]}: ${v == null ? tr('sin datos') : role === 'savings' ? pctTxt(v) : fmt(v)}`).join(', ');
-  trend.innerHTML = `<svg viewBox="0 0 200 64" preserveAspectRatio="none" shape-rendering="geometricPrecision" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"><title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1">${TREND_WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:currentColor;stop-opacity:${alpha}"/>`).join('')}</linearGradient>${tail ? `<linearGradient id="tail-${id}" gradientUnits="userSpaceOnUse" x1="${tail - 44}" x2="${tail}"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="end-${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="64"><path d="M0 0H200V64H0z" fill="url(#tail-${id})"/></mask>` : ''}</defs>${tail ? `<g mask="url(#end-${id})">${paths.join('')}</g>` : paths.join('')}</svg>`;
+  trend.innerHTML = `<svg viewBox="0 0 200 64" preserveAspectRatio="none" shape-rendering="geometricPrecision" role="img" aria-label="${esc(values)}" style="color:var(--${role}-chart)"></svg>`;
+  drawCrisp(trend, 64, (snap, width, ratio) => {
+    const runs = [];
+    let points;
+    data.forEach((value, index) => {
+      if (value == null) { points = null; return; }
+      if (!points) { points = []; runs.push(points); }
+      // Los datos ocupan del 6% al 94%: la línea sigue plana hasta cada borde y el punto final queda antes del extremo, como en móvil.
+      // La curva usa la franja 8–44 de 64: el relleno cae largo hasta el pie de la tarjeta.
+      points.push({i:index, x:12 + index * 176 / (data.length - 1), y:snap(high === low ? 44 : 44 - (value - low) * 36 / (high - low), width)});
+    });
+    const paths = runs.map(group => {
+      const first = group[0], last = group.at(-1);
+      if (group.length === 1) return `<circle cx="${first.x}" cy="${first.y}" r="1.6" fill="currentColor"/>`;
+      const start = first.i ? first.x : -1, path = trendLine(group, last.i === data.length - 1 ? 201 : last.x, start); // Un punto de más a cada lado: con zoom fraccionario quedaba una raya blanca junto al borde.
+      return `<path d="${path} V64 H${start} Z" fill="url(#fade-${id})"/><path d="${path}" fill="none" stroke="currentColor" stroke-width="${width / ratio}" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>`;
+    });
+    if (data.at(-1) != null && runs.at(-1).length > 1) {
+      const {x,y} = runs.at(-1).at(-1);
+      paths.push(['ring','end'].map(part => `<path class="metric-trend-${part}" d="M${x} ${y}h.01" vector-effect="non-scaling-stroke"/>`).join(''));
+    }
+    trend.firstChild.innerHTML = `<title>${esc(values)}</title><defs><linearGradient id="fade-${id}" x2="0" y2="1">${TREND_WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:currentColor;stop-opacity:${alpha}"/>`).join('')}</linearGradient>${tail ? `<linearGradient id="tail-${id}" gradientUnits="userSpaceOnUse" x1="${tail - 44}" x2="${tail}"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="end-${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="64"><path d="M0 0H200V64H0z" fill="url(#tail-${id})"/></mask>` : ''}</defs>${tail ? `<g mask="url(#end-${id})">${paths.join('')}</g>` : paths.join('')}`;
+  });
   if (activeTab() === 'dashboard') revealTrend(trend.firstChild);
 }
 // Las tendencias se dibujan de izquierda a derecha, en el sentido del tiempo.
 function revealTrend(plot) {
-  return motionAnimate(plot, [{opacity:.5,clipPath:'inset(0 100% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
+  return motionAnimate(plot, [{clipPath:'inset(0 100% 0 0)'}, {clipPath:'inset(0)'}], 'data');
 }
 
 // Los últimos seis períodos, desde el primero con datos. Con el período abierto, todos llegan solo hasta el mismo día, como las variaciones: medio mes contra meses enteros siempre parece una caída.
@@ -562,21 +585,29 @@ function renderPlanChart(m, limit){
   const signature = JSON.stringify([days[0], data, now, limit, byDay]);
   if (chPlan?.signature === signature) return;
   // Porcentajes de la caja: el SVG se estira y los textos y el punto, en HTML, no se deforman.
-  const x = i => +((i + .5) * 100 / n).toFixed(3), y = v => +(100 - v * 100 / top).toFixed(3), at = data.map((v, i) => ({x:x(i), y:y(v)}));
-  chPlan = {signature, data, days, byDay, now, limit, x, y};
-  const last = Math.max(0, now), done = now < 0 ? '' : trendLine(at.slice(0, now + 1), now === n - 1 ? 100.1 : at[now].x, -.1), next = now === n - 1 ? '' : trendLine(at.slice(last), 100.1, now < 0 ? -.1 : at[now].x);
-  const over = total > limit + .005, floor = y(limit), line = (path, cls) => path && `<path class="${cls}" d="${path}" vector-effect="non-scaling-stroke"/>`;
-  const area = (path, cls, from) => path && `<path class="${cls}" d="${path} V100 H${from} Z"/>`, areas = area(done, 'plan-area', -.1) + area(next, 'plan-area next', now < 0 ? -.1 : at[now].x), lines = line(done, 'spent-line') + line(next, 'spent-line next');
-  const wash = (id, from, to, color) => `<linearGradient id="${id}" style="color:var(--${color})" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from}" y2="${to}">${WASH.map(([stop, alpha]) => `<stop offset="${stop}" stop-color="currentColor" stop-opacity="${alpha}"/>`).join('')}</linearGradient>`;
+  const x = i => +((i + .5) * 100 / n).toFixed(3), last = Math.max(0, now), over = total > limit + .005;
+  chPlan = {signature, data, days, byDay, now, limit, x};
   wrap.innerHTML = `<div class="plan-plot" tabindex="0" role="img" aria-label="${esc(L(`Gasto acumulado por día: ${fmt(data[last])} de ${fmt(limit)}. Usa las flechas para recorrer los días.`, `Spending to date: ${fmt(data[last])} of ${fmt(limit)}. Use the arrows to move through the days.`))}">
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs>${wash('planWash', y(total), 100, 'evo-strong')}${over ? `${wash('planOverWash', y(total), floor, 'expense-chart')}<clipPath id="planUnder"><path d="M-2 ${floor}H102V110H-2z"/></clipPath><clipPath id="planOver"><path d="M-2 -10H102V${floor}H-2z"/></clipPath>` : ''}</defs>
-      <g${over ? ' clip-path="url(#planUnder)"' : ''}>${areas}${lines}</g>${over ? `<g class="plan-over" clip-path="url(#planOver)">${areas}${lines}</g>` : ''}<path class="plan-cap" d="M0 ${floor}H100" vector-effect="non-scaling-stroke"/></svg>
-    <span class="plan-limit" style="top:${floor}%">${L('Presupuesto', 'Budget')} ${fmt(limit)}</span>
-    ${now < 0 ? '' : `<i class="plan-dot${data[now] > limit + .005 ? ' over' : ''}" style="left:${at[now].x}%;top:${at[now].y}%"></i>`}
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <span class="plan-limit">${L('Presupuesto', 'Budget')} ${fmt(limit)}</span>
+    ${now < 0 ? '' : `<i class="plan-dot${data[now] > limit + .005 ? ' over' : ''}" style="left:${x(now)}%"></i>`}
     <i class="plan-guide" hidden></i><i class="plan-dot pick" hidden></i>
     <div class="plan-days">${days.map((d, i) => i % 7 ? '' : `<span style="--x:${x(i)}%">${L(`${Number(d.slice(8))} ${monthAbbr(d)}`, `${monthAbbr(d)} ${Number(d.slice(8))}`)}</span>`).join('')}</div>
     <div class="act-tip plan-tip"></div></div>`;
-  if (activeTab() === 'dashboard') revealTrend(wrap.querySelector('svg'));
+  const plot = wrap.firstChild;
+  drawCrisp(plot, 100, (snap, width, ratio) => {
+    const y = v => snap(100 - v * 100 / top, width), at = data.map((v, i) => ({x:x(i), y:y(v)})), floor = snap(100 - limit * 100 / top, Math.max(1, Math.round(ratio)));
+    chPlan.y = y;
+    const done = now < 0 ? '' : trendLine(at.slice(0, now + 1), now === n - 1 ? 100.1 : at[now].x, -.1), next = now === n - 1 ? '' : trendLine(at.slice(last), 100.1, now < 0 ? -.1 : at[now].x);
+    const line = (path, cls) => path && `<path class="${cls}" d="${path}" stroke-width="${width / ratio}" vector-effect="non-scaling-stroke"/>`;
+    const area = (path, cls, from) => path && `<path class="${cls}" d="${path} V100 H${from} Z"/>`, areas = area(done, 'plan-area', -.1) + area(next, 'plan-area next', now < 0 ? -.1 : at[now].x), lines = line(done, 'spent-line') + line(next, 'spent-line next');
+    const wash = (id, from, to, color) => `<linearGradient id="${id}" style="color:var(--${color})" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from}" y2="${to}">${WASH.map(([stop, alpha]) => `<stop offset="${stop}" stop-color="currentColor" stop-opacity="${alpha}"/>`).join('')}</linearGradient>`;
+    plot.querySelector('svg').innerHTML = `<defs>${wash('planWash', y(total), 100, 'evo-strong')}${over ? `${wash('planOverWash', y(total), floor, 'expense-chart')}<clipPath id="planUnder"><path d="M-2 ${floor}H102V110H-2z"/></clipPath><clipPath id="planOver"><path d="M-2 -10H102V${floor}H-2z"/></clipPath>` : ''}</defs>
+        <g${over ? ' clip-path="url(#planUnder)"' : ''}>${areas}${lines}</g>${over ? `<g class="plan-over" clip-path="url(#planOver)">${areas}${lines}</g>` : ''}<path class="plan-cap" d="M0 ${floor}H100" stroke-width="${Math.max(1, Math.round(ratio)) / ratio}" vector-effect="non-scaling-stroke"/>`;
+    plot.querySelector('.plan-limit').style.top = floor + '%';
+    if (now >= 0) plot.querySelector('.plan-dot').style.top = at[now].y + '%';
+  });
+  if (activeTab() === 'dashboard') revealTrend(plot.querySelector('svg'));
 }
 // Señalar un día con el puntero o las flechas: su total y lo que se gastó ese día.
 let planDay = null;

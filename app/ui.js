@@ -501,18 +501,6 @@ addEventListener('resize',redrawAtPixelRatio);
 (function followPixelRatio(){
  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener('change',()=>{redrawAtPixelRatio();followPixelRatio();},{once:true});
 })();
-function replayBarChart(chart){
- if(!chart?.canvas?.offsetWidth)return;
- const animate=!reduceMotion();
- chart.stop();
- chart.resize();
- if(animate){
-  if(!chart.options.animation)chart.options.animation=stagger();
-  chart.$entered=false;
-  chart.reset();
- }
- chart.update(animate?undefined:'none');
-}
 function revealGoalProgress(){
  if(reduceMotion())return;
  for(const fill of document.querySelectorAll('#goalsGrid .goal-progress>span')){
@@ -646,7 +634,7 @@ function fitMetricValues(){
  document.querySelectorAll('.tab.active .kpi .value,.tab.active #mobileBudgetTotal,.tab.active #budgetOverview b,.tab.active #analysisAvailable').forEach(el=>fitMetricValue(el));
  // Los indicadores del grupo comparten tamaño, incluso si un importe necesita ajustarse.
  // En Inicio móvil la cifra de la serie manda: se iguala aparte de Saldo y Tasa de ahorro.
- ['.home-metric>.value','.dashboard-kpis .metric-disclosure .value','.both-kpis .value','#budgetOverview>div>b'].forEach(group=>{
+ ['.home-metric>.value','.dashboard-kpis .metric-disclosure .value','#budgetOverview>div>b'].forEach(group=>{
   const values=[...document.querySelectorAll(`.tab.active ${group}`)].filter(el=>el.getBoundingClientRect().width>0);
   const size=Math.min(...values.map(el=>parseFloat(getComputedStyle(el).fontSize)));
   if(Number.isFinite(size))values.forEach(el=>el.style.fontSize=size+'px');
@@ -660,6 +648,11 @@ const FLOW_FORMAT = {money:{style:'currency',currency:'PEN',signDisplay:'never'}
 function countUp(el, to, kind = 'money', cls){
   if (!el) return;
   if (cls !== undefined) el.className = cls;
+  flowNumber(el, to, kind);
+  fitMetricValue(el);
+}
+// La cifra sola, sin medir ni ajustar su tamaño: para los importes de fila.
+function flowNumber(el, to, kind = 'money'){
   let flow = el.querySelector(':scope>number-flow');
   if (!flow){
     flow = document.createElement('number-flow');
@@ -672,7 +665,6 @@ function countUp(el, to, kind = 'money', cls){
   flow.animated = !reduceMotion() && visible && flow._seen && performance.now() - (showTab.enteredAt || 0) > MOTION.panel;
   flow._seen = visible; // una cifra que reaparece no gira desde el valor que tenía oculta
   if (flow.value !== to) flow.update(to); // con el mismo valor NumberFlow igual corregiría su ancho con animación
-  fitMetricValue(el);
 }
 // Desvanece una fila antes de quitarla
 const fadeOut = el => {
@@ -772,12 +764,8 @@ function showTab(name, scrollTop = 0){
   const played = showTab.played ||= new Set(), firstVisit = entering && !played.has(name);
   if (entering) showTab.enteredAt = performance.now();
   played.add(name); // la sección en que abre la app ya mostró su entrada
-  const previousHomePlot=name==='dashboard'&&mobileLayout.matches?mobileHomeChart.querySelector('svg'):null;
-  const existingBars = name === 'dashboard' ? chBars : name === 'both' ? chBoth : null;
   const existingAnalysis = name === 'analysis' ? chYear : null;
   if (entering) {
-    if (prevTab === 'dashboard') chBars?.stop();
-    if (prevTab === 'both') chBoth?.stop();
     if (prevTab === 'analysis' && chYear) {
       chYear.stop();
       finishAnalysisTrace(chYear);
@@ -823,14 +811,12 @@ function showTab(name, scrollTop = 0){
   }
   if (entering) {
     // Las secciones se visitan decenas de veces al día: sus gráficos entran solo la primera vez por sesión; después, los datos se leen quietos.
-    if (firstVisit && mobileLayout.matches) {
-      if (name === 'dashboard' && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
-    }
     if (firstVisit) {
       if (name === 'dashboard' && !mobileLayout.matches) { revealDashboardCards(); document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); }
       if (name === 'budget') revealPlanMeter($(mobileLayout.matches ? '#mobileBudgetMeter' : '#budgetOverview'));
       if (name === 'goals') revealGoalProgress();
-      if ((name === 'dashboard' && chBars === existingBars) || (name === 'both' && chBoth === existingBars)) replayBarChart(existingBars);
+      if (name === 'dashboard') revealColumns(mobileLayout.matches ? mobileHomeChart : $('#evoColumns'));
+      if (name === 'both') revealBoth();
       if (name === 'analysis' && chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();
     }
     playGoalCelebration();

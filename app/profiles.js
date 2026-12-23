@@ -82,12 +82,6 @@ for (const trigger of [profileTrigger, mobileProfileTrigger]){
     openProfMenu(e.key === 'ArrowUp', trigger);
   });
 }
-$('#bothBody').addEventListener('click',e=>{
-  if(!e.target.closest('[data-choose-profile]'))return;
-  e.stopPropagation();
-  profileTrigger.scrollIntoView({block:'nearest'});
-  profileTrigger.click();
-});
 document.addEventListener('click', e => { if (!profMenu.hidden && !profMenu.contains(e.target)) closeProfMenu(); });
 profMenu.addEventListener('keydown', e => {
   if (e.key === 'Tab'){ closeProfMenu(true); return; }
@@ -259,7 +253,7 @@ $('#profPhoto').addEventListener('change', async e => {
 // Vista «Ambos»: resumen de solo lectura que suma a los dos usuarios
 function profileState(id){ if (id === activeProfile) return state; try { const r = localData.readText(storeKey(id)); return r ? cleanState(JSON.parse(r)) : null; } catch(e){ return null; } }
 function withState(st, fn){ const prev = state; state = st; _txIdx = null; try { return fn(); } finally { state = prev; _txIdx = null; } }
-let chBoth = null, bothPeriodMode='profiles';
+let bothPeriodMode='profiles', bothLens=0, bothMetric='exp', bothEnd='', bothNow=null, bothAt=()=>null;
 function bothUsesCycles(){return bothPeriodMode==='profiles'&&profiles.list.some(pr=>profileState(pr.id)?.settings?.budgetCycle?.enabled===true);}
 function bothPeriod(m){
  const cycle=bothPeriodMode==='profiles'&&cycleEnabled();
@@ -273,25 +267,21 @@ function bothProfileColors(){
   let second=base;for(let amount=.4;amount>=0;amount-=.05){second=mixHex(base,surface,amount);if(ratio(second,surface)>=3.1)break;}
   return [base,second];
 }
-function sharedGoalsCard(){
-  const sts = {}; profiles.list.forEach(pr => sts[pr.id] = profileState(pr.id));
-  const list = profiles.list.flatMap(pr => ((sts[pr.id] && sts[pr.id].goals) || []).filter(g => g.shared).map(g => ({g, owner:pr.id})));
-  if (!list.length) return '';
-  const today = todayISO();
-  const colors=bothProfileColors();
-  return `<div class="card both-goals"><h3 class="section-title">Metas compartidas</h3>${list.map(({g, owner}) => {
+// Metas compartidas: cuánto va y cuánto puso cada persona, en dos tonos de morado.
+function sharedGoalRows(){
+  const sts = {}, today = todayISO(); profiles.list.forEach(pr => sts[pr.id] = profileState(pr.id));
+  return profiles.list.flatMap(pr => ((sts[pr.id] && sts[pr.id].goals) || []).filter(g => g.shared).map(g => ({g, owner:pr.id}))).map(({g, owner}) => {
     const sp = {p1:0, p2:0}; profiles.list.forEach(pr => { const st = sts[pr.id]; if (st) sp[pr.id] += sum((st.transactions || []).filter(t => t.goalId === g.id && !(t.date > today))); });
     sp[owner] += Number(g.initial || 0);
-    const tot = sp.p1 + sp.p2, saved = tot - goalOut(g), tg = Number(g.target) || 0, pct = tg ? Math.max(0,Math.min(100,saved/tg*100)) : 0;
-    return `<div class="bg-row"><div class="ico" style="background:${soft(g.color)}">${iconHTML(g.icon, g.color)}</div><div style="min-width:0">
-      <div class="bg-top"><b>${esc(g.name)}</b></div>
-      <div class="both-goal-summary"><strong>${fmt(saved)}</strong><span class="muted">de ${fmt(tg)}</span><b>${tg ? goalPct(saved, tg) : 0}%</b></div>
-      <div class="gsp-bar">${profiles.list.map((pr,i) => `<i style="width:${tot ? pct*sp[pr.id]/tot : 0}%;background:${colors[i]}"></i>`).join('')}</div>
-      <div class="both-goal-contributions">${profiles.list.map((pr,i) => `<div><span><i style="background:${colors[i]}"></i>${esc(pr.name)}</span><b>${fmt(sp[pr.id])}</b><small>${tot>0?(sp[pr.id]/tot*100).toFixed(1)+'% del acumulado':'Sin aportes'}</small></div>`).join('')}</div>${goalOut(g)>0?`<div class="small muted">Retirado: ${fmt(goalOut(g))}</div>`:''}</div></div>`; }).join('')}</div>`;
+    const tot = sp.p1 + sp.p2, out = goalOut(g), saved = tot - out, tg = Number(g.target) || 0, pct = tg ? Math.max(0,Math.min(100,saved/tg*100)) : 0, left = tg - saved;
+    return `<li><span class="ico" style="background:${soft(g.color)}" aria-hidden="true">${iconHTML(g.icon)}</span><div class="duo-row"><h3>${esc(g.name)}</h3><b>${tg ? goalPct(saved, tg) : 0}%</b></div>
+      <div class="gsp-bar" aria-hidden="true">${profiles.list.map(pr => `<i style="width:${tot ? pct*sp[pr.id]/tot : 0}%"></i>`).join('')}</div>
+      <p class="duo-facts">${profiles.list.map(pr => `<span><i class="duo-dot"></i>${esc(pr.name)} ${fmt(sp[pr.id])}</span>`).join('')}${out > 0 ? `<span>${L('Retirado','Withdrawn')} ${fmt(out)}</span>` : ''}<span class="duo-left">${left > .005 ? `${L('Faltan','To go')} ${fmt(left)}` : tg ? L('Completa','Complete') : ''}</span></p></li>`;
+  }).join('');
 }
 async function enterBoth(){
   if(cycleView())cycleSelectedMonths[activeProfile]=currentMonth;
-  bothMode = true; document.body.classList.add('both-on'); renderProfileUI(); showTab('both');
+  bothMode = true; bothLens = 0; bothEnd = ''; document.body.classList.add('both-on'); renderProfileUI(); showTab('both');
   refreshOther(true);
 }
 // La nube guarda los métodos fuera de settings: se rearma la copia local igual que applyRemote, sin perder métodos ni ajustes locales.
@@ -325,76 +315,147 @@ async function refreshOther(force){
     if (err.code === 'FORBIDDEN') callCloud({action:'load'}).catch(() => {});
   }
 }
+/* ---------- Ambos (1.10.291) ---------- */
+// Cada persona tiene un tono fijo en toda la sección. bothLens elige qué se lee: 0 juntos, 1 y 2 cada persona.
+const DUO_ROWS = [['inc','Ingresos'],['exp','Gastos'],['saved','Ahorro'],['cash',L('Saldo','Balance')]], DUO_METRICS = [['exp','Gastos'],['inc','Ingresos'],['saved','Ahorro']];
+function bothPerson(pr, m, months){
+  const none = {pr, empty:true, inc:0, exp:0, result:0, saved:0, cash:0, previous:0, rate:null, cats:[], top:[], history:months.map(() => ({inc:0, exp:0, saved:0, end:''}))}, st = profileState(pr.id);
+  if (!st) return none;
+  return withState(st, () => {
+    const totals = month => {
+      const period = bothPeriod(month), txs = period.cycle ? cycleTx(month) : txOfMonth(month), sv = period.cycle ? cycleSavings(month) : savingsOf(month);
+      return {period, txs, sv, inc:sum(txs.filter(t => t.type === 'income')), exp:spendSum(txs), saved:sv.saved || 0, end:period.end, any:txs.length > 0};
+    };
+    const {period, txs, sv, inc, exp, saved} = totals(m), balance = period.cycle ? cycleBalance(m) : balanceOfMonth(m), cats = new Map();
+    const top = txs.filter(t => t.type === 'expense' && !isSavingTx(t)).map(t => { const {name, icon, color} = categoryOfTx(t); return {t, pr, c:{name, icon, color}}; });
+    // Las categorías de cada quien son suyas: entre las dos personas se juntan por nombre.
+    for (const {t, c} of top) { const key = searchText(c.name.trim()), cat = cats.get(key) || {...c, key, total:0}; cat.total += Number(t.amount) || 0; cats.set(key, cat); }
+    const waits = rateWaits(sv.rate, inc, period.cycle ? cycleTotal(m,'income') : totalBudget(m,'income'), todayISO() >= period.start && todayISO() <= period.end);
+    return {pr, period, inc, exp, saved, result:balance.result, cash:balance.total, previous:balance.previous, rate:waits ? null : sv.rate, cats:[...cats.values()], top, history:months.map(totals)};
+  });
+}
+const duoAvatar = (pr, i) => `<span class="prof-av duo-av" data-who="${i + 1}" aria-hidden="true">${/^data:image\//.test(pr.photo || '') ? avatarHTML(pr) : esc([...pr.name.trim()][0]?.toUpperCase() || '?')}</span>`;
+const duoSplit = () => '<span class="duo-split" aria-hidden="true"><i></i><i></i></span>';
+function bothShell(rows, hasCycles){
+  const names = rows.map(r => esc(r.pr.name)), press = (list, attr, on) => list.map(([k, text]) => `<button type="button" ${attr}="${k}" aria-pressed="${k === on}">${text}</button>`).join('');
+  return `<div class="duo-bar"><div class="both-head"><h2 class="mobile-only section-title">Ambos</h2><p class="small muted" id="duoScope"></p></div>
+      <div class="duo-lens" role="group" aria-label="${L('De quién son los datos','Whose data')}"><span class="duo-ind" aria-hidden="true"></span><button type="button" data-lens="0">${L('Juntos','Together')}</button>${names.map((name, i) => `<button type="button" data-lens="${i + 1}" title="${name}"><i class="duo-dot" data-who="${i + 1}"></i><span>${name}</span></button>`).join('')}</div>
+      ${hasCycles ? `<div class="both-period-controls"><div class="seg" role="group" aria-label="Períodos de Ambos">${[['profiles','Según cada usuario'],['calendar','Mes calendario']].map(([k, text]) => `<button type="button" data-both-period="${k}" aria-pressed="${bothPeriodMode === k}" class="${bothPeriodMode === k ? 'active' : ''}">${text}</button>`).join('')}</div></div>` : ''}</div>
+    <div class="duo-grid">
+      <section class="duo-card duo-hero" aria-labelledby="duoTitle"><h2 class="section-title" id="duoTitle"></h2><strong class="duo-big" id="duoResult"></strong><p class="duo-note" id="duoFrom"></p>
+        <div class="duo-flow" aria-hidden="true"><i></i><i></i><i></i><span></span></div>
+        <ul class="duo-legend"><li><span><i class="duo-dot"></i>Gastos</span><b id="duoSpent"></b><small id="duoSpentPct"></small></li><li><span><i class="duo-dot"></i>${L('Separado','Set aside')}</span><b id="duoApart"></b><small id="duoApartPct"></small></li><li><span><i class="duo-dot"></i><span id="duoLeftName"></span></span><b id="duoLeftPct"></b><small>${L('de los ingresos','of income')}</small></li></ul>
+        <dl class="duo-legend duo-totals"><div><dt>Saldo anterior</dt><dd id="duoBefore"></dd></div><div><dt>Saldo acumulado</dt><dd id="duoCash"></dd></div><div><dt>Tasa de ahorro</dt><dd id="duoRate"></dd></div></dl></section>
+      <section class="duo-card" aria-labelledby="duoPeople"><h2 class="section-title" id="duoPeople">${L('Por persona','By person')}</h2>
+        <div class="duo-people">${rows.map(({pr}, i) => `<div data-both-profile="${esc(pr.id)}">${duoAvatar(pr, i)}<span><b title="${names[i]}">${names[i]}</b><small></small></span></div>`).join('')}</div>
+        <div class="duo-duel">${DUO_ROWS.map(([k, text]) => `<div data-duo="${k}"><p><span><b></b> <small></small></span><span>${text}</span><span><small></small> <b></b></span></p>${duoSplit()}</div>`).join('')}</div></section>
+      <section class="duo-card duo-evo" aria-labelledby="duoEvo"><div class="duo-row"><h2 class="section-title" id="duoEvo">${L('Evolución','Trend')}</h2><div class="duo-seg" role="group" aria-label="${L('Dato del gráfico','Chart data')}"><span class="duo-ind" aria-hidden="true"></span>${press(DUO_METRICS, 'data-both-metric', bothMetric)}</div></div>
+        <div id="duoRead"><strong class="duo-big" id="duoEvoMain"></strong><p class="duo-facts"><span id="duoEvoNote"></span>${rows.map((_, i) => `<span data-who="${i + 1}"><i class="duo-dot" data-who="${i + 1}"></i><span></span></span>`).join('')}</p></div><div id="bothColumns"></div><div id="bothEmpty" hidden></div></section>
+      <section class="duo-card" aria-labelledby="duoCats"><h2 class="section-title" id="duoCats">Gastos por categoría</h2><ul class="duo-cats"></ul><p class="duo-note" id="duoNoCats" hidden>Sin gastos en el período.</p></section>
+      <section class="duo-card" id="duoGoalsCard" aria-labelledby="duoGoals"><h2 class="section-title" id="duoGoals">Metas compartidas</h2><ul class="duo-goals"></ul></section>
+      <section class="duo-card" id="duoTopCard" aria-labelledby="duoTop"><h2 class="section-title" id="duoTop">Mayores gastos</h2><ul class="duo-top"></ul></section>
+    </div>`;
+}
 function renderBoth(){
   const m = currentMonth, box = $('#bothBody'); if (!box) return;
-  const cycles=bothUsesCycles(),hasCycles=profiles.list.some(pr=>profileState(pr.id)?.settings?.budgetCycle?.enabled===true);
+  const cycles = bothUsesCycles(), hasCycles = profiles.list.some(pr => profileState(pr.id)?.settings?.budgetCycle?.enabled === true);
   planningHeader();
-  const opened=new Set([...box.querySelectorAll('[data-both-metric][open]')].map(d=>d.dataset.bothMetric)),extraOpen=box.querySelector('#bothExtra')?.open,colors=bothProfileColors();
-  const months = Array.from({length:6}, (_, i) => shiftMonth(m, i - 5));
-  const rows = profiles.list.map(pr => {
-    const st = profileState(pr.id);
-    if (!st) return {pr, empty:true, inc:0, exp:0, result:0, saved:0, rate:null, series:months.map(() => 0), top:[]};
-    return withState(st, () => {
-      const period=bothPeriod(m),txs=period.cycle?cycleTx(m):txOfMonth(m),inc=sum(txs.filter(t=>t.type==='income')),exp=spendSum(txs),sv=period.cycle?cycleSavings(m):savingsOf(m),balance=period.cycle?cycleBalance(m):balanceOfMonth(m);
-      const periods=months.map(mm=>bothPeriod(mm)),series=months.map((mm,i)=>spendSum(periods[i].cycle?cycleTx(mm):txOfMonth(mm)));
-      const top = txs.filter(t => t.type === 'expense' && !isSavingTx(t)).map(t => { const c = categoryOfTx(t); return {t, c:{name:c.name, icon:c.icon, color:c.color}}; });
-      return {pr,period,periods,inc,exp,result:balance.result,cash:balance.total,previous:balance.previous,saved:sv.saved||0,rate:rateWaits(sv.rate,inc,period.cycle?cycleTotal(m,'income'):totalBudget(m,'income'),todayISO()>=period.start&&todayISO()<=period.end)?null:sv.rate,series,top};
-    });
-  });
-  const T = k => rows.reduce((a, r) => a + (r[k] || 0), 0), inc = T('inc'), exp = T('exp'), result = T('result'), saved = T('saved'), bal = T('cash');
-  const perProfile=(key,total,percentage=false)=>rows.map(r=>`<div class="metric-detail-row"><span>${esc(r.pr.name)}</span><b>${fmt(r[key]||0)}${percentage&&total>0?` <small>${((r[key]||0)/total*100).toFixed(1)}%</small>`:''}</b></div>`).join('');
-  const apart = Math.max(0, inc - exp - result), note = text => `<small class="both-note">${text}</small>`;
-  const kpi = (key, label, val, sub, cls, hint = '') => `<details class="card kpi metric-disclosure ${cls}" data-both-metric="${esc(key)}"${opened.has(key)?' open':''}><summary><div class="label">${label}</div><div class="value">${val}</div>${hint && note(hint)}<span class="metric-chevron" aria-hidden="true">${ic('chevron-down')}</span></summary><div class="metric-expanded"><div class="metric-details">${sub}</div></div></details>`;
-  const top = rows.flatMap(r => r.top.map(x => ({...x, pr:r.pr}))).sort((a, b) => b.t.amount - a.t.amount).slice(0, 5), shared = sharedGoalsCard();
-  const profilePeriods=cycles?`<dl class="both-period-list" aria-label="Períodos por usuario">${rows.map(({pr,period})=>`<div><dt>${esc(pr.name)}</dt><dd>${period?esc(period.label):'Sin datos disponibles'}</dd></div>`).join('')}</dl>`:'';
-  box.innerHTML = `<div class="both-head"><div><h2 class="mobile-only section-title">Ambos</h2><p class="small muted">${cycles?'Cierre · '+monthLong(m)+' · ':''}Solo lectura</p></div><button type="button" class="btn ghost" data-choose-profile>${ic('users')} Elegir perfil</button></div>
-    ${hasCycles?`<div class="both-period-controls"><div class="seg" role="group" aria-label="Períodos de Ambos"><button type="button" data-both-period="profiles" aria-pressed="${bothPeriodMode==='profiles'}" class="${bothPeriodMode==='profiles'?'active':''}">Según cada usuario</button><button type="button" data-both-period="calendar" aria-pressed="${bothPeriodMode==='calendar'}" class="${bothPeriodMode==='calendar'?'active':''}">Mes calendario</button></div><p class="small muted">${cycles?'Se suman los períodos de cada usuario.':'Ambos usuarios se comparan del primer al último día del mes.'} Solo cuentan movimientos realizados.</p>${profilePeriods}</div>`:''}
-    <div class="period-overview"><div><span>Resultado conjunto ${cycles?'de los períodos':'del mes'}</span><strong class="${result<0?'neg':''}">${fmt(result)}</strong><small>${apart > .005 ? L(`Ingresos − gastos − ${fmt(apart)} que separaron como ahorro`, `Income − expenses − ${fmt(apart)} set aside as savings`) : L('Ingresos − gastos', 'Income − expenses')}</small></div></div>
-    <div class="kpis dashboard-kpis both-kpis">
-      ${kpi('Ingresos de ambos', 'Ingresos', fmt(inc), perProfile('inc',inc,true), 'k-inc', cycles ? L('De los períodos', 'In these periods') : L('Del mes', 'This month'))}
-      ${kpi('Gastos de ambos', 'Gastos', fmt(exp), perProfile('exp',exp,true), 'k-exp', L('Sin contar el ahorro', 'Savings not included'))}
-      ${kpi('Saldo acumulado conjunto', mobileLayout.matches ? L('Saldo','Balance') : 'Saldo acumulado', `<span class="${bal < 0 ? 'neg' : ''}">${fmt(bal)}</span>`,perProfile('cash',bal)+`<p class="small muted">${cycles?'Cada saldo se calcula hasta el final de su propio período.':'Saldos acumulados hasta el final del mes.'} Los movimientos futuros no se incluyen.</p><div class="metric-detail-row"><span>Saldo anterior</span><b>${fmt(T('previous'))}</b></div><div class="metric-detail-row"><span>Resultado ${cycles?'de los períodos':'del mes'}</span><b>${fmt(result)}</b></div>`, 'k-balance', L('Con lo que ya tenían', 'Including what you had'))}
-      ${kpi('Ahorro conjunto', 'Ahorro', fmt(saved),perProfile('saved',saved)+`<div class="small muted">${inc > 0 ? `${(saved / inc * 100).toFixed(1)}% de los ingresos de ambos` : 'Sin ingresos registrados'}</div>`, 'k-save', Math.abs(saved - (inc - exp)) < .01 ? L('Ingresos − gastos', 'Income − expenses') : L('Lo que separaron', 'What you set aside'))}
-    </div>
-    <div class="grid2 top">
-      <div><h2 class="section-title">Por usuario</h2><div class="both-users">${rows.map(r => `<div class="bu-row" data-both-profile="${esc(r.pr.id)}">${avatarBox(r.pr)}<div class="bu-identity"><b class="bu-name">${esc(r.pr.name)}</b>${cycles||!r.period?`<p class="both-user-period">${r.period?esc(r.period.label):'Sin datos disponibles'}</p>`:''}</div>
-        <dl class="bu-stats"><div><dt>Ingresos</dt><dd>${fmt(r.inc)}</dd></div><div><dt>Gastos</dt><dd>${fmt(r.exp)}</dd></div><div><dt>Resultado</dt><dd class="${r.result < 0 ? 'neg' : ''}">${fmt(r.result)}</dd></div><div><dt>Tasa de ahorro</dt><dd>${r.rate != null ? r.rate.toFixed(1).replace('-', '− ') + '%' : '—'}</dd></div></dl></div>`).join('')}</div>
-        <div class="both-share"><h3 class="section-title">Participación en los gastos</h3>${exp>0?`<div class="bu-share" aria-hidden="true">${rows.map((r,i) => `<i style="width:${(r.exp / exp * 100).toFixed(1)}%;background:${colors[i]}"></i>`).join('')}</div><div class="both-share-legend">${rows.map((r,i)=>`<div><span><i style="background:${colors[i]}"></i>${esc(r.pr.name)}</span><b>${(r.exp/exp*100).toFixed(1)}%</b></div>`).join('')}</div>`:'<p class="muted small">Sin gastos en el período.</p>'}</div></div>
-      <section class="report-chart both-chart" aria-labelledby="bothChartTitle"><h2 class="section-title" id="bothChartTitle">Evolución de gastos</h2><p class="small muted">Últimos 6 ${cycles?'cierres según el período de cada usuario':'meses'}</p><div class="chart-wrap" id="bothWrap"><canvas id="chBoth"></canvas></div><div class="desktop-chart-values" id="bothEvolutionValues"></div></section>
-    </div>
-    <details class="both-extra" id="bothExtra"${extraOpen?' open':''}><summary><span>${shared?'Metas compartidas y mayores gastos':'Mayores gastos'}</span>${ic('chevron-down')}</summary><div class="both-bottom">${shared}
-    <div class="card both-top"><h3 class="section-title">Mayores gastos ${cycles?'de los períodos':'del mes'}</h3>${top.length ? top.map(x => `<div class="prow"><span class="ico" style="background:${soft(x.c.color)}" aria-hidden="true">${iconHTML(x.c.icon,x.c.color)}</span><div class="pn"><b>${esc(x.t.desc || x.c.name)}</b><span>${esc(x.pr.name)} · ${esc(x.c.name)}</span><time datetime="${esc(x.t.date)}">${fmtDateLong(x.t.date)}</time></div><b class="both-top-amount">${fmt(x.t.amount)}</b></div>`).join('') : '<div class="small muted">Aún no hay gastos en los períodos seleccionados.</div>'}</div></div></details>`;
-  renderDesktopChartValues($('#bothEvolutionValues'), months.map(monthShort), rows.map(r=>({label:r.pr.name,data:r.series,periods:cycles?r.periods:null})));
-  requestAnimationFrame(fitMetricValues);
-  // Al cambiar de mes, las columnas parten de las alturas anteriores.
-  const previous = chartMorph && !reduceMotion() ? chBoth?.data.datasets.map(d => d.data) : null;
-  if (chBoth){ chBoth.destroy(); chBoth = null; }
-  if (!rows.some(row=>row.series.some(Boolean))){
-    $('#bothWrap').innerHTML = emptyBox('chart-column','Aún no hay gastos registrados en estos períodos.');
-    return;
-  }
-  if (!loadChartFor($('#bothWrap'))) return;
-  chartTheme();
-  const background=cssVar('--bg');
-  const datasets=rows.map((r,i)=>{
-    const ink=financialChartColor(colors[i],background);
-    return {
-      label:r.pr.name, data:r.series, periods:r.periods,
-      backgroundColor:({chart,type,raw,active})=>{
-        if(type!=='data'||!chart.chartArea||!raw||active)return ink;
-        return barFade(chart,raw,ink);
-      },
-      hoverBackgroundColor:ink, borderRadius:4, borderSkipped:'start', maxBarThickness:24, barPercentage:.85, categoryPercentage:.7
-    };
-  });
-  chBoth = new Chart($('#chBoth'), {type:'bar', plugins:[legendGap],
-    data:{labels:months.map(m=>innerWidth<=700?monthShort(m).slice(0,3):monthShort(m)), datasets:previous?.length === datasets.length ? datasets.map((d,i) => ({...d,data:previous[i]})) : datasets},
-    options:{maintainAspectRatio:false, animation:previous ? false : stagger(), interaction:{mode:'index', intersect:false},
-      plugins:{legend:LEGEND, tooltip:{callbacks:{label: c => [` ${c.dataset.label}: ${fmt(c.parsed.y)}`,c.dataset.periods?.[c.dataIndex]?.label||'Sin datos disponibles'], footer: items => 'Total: ' + fmt(items.reduce((a, i) => a + i.parsed.y, 0))}}},
-      scales:{x:{stacked:false, grid:{display:false}, border:{display:false}}, y:{stacked:false, beginAtZero:true, afterBuildTicks:trimTicks, grid:chartGrid('--bg'), border:{display:false}, ticks:{callback:compactS, maxTicksLimit:5, padding:8}}}}});
-  if (previous) {
-    chBoth.options.animation = stagger();
-    chBoth.data.datasets.forEach((d,i) => { d.data = rows[i].series; });
-    chBoth.update();
-  }
+  bothEnd = columnWindow(bothEnd, m, month => profiles.list.some(pr => profileState(pr.id)?.transactions?.some(t => t.date?.startsWith(month))));
+  const months = Array.from({length:6}, (_, i) => shiftMonth(bothEnd, i - 5)), rows = profiles.list.map(pr => bothPerson(pr, m, months));
+  // La estructura se conserva mientras las personas sean las mismas: así barras y cifras se mueven desde su valor anterior.
+  const key = JSON.stringify([rows.map(({pr}) => [pr.name, pr.photo]), hasCycles, bothPeriodMode]);
+  if (box._key !== key) { box._key = key; box.innerHTML = bothShell(rows, hasCycles); bothAt = readColumns($('#bothColumns'), readBoth); }
+  bothProfileColors().forEach((color, i) => box.style.setProperty('--duo-' + (i + 1), color));
+  bothNow = {m, months, rows, cycles};
+  paintBoth();
 }
+function paintBoth(){
+  const {m, months, rows, cycles} = bothNow, box = $('#bothBody'), lens = bothLens, one = lens ? rows[lens - 1] : null, year = m.slice(0,4) === todayISO().slice(0,4);
+  const T = k => one ? one[k] : rows.reduce((a, r) => a + (r[k] || 0), 0), share = (a, b) => b > 0 ? pctTxt(a / b * 100) : '—';
+  const inc = T('inc'), exp = T('exp'), result = T('result'), apart = Math.max(0, inc - exp - result), short = result < -.005, name = one?.pr.name;
+  const when = cycles ? L('en el período','in the period') : m === thisMonth() ? L('este mes','this month') : L('en ' + monthLong(m).toLowerCase(), 'in ' + monthLong(m)).replace(year ? / \d{4}$/ : /^$/, '');
+  const press = (attr, on) => box.querySelectorAll(`[${attr}]`).forEach((b, i) => { const active = b.getAttribute(attr) === String(on); b.setAttribute('aria-pressed', String(active)); if (active) b.parentElement.style.setProperty('--at', i); });
+  box.dataset.lens = lens; press('data-lens', lens); press('data-both-metric', bothMetric);
+  $('#duoScope').textContent = [cycles ? tr('Cierre') + ' · ' + monthLong(m) : '', tr('Solo lectura')].filter(Boolean).join(' · ');
+  // 1. A dónde fue lo que entró.
+  $('#duoTitle').textContent = name ? L(`A ${name} le ${short ? 'faltó' : 'quedó'} ${when}`, `${name} ${short ? 'was short' : 'had left'} ${when}`) : L(`Les ${short ? 'faltó' : 'quedó'} ${when}`, `${short ? 'Short' : 'Left over'} ${when}`);
+  countUp($('#duoResult'), Math.abs(result), 'money', 'duo-big' + (short ? ' neg' : ''));
+  $('#duoFrom').textContent = L(`de ${fmt(inc)} que ${name ? 'ingresó' : 'ingresaron'}`, `of ${fmt(inc)} income`);
+  const flow = box.querySelector('.duo-flow'), whole = Math.max(inc, exp + apart) || 1;
+  const parts = [exp, apart, Math.max(0, result)], end = parts.findLastIndex(v => v > 0);
+  parts.forEach((v, i) => { flow.children[i].style.width = Math.max(0, v) / whole * 100 + '%'; flow.children[i].toggleAttribute('data-end', i === end); });
+  // Si salió más de lo que entró, la marca señala hasta dónde alcanzaron los ingresos.
+  flow.lastElementChild.style.insetInlineStart = inc / whole * 100 + '%'; flow.toggleAttribute('data-short', short && inc > 0);
+  flowNumber($('#duoSpent'), exp); flowNumber($('#duoApart'), apart);
+  $('#duoSpentPct').textContent = share(exp, inc); $('#duoApartPct').textContent = share(apart, inc);
+  $('#duoLeftName').textContent = short ? L('Faltó','Short') : L('Quedó','Left'); $('#duoLeftPct').textContent = share(Math.abs(result), inc);
+  for (const [id, k] of [['#duoBefore','previous'],['#duoCash','cash']]) { flowNumber($(id), T(k)); $(id).classList.toggle('neg', T(k) < 0); }
+  const rate = one ? one.rate : inc > 0 && rows.some(r => r.rate != null) ? T('saved') / inc * 100 : null;
+  $('#duoRate').textContent = rate == null ? '—' : rate.toFixed(1).replace('-', '− ') + '%';
+  // 2. Una persona frente a la otra.
+  box.querySelectorAll('[data-both-profile] small').forEach((el, i) => { const {period} = rows[i]; el.textContent = !period ? tr('Sin datos disponibles') : cycles ? tr(period.label) : ''; });
+  // Con importes de millones el nombre del dato sube a su propia línea.
+  box.querySelector('.duo-duel').toggleAttribute('data-long', rows.some(r => DUO_ROWS.some(([k]) => fmt(r[k]).length > 14)));
+  for (const line of box.querySelectorAll('[data-duo]')) {
+    const v = rows.map(r => r[line.dataset.duo] || 0), up = v.map(x => Math.max(0, x)), all = up[0] + up[1], first = all ? Math.round(up[0] / all * 100) : 50;
+    line.querySelectorAll('b').forEach((el, i) => { flowNumber(el, v[i]); el.classList.toggle('neg', v[i] < 0); });
+    line.querySelectorAll('small').forEach((el, i) => { el.textContent = all && v[i] >= 0 ? (i ? 100 - first : first) + '%' : ''; });
+    line.lastElementChild.firstElementChild.style.width = (all ? up[0] / all * 100 : 50) + '%'; line.toggleAttribute('data-none', !all); line.lastElementChild.dataset.only = !all || up[0] && up[1] ? '' : up[0] ? '1' : '2';
+  }
+  // 3. Los últimos seis períodos; al elegir a una persona, la otra baja a cero.
+  const any = rows.some(r => r.history.some(h => h.any));
+  $('#bothColumns').hidden = $('#duoRead').hidden = !any; $('#bothEmpty').hidden = any;
+  if (any) drawColumns($('#bothColumns'), {stacked:true, on:months.indexOf(m), colors:['var(--duo-1)','var(--duo-2)'], label:box.querySelector('[data-both-metric][aria-pressed=true]').textContent,
+    periods:months.map((month, i) => ({month, i, tick:monthShort(month).slice(0,3), values:rows.map((r, w) => lens && w !== lens - 1 ? 0 : r.history[i][bothMetric])})),
+    say:({month, i}) => `${cycles ? tr('Cierre') + ' ' : ''}${monthLong(month)}: ${rows.filter((_, w) => !lens || w === lens - 1).map(r => r.pr.name + ' ' + fmt(r.history[i][bothMetric])).join(', ')}`});
+  else $('#bothEmpty').innerHTML = emptyBox('chart-column','Aún no hay movimientos en estos períodos.');
+  readBoth(bothAt());
+  paintBothCats(rows, lens);
+  // 5 y 6. Lo que ahorran juntos y lo que más pesó.
+  const goals = sharedGoalRows(), goalList = box.querySelector('.duo-goals'), topList = box.querySelector('.duo-top');
+  $('#duoGoalsCard').hidden = !goals;
+  if (goalList._html !== goals) goalList.innerHTML = goalList._html = goals;
+  const top = rows.flatMap((r, i) => !lens || i === lens - 1 ? r.top.map(x => ({...x, i})) : []).sort((a, b) => b.t.amount - a.t.amount).slice(0, goals ? Math.min(5, 1 + goalList.children.length * 2) : 5);
+  topList.innerHTML = top.map(({t, c, pr, i}) => `<li>${duoAvatar(pr, i)}<span><b>${esc(t.desc || c.name)}</b><small>${[pr.name, t.desc ? c.name : '', fmtDate(t.date)].filter(Boolean).map(esc).join(' · ')}</small></span><b>${fmt(t.amount)}</b></li>`).join('')
+    || `<li class="duo-note">${tr('Sin gastos en el período.')}</li>`;
+}
+// Lectura del gráfico: el promedio de los períodos cerrados o, al señalar una columna, ese período.
+function readBoth(index){
+  if (!bothNow || $('#duoRead').hidden) return;
+  const {months, rows, cycles} = bothNow, k = bothMetric, all = months.map((month, i) => ({month, i, end:rows.map(r => r.history[i].end).sort().at(-1), any:rows.some(r => r.history[i].any)}));
+  const closed = closedPeriods(all.filter(p => p.any)), at = index != null ? all[index] : closed.length === 1 ? closed[0] : null;
+  const each = rows.map(r => at ? r.history[at.i][k] : average(closed, p => r.history[p.i][k])), total = bothLens ? each[bothLens - 1] : each[0] + each[1];
+  countUp($('#duoEvoMain'), Math.round(total * 100) / 100, 'money', 'duo-big' + (total < -.005 ? ' neg' : ''));
+  $('#duoEvoNote').textContent = at ? columnNote(all, at.i, p => rows.reduce((a, r, w) => a + (bothLens && w !== bothLens - 1 ? 0 : r.history[p.i][k]), 0)) : averageNote(closed.length, cycles);
+  document.querySelectorAll('#duoRead [data-who]>span').forEach((el, i) => { el.textContent = at ? fmt(each[i]) : rows[i].pr.name; });
+}
+// 4. En qué gastan: las seis mayores y el resto junto. Al cambiar de persona o de mes, las filas viajan a su nuevo lugar.
+function paintBothCats(rows, lens){
+  const list = $('#bothBody .duo-cats'), found = new Map();
+  rows.forEach((r, i) => { if (!lens || i === lens - 1) for (const c of r.cats) { const cat = found.get(c.key) || {...c, by:[0, 0]}; cat.by[i] += c.total; found.set(c.key, cat); } });
+  const all = [...found.values()].map(c => ({...c, total:c.by[0] + c.by[1]})).filter(c => c.total > 0).sort((a, b) => b.total - a.total), rest = all.slice(all.length > 7 ? 6 : 7);
+  const shown = all.slice(0, all.length - rest.length), join = i => rest.reduce((a, c) => a + c.by[i], 0);
+  if (rest.length) shown.push({key:'\0', name:L(`Otras ${rest.length}`, `${rest.length} more`), icon:'svg:ellipsis', color:'', by:[join(0), join(1)], total:join(0) + join(1)});
+  const old = new Map([...list.children].map(row => [row._key, row])), from = new Map([...old].map(([k, row]) => [k, row.offsetTop])), max = Math.max(...shown.map(c => c.total), 0);
+  list.replaceChildren(...shown.map(c => {
+    const row = old.get(c.key) || Object.assign(document.createElement('li'), {_key:c.key, innerHTML:`<span class="ico" aria-hidden="true"></span><span class="duo-name"></span><b></b>${duoSplit()}`}), [ico, label, amount, bar] = row.children;
+    ico.innerHTML = iconHTML(c.icon); ico.style.background = c.color ? soft(c.color) : ''; label.textContent = c.name; flowNumber(amount, Math.round(c.total * 100) / 100);
+    bar.style.width = c.total / max * 100 + '%'; bar.firstElementChild.style.width = c.by[0] / c.total * 100 + '%'; bar.dataset.only = !c.by[1] ? '1' : !c.by[0] ? '2' : '';
+    return row;
+  }));
+  $('#duoNoCats').hidden = shown.length > 0;
+  if (list.offsetParent) for (const row of list.children) { const y = from.get(row._key); if (y == null) motionAnimate(row, [{opacity:0}, {opacity:1}], 'panel'); else if (y !== row.offsetTop) motionAnimate(row, [{translate:`0 ${y - row.offsetTop}px`}, {translate:'0 0'}], 'panel'); }
+}
+// Primera visita: el reparto parte de mitad y mitad y se inclina hasta el real.
+function revealBoth(){
+  const box = $('#bothBody'), wipe = [{clipPath:'inset(-6px 100% -6px 0)'}, {clipPath:'inset(-6px 0)'}], after = i => ({delay:i * 40, fill:'backwards'});
+  motionAnimate(box.querySelector('.duo-flow'), wipe, 'trace');
+  box.querySelectorAll('.duo-duel i:first-child').forEach((bar, i) => motionAnimate(bar, [{width:'50%'}, {width:bar.style.width}], 'trace', undefined, after(i)));
+  box.querySelectorAll('.duo-cats .duo-split,.duo-goals .gsp-bar').forEach((bar, i) => motionAnimate(bar, wipe, 'data', undefined, after(i)));
+  revealColumns($('#bothColumns'));
+}
+$('#bothBody').addEventListener('click', event => {
+  const {lens, bothMetric:metric, col} = event.target.closest('button')?.dataset || {};
+  if (lens) bothLens = Number(lens); else if (metric) bothMetric = metric; else if (col) return goMonth(bothNow.months[col]); else return;
+  paintBoth();
+});

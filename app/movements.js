@@ -137,8 +137,9 @@ function renderMovs(refreshFilters = true){
   const base = scope === 'cycle' ? cycleTx(currentMonth,true) : scope === 'all' ? state.transactions : scope === 'year' ? state.transactions.filter(t => t.date.slice(0, 4) === y) : txOfMonthAll(currentMonth);
   const match = t => !q || [t.desc || '', categoryOfTx(t).name, t.method || '', String(t.amount)]
     .some(text => searchText(text).includes(q)) || fmt(t.amount).toLowerCase().includes(q);
-  const list = base.filter(t => (!ft || (t.type===ft && !(ft==='expense' && isSavingTx(t)))) &&
-    (!fc || (categoryOfTx(t).id || missingCategoryFilter)===fc) && (!fm || (emptyMethod ? !t.method : t.method===fm)) && match(t))
+  const keep = t => (!ft || (t.type===ft && !(ft==='expense' && isSavingTx(t)))) &&
+    (!fc || (categoryOfTx(t).id || missingCategoryFilter)===fc) && (!fm || (emptyMethod ? !t.method : t.method===fm)) && match(t);
+  const list = base.filter(keep)
     .sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0));
   const query = JSON.stringify([activeProfile,currentMonth,scope,ft,fc,fm,q]);
   if (query !== movQuery){inspectedMovement = null;movPage = 0;movMobileLimit = MOV_PAGE_SIZE;}
@@ -160,7 +161,7 @@ function renderMovs(refreshFilters = true){
   if (mobileLayout.matches){
     const filtered=Boolean(q||fc||fm);
     const scoped=filtered||scope!==defaultMovementScope();
-    renderMobileHomeChart(scoped?real:planTx(currentMonth),scope,filtered);
+    renderMobileHomeChart(scoped?real:planTx(currentMonth),scope,filtered,keep);
     renderMobileMovements(scope, extraCount);
   }
 }

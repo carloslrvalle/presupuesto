@@ -139,11 +139,11 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <section class="dashboard-figure dashboard-evolution" aria-labelledby="dashboardEvolutionTitle">
         <div class="dashboard-chart-heading">
           <h2 class="section-title" id="dashboardEvolutionTitle">Ingresos y gastos</h2>
-          <div class="evo-tools"><p class="evo-legend" aria-hidden="true"><span style="--c:var(--evo-income)">Ingresos</span><span style="--c:var(--evo-expense)">Gastos</span></p><p id="dashboardEvolutionPeriod" class="visually-hidden">Últimos 6 meses</p><div class="evo-view" id="evoSwitch" role="group" aria-label="Tipo de gráfico" data-view="line"><button type="button" data-evo-view="line" aria-pressed="true" aria-label="Ver como líneas" title="Líneas"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"/></svg></button><button type="button" data-evo-view="bar" aria-pressed="false" aria-label="Ver como barras" title="Barras"><svg class="vi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></button></div></div>
+          <div class="duo-seg" id="evoKinds" role="group" aria-label="Dato del gráfico"><span class="duo-ind" aria-hidden="true"></span><button type="button" data-evo-kind="expense"><i class="duo-dot" style="--c:var(--evo-strong)"></i>Gastos</button><button type="button" data-evo-kind="income"><i class="duo-dot" style="--c:var(--evo-soft)"></i>Ingresos</button><button type="button" data-evo-kind="both">Todo</button></div>
         </div>
-        <output id="trendReading" class="visually-hidden"></output>
-        <div class="chart-wrap" id="barsWrap"><canvas id="chBars"></canvas></div>
-        <div class="desktop-chart-values" id="dashboardEvolutionValues"></div>
+        <p id="evoRead"><span class="visually-hidden" id="evoWhen"></span><strong class="duo-big" id="evoMain"></strong><span id="evoNote"></span></p>
+        <div id="evoColumns"></div>
+        <div id="evoEmpty" hidden></div>
       </section>
     </div>
     <section class="dashboard-activity" aria-labelledby="dashboardActivityTitle">

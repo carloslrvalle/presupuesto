@@ -15,7 +15,7 @@ function enhanceAccessibility(){
     d.querySelectorAll('[data-close]').forEach(b=>{if(!b.textContent.trim()&&!b.getAttribute('aria-label'))b.setAttribute('aria-label','Cerrar');});
   });
   document.querySelectorAll('.field>label:not([for])').forEach(label=>{const control=label.parentElement.querySelector('input:not([type=checkbox]),select,textarea');if(control?.id&&!label.querySelector('input'))label.htmlFor=control.id;});
-  const charts={chBars:'Ingresos y gastos. '+$('#dashboardEvolutionPeriod').textContent+'.',chYear:$('#analysisChartTitle').textContent+'.',chBoth:'Evolución de gastos de ambos usuarios.'};
+  const charts={chYear:$('#analysisChartTitle').textContent+'.'};
   Object.entries(charts).forEach(([id,name])=>{const c=document.getElementById(id);if(c){
     const chart=typeof Chart!=='undefined'?Chart.getChart(c):null;
     const values=chart?(chart.data.labels||[]).map((label,i)=>String(label)+': '+chart.data.datasets.map(d=>(d.label?tr(d.label)+' ':'')+(d.data[i] == null ? tr('sin datos') : d.unit==='pct'?analysisPercent(Number(d.data[i])):fmt(Number(d.data[i])||0))).join(', ')).join('; '):'';
@@ -59,7 +59,7 @@ function loadChartFor(container){
     function finish(){
       chartLoadFailed = typeof Chart === 'undefined';
       if (chartLoadFailed){ script.remove(); chartScript = null; }
-      const current = activeTab(), chartViews = mobileLayout.matches ? ['analysis','both'] : ['dashboard','analysis','both'];
+      const current = activeTab(), chartViews = mobileLayout.matches ? ['analysis'] : ['dashboard','analysis'];
       chartViews.forEach(view => dirty.add(view));
       if (chartViews.includes(current)) renderView(current);
     }
@@ -141,7 +141,7 @@ if (!_snapRec) _snapRec = snapState();
 setBadge(sync.pending?'pending':sync.lastSync?'ok':'local',sync.pending?'Pendiente de sincronizar':sync.lastSync?'Sincronizado':'Guardado en este dispositivo');updateSyncInfo();
 $('#appVer').textContent = `Versión ${window.__APP_VERSION} · ${fmtDateLong(window.__APP_DATE)}${location.protocol === 'https:' ? ' · ' + location.host : ''}`;
 { const b = document.getElementById('boot'); if (b && !window.__bootErrs.length){
-  const release=()=>{if(window.__bootErrs.length||!b.isConnected)return;delete document.documentElement.dataset.booting;b.classList.add('gone');b.setAttribute('aria-hidden','true');if(activeTab()==='dashboard'&&!mobileLayout.matches)revealDashboardCards();if(reduceMotion())b.remove();else{b.addEventListener('transitionend',()=>b.remove(),{once:true});setTimeout(()=>b.remove(),400);}};
+  const release=()=>{if(window.__bootErrs.length||!b.isConnected)return;delete document.documentElement.dataset.booting;b.classList.add('gone');b.setAttribute('aria-hidden','true');if(activeTab()==='dashboard'){if(!mobileLayout.matches)revealDashboardCards();revealColumns(mobileLayout.matches?mobileHomeChart:$('#evoColumns'));}if(reduceMotion())b.remove();else{b.addEventListener('transitionend',()=>b.remove(),{once:true});setTimeout(()=>b.remove(),400);}};
   requestAnimationFrame(release);
 } }
 // Sincronización inicial del perfil activo

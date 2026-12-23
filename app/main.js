@@ -59,9 +59,8 @@ function loadChartFor(container){
     function finish(){
       chartLoadFailed = typeof Chart === 'undefined';
       if (chartLoadFailed){ script.remove(); chartScript = null; }
-      const current = activeTab(), chartViews = mobileLayout.matches ? ['analysis'] : ['dashboard','analysis'];
-      chartViews.forEach(view => dirty.add(view));
-      if (chartViews.includes(current)) renderView(current);
+      dirty.add('analysis');
+      if (activeTab() === 'analysis') renderView('analysis');
     }
     script.addEventListener('load', finish, {once:true});
     script.addEventListener('error', finish, {once:true});

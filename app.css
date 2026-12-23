@@ -3558,8 +3558,9 @@ html[data-large-text] #anKpis{grid-template-columns:minmax(0,1fr)}
  #tab-dashboard .dashboard-kpis summary:focus-visible{outline-offset:2px}
  /* Sin bordes, como el gráfico móvil: la línea sigue más allá de sus datos y se difumina en el 6% de cada lado; el margen de la tarjeta separa las cuatro. */
  .metric-trend{height:28px;margin:2px 0 0;grid-row:4;align-self:end;--edge-fade:6%;-webkit-mask-image:linear-gradient(90deg,transparent,oklch(0 0 0 / .15) calc(var(--edge-fade)*.25),oklch(0 0 0 / .5) calc(var(--edge-fade)*.55),oklch(0 0 0) var(--edge-fade),oklch(0 0 0) calc(100% - var(--edge-fade)),oklch(0 0 0 / .5) calc(100% - var(--edge-fade)*.55),oklch(0 0 0 / .15) calc(100% - var(--edge-fade)*.25),transparent);mask-image:linear-gradient(90deg,transparent,oklch(0 0 0 / .15) calc(var(--edge-fade)*.25),oklch(0 0 0 / .5) calc(var(--edge-fade)*.55),oklch(0 0 0) var(--edge-fade),oklch(0 0 0) calc(100% - var(--edge-fade)),oklch(0 0 0 / .5) calc(100% - var(--edge-fade)*.55),oklch(0 0 0 / .15) calc(100% - var(--edge-fade)*.25),transparent)}
- .metric-trend svg{display:block;width:100%;height:100%}
+ .metric-trend svg{display:block;width:100%;height:100%;overflow:visible}
  .metric-trend-end{stroke:currentColor;stroke-width:7;stroke-linecap:round}
+ .metric-trend-ring{stroke:var(--surface);stroke-width:11;stroke-linecap:round}
  /* Inicio: el mismo aire separa cada bloque; las líneas solo separan filas dentro de un bloque. */
  #tab-dashboard>.dashboard-kpis ~ .dashboard-activity{margin-top:calc(var(--section-gap) * 2)}
  #tab-dashboard>.dashboard-charts{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);align-items:start;gap:24px 40px;margin:calc(var(--section-gap) * 2) 0 0}
@@ -5564,6 +5565,8 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
  #tab-dashboard .metric-disclosure>summary>.metric-preview{display:block;min-height:22px;color:var(--muted);font-size:var(--type-meta)}
  #tab-dashboard .metric-disclosure>summary>.metric-chevron{display:none}
  #tab-dashboard .metric-disclosure .metric-trend{display:block;height:48px;margin:4px calc(-1*var(--section-card-pad)) 0}
+ .metric-trend-end{stroke:currentColor;stroke-width:7;stroke-linecap:round}
+ .metric-trend-ring{stroke:var(--surface);stroke-width:11;stroke-linecap:round}
  #tab-dashboard .dashboard-kpis .delta{display:inline-flex;width:max-content;max-width:100%;margin:0;padding:2px 8px;border-radius:var(--radius-pill);background:var(--surface-2);color:var(--muted);line-height:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
  #tab-dashboard .dashboard-kpis .delta.pos{background:var(--income-soft);color:var(--income)}
  #tab-dashboard .dashboard-kpis .delta.neg{background:var(--expense-soft);color:var(--expense)}
@@ -5743,9 +5746,28 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
 .pc-empty{display:grid;justify-items:start;gap:12px}
 .pc-empty:empty,#planView[data-empty="1"]>:not(.pc-empty){display:none}
 .pc-empty p{max-width:44ch;margin:0;color:var(--muted);font-size:var(--type-control);line-height:1.5}
-.pc-chart{display:none;position:relative;flex:1 1 auto;min-height:140px}
-.pc-chart canvas{position:absolute;inset:0;max-width:100%;max-height:100%}
-.pc-chart canvas:focus-visible{outline:2px solid var(--ring);outline-offset:-3px;border-radius:0 0 var(--radius-card) var(--radius-card)}
+.pc-chart{display:none;position:relative;flex:1 1 auto;min-height:140px;overflow-x:clip}
+.plan-plot{position:absolute;inset:24px 0 40px;color:var(--evo-strong);outline:none}
+.plan-plot:focus-visible::after{content:"";position:absolute;inset:-21px 3px -37px;border:2px solid var(--ring);border-radius:var(--radius-lg) var(--radius-lg) calc(var(--radius-card) - 4px) calc(var(--radius-card) - 4px);pointer-events:none}
+.plan-plot>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plan-area{fill:url(#planWash)}
+.plan-area.next{opacity:.5}
+.spent-line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.spent-line.next{stroke-dasharray:5 6;stroke-opacity:.7}
+.plan-over{color:var(--expense-chart)}
+.plan-over .plan-area{fill:url(#planOverWash)}
+.plan-cap{fill:none;stroke:var(--muted);stroke-width:1;stroke-dasharray:3 4}
+.plan-limit{position:absolute;inset-inline-start:var(--capsule-pad,16px);translate:0 calc(-100% - 3px);color:var(--text);font-size:var(--type-meta);font-weight:500;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 3px var(--surface);pointer-events:none}
+.plan-dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border:2px solid var(--surface);border-radius:50%;background:currentColor;pointer-events:none}
+.plan-dot.over{color:var(--expense-chart)}
+.plan-guide{position:absolute;top:0;bottom:0;width:1px;background:var(--border);pointer-events:none}
+:is(.plan-dot,.plan-guide)[hidden]{display:none}
+.plan-days{position:absolute;inset:100% 0 auto;height:40px;color:var(--muted);font-size:var(--type-meta);line-height:18px;font-variant-numeric:tabular-nums;pointer-events:none}
+.plan-days>span{position:absolute;top:8px;left:min(var(--x),calc(100% - var(--capsule-pad,16px) - 20px));translate:-50% 0;white-space:nowrap}
+.plan-days>span:first-child{left:var(--capsule-pad,16px);translate:none}
+.plan-tip{left:0;right:auto;display:grid;gap:1px;padding:8px 11px;line-height:1.45;font-variant-numeric:tabular-nums}
+.plan-tip small{max-width:30ch;overflow:hidden;font-size:var(--type-meta);font-weight:400;text-overflow:ellipsis;opacity:.76}
+@media(forced-colors:active){.plan-dot{forced-color-adjust:none}}
 /* Actividad: un cuadro por día, en cinco tonos de tinta. */
 #activityCard{--act-label:32px;--act-gap:3px;--act-0:var(--surface-2);--act-1:color-mix(in srgb,var(--text) 22%,var(--surface));--act-2:color-mix(in srgb,var(--text) 44%,var(--surface));--act-3:color-mix(in srgb,var(--text) 68%,var(--surface));--act-4:color-mix(in srgb,var(--text) 92%,var(--surface))}
 .act-plot{position:relative;flex:1;min-width:0;min-height:126px;contain:size;padding-top:16px;display:grid;align-content:end;grid-template-columns:var(--act-label) max-content;row-gap:6px;color:var(--muted);font-size:12px}
@@ -5870,16 +5892,16 @@ html :is(.dashboard-activity-copy b,.history-mobile-title,.ledger-concept>b,.ins
 .col-grid>span{position:absolute;inset-inline:0;margin-bottom:-.5px;border-top:1px solid var(--border)}
 .col-chart :is(.col-gutter,.col-grid) b{font-weight:400;line-height:16px;white-space:nowrap}
 .col-grid b{position:absolute;top:-8px;inset-inline-end:calc(100% + 10px);color:var(--subtle)}
-.col-bars{position:relative;flex:1;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));min-width:0;padding-top:8px}
+.col-bars{position:relative;isolation:isolate;flex:1;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));min-width:0;padding-top:8px}
 .col-bars>button{position:relative;display:flex;flex-direction:column;min-width:0;padding:0;border:0;background:none;color:var(--subtle);font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.col-bars>button::before{content:"";position:absolute;inset:-6px min(6px,7%) 0;border-radius:14px;background:var(--surface-2);opacity:0;transition:opacity var(--motion-fast) var(--motion-ease)}
+.col-bars>button::before{content:"";position:absolute;inset:-6px min(6px,7%) 0;border-radius:14px;background:var(--surface-2);opacity:0;z-index:-1;transition:opacity var(--motion-fast) var(--motion-ease)}
 .col-bars>button[aria-pressed=true]::before{opacity:1}
 .col-bars>button[aria-pressed=true]{color:var(--text);font-weight:500}
 .col-bars>button:focus-visible{outline:none}
 .col-bars>button:focus-visible::before{opacity:1;outline:2px solid var(--ring);outline-offset:-2px}
 @media(hover:hover) and (pointer:fine){.col-bars>button:hover{color:var(--text)}.col-bars>button:hover::before{opacity:1}}
 .col-plot{position:relative;flex:1}
-.col-plot>i{--w:min(36px,56%);position:absolute;left:calc(50% - var(--w) / 2);width:var(--w);border-radius:2px;transition:height var(--motion-data) var(--motion-ease),bottom var(--motion-data) var(--motion-ease)}
+.col-plot>i{--w:min(calc(52px - 3px*var(--cols)),56%);position:absolute;left:calc(50% - var(--w) / 2);width:var(--w);border-radius:2px;transition:height var(--motion-data) var(--motion-ease),bottom var(--motion-data) var(--motion-ease)}
 .col-plot>i[data-end=up]{border-radius:5px 5px 2px 2px}
 .col-plot>i[data-end=down]{border-radius:2px 2px 5px 5px}
 .col-tick{position:relative;height:28px;overflow:hidden;line-height:28px;text-align:center;white-space:nowrap}

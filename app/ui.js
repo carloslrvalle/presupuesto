@@ -1137,8 +1137,7 @@ const monthInput = $('#month');
 monthInput.value = currentMonth;
 monthInput.addEventListener('change', () => goMonth(monthInput.value));
 // El período cambia en el sitio, sin mover horizontalmente toda la vista.
-let chartMorph = false;
-function goMonth(v){ if (!v || v === currentMonth) return; currentMonth = v; monthInput.value = v; chartMorph = true; try { renderAll(); } finally { chartMorph = false; } }
+function goMonth(v){ if (!v || v === currentMonth) return; currentMonth = v; monthInput.value = v; renderAll(); }
 $('#prevM').onclick = () => goMonth(shiftMonth(currentMonth, -1));
 $('#nextM').onclick = () => goMonth(shiftMonth(currentMonth, 1));
 

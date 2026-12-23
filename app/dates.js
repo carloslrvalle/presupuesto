@@ -9,7 +9,7 @@ const monthLong = m => { const [y,mo] = m.split('-').map(Number); const date = n
 const monthShort = m => MONTHS_SHORT[Number(m.slice(5,7)) - 1] + ' ' + m.slice(2,4);
 const todayISO = () => { const d = new Date(); return ym(d) + '-' + String(d.getDate()).padStart(2,'0'); };
 const fmtDate = s => { const [y,m,d] = s.split('-'); return `${d}/${m}/${y.slice(2)}`; };
-const MONTH_ABBR = MONTHS_SHORT.map(m => m.toLowerCase());
+const MONTH_ABBR = LANG === 'en' ? MONTHS_SHORT : MONTHS_SHORT.map(m => m.toLowerCase()); // En inglés los meses van en mayúscula.
 const monthAbbr = m => MONTH_ABBR[Number(m.split('-')[1]) - 1];
 const daysIn = BudgetFinance.daysIn;
 const dateFor = BudgetFinance.dateFor;

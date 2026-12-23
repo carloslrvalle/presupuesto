@@ -25,7 +25,7 @@ function goalSplit(g){
   by[goalOwner(g)] += Number(g.initial || 0); return by;
 }
 const goalSaved = g => { const sp = goalSplit(g); return sp.p1 + sp.p2 - goalOut(g); };
-const PRIO = {crit:{n:'Crítica', i:'flame', c:'var(--expense)', r:0, h:'Lo primero: fondo de emergencia, deudas o pagos que no pueden esperar.'},
+const PRIO = {crit:{n:'Crítica', i:'flame', c:'var(--text)', r:0, h:'Lo primero: fondo de emergencia, deudas o pagos que no pueden esperar.'},
   high:{n:'Alta', i:'flag', c:'#f59e0b', r:1, h:'Importante; aporta apenas cubras las críticas.'},
   norm:{n:'Normal', i:'target', c:'var(--muted)', r:2, h:'Avanza a su ritmo.'},
   low:{n:'Baja', i:'clock', c:'var(--muted)', r:3, h:'Un gusto o deseo; puede esperar.'}};
@@ -41,8 +41,7 @@ const goalTimeLeft = date => { const {days, months} = BudgetFinance.monthsUntil(
 const monthsBetween = (a, b) => { const [y1,m1] = a.split('-').map(Number), [y2,m2] = b.split('-').map(Number); return (y2 - y1) * 12 + (m2 - m1); };
 // Categoría de gasto de ahorro (por nombre o ícono): sus gastos pueden ir a una meta
 function renderGoals(){
-  const grid = $('#goalsGrid'), newGoal = $('#btnNewGoal');
-  newGoal.hidden = true;
+  const grid = $('#goalsGrid');
   if (!myGoals().length){
     grid.innerHTML = `<div class="card" style="grid-column:1/-1"><div class="empty es"><div class="empty-ic">${ic('piggy-bank')}</div><div class="es-t">Crea tu primera meta: fondo de emergencia, viaje, laptop…</div><button class="btn sm" data-goal-new>${ic('plus')} Nueva meta</button></div></div>`;
     if (activeTab() === 'goals') updateCreationControls();
@@ -94,7 +93,7 @@ function renderGoals(){
       </summary>
       <div class="goal-detail">
         <div class="goal-meta small muted">${shareTag}${prioBadge(g)}<span class="goal-deadline">${deadline}</span></div>
-        ${completed ? `<p class="goal-done">${ic('check')} Meta lograda</p>` : `<p class="goal-remaining">Faltan <b>${fmt(rem)}</b></p>`}
+        ${completed ? `<p class="goal-done">${ic('check')} Meta cumplida</p>` : `<p class="goal-remaining">Faltan <b>${fmt(rem)}</b></p>`}
         ${stats}${share}${withdrawal}
         <div class="goal-btns">${saved > 0 && !g._foreign ? `<button class="btn ghost" data-goal-out="${esc(g.id)}">${ic('hand-coins')} Retirar</button>` : ''}
           ${g._foreign ? '' : `<button class="iconbtn" data-goal-edit="${esc(g.id)}" aria-label="Editar meta" title="Editar meta">${ic('pencil')}</button>`}</div>
@@ -102,10 +101,9 @@ function renderGoals(){
     </details>`;
   });
   const activeCount = sorted.findIndex(goalDone), split = activeCount < 0 ? sorted.length : activeCount;
-  newGoal.hidden = split !== 0;
   if (activeTab() === 'goals') updateCreationControls();
   grid.innerHTML = (split ? `<div class="goals-grid">${cards.slice(0, split).join('')}</div>` : '')
-    + (split < cards.length ? `<details class="goal-done-group"${doneOpen?' open':''}><summary>${ic('check')} ${split===0?'Todas tus metas están logradas':'Metas logradas'} <span>${cards.length-split}</span>${ic('chevron-down')}</summary><div class="goals-grid">${cards.slice(split).join('')}</div></details>` : '');
+    + (split < cards.length ? `<details class="goal-done-group"${doneOpen?' open':''}><summary>${ic('check')} ${split===0?'Todas tus metas están cumplidas':'Metas cumplidas'} <span>${cards.length-split}</span>${ic('chevron-down')}</summary><div class="goals-grid">${cards.slice(split).join('')}</div></details>` : '');
 }
 const goalDialog = $('#goalDialog'); let goalEdit = null, gIcon = 'svg:target', gColor = '#10b981', gPrio = 'norm';
 function paintPrio(){ $('#gPrio').innerHTML = Object.entries(PRIO).map(([k, v]) => `<button type="button" data-prio="${k}" class="${k === gPrio ? 'active' : ''}" style="--pc:${v.c}">${ic(v.i)}${v.n}</button>`).join(''); $('#gPrioHint').textContent = PRIO[gPrio].h; }

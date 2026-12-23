@@ -3,8 +3,10 @@
 function deltaTxt(cur, prev, type, prevM, cut){
   if (!prev && !cur) return '';
   // Con el período abierto se nombra el día: «vs 21 nov».
-  const ref = cut ? L(`${Number(cut.slice(8))} ${monthAbbr(cut)}`, `${monthAbbr(cut)} ${Number(cut.slice(8))}`) : monthAbbr(prevM);
+  const ref = cut ? fmtDayMonth(cut) : monthAbbr(prevM);
   if (!prev) return `<span class="delta muted">${L('nuevo','new')} vs ${ref}</span>`;
+  // Período aún sin datos: ni «↓ 100 %» en rojo por los ingresos ni en verde por los gastos.
+  if (!cur && (type === 'income' || type === 'expense')) return `<span class="delta muted">${type === 'income' ? L('Aún sin ingresos','No income yet') : L('Aún sin gastos','No spending yet')}</span>`;
   // Tasa: diferencia en puntos; importes: variación sobre el valor absoluto anterior (el saldo puede ser negativo).
   const rate = type === 'rate', p = rate ? cur - prev : (cur - prev) / Math.abs(prev) * 100;
   if (Math.abs(p) < 1) return `<span class="delta muted">= ${ref}</span>`;
@@ -21,12 +23,19 @@ function hslHex(h, s, l){ const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - 
   return '#' + [r,g,b].map(v => Math.round((v + m) * 255).toString(16).padStart(2,'0')).join(''); }
 // Barras por categoría: tinta neutra (como en móvil). El color solo marca un rol: ingreso, ahorro o exceso; cerca del límite es discontinua.
 function barFill(hex, alert){
-  return alert === 'over' ? 'var(--expense-chart)' : alert === 'income' ? 'var(--income-chart)' : alert === 'saving' ? 'var(--savings-chart)'
+  return alert === 'over' ? 'var(--alert-chart)' : alert === 'income' ? 'var(--income-chart)' : alert === 'saving' ? 'var(--savings-chart)'
     : alert === 'warn' ? 'repeating-linear-gradient(90deg,var(--data-ink) 0 4px,transparent 4px 6px)' : 'var(--data-ink)';
 }
 function budgetStatus(real,budget){
  const r=Math.round((Number(real)||0)*100),b=Math.round((Number(budget)||0)*100);
  return b<=0?'none':r>b?'over':r===b?'complete':r>=b*.85?'near':'available';
+}
+// El mismo rótulo de estado en la tabla de PC y en las filas del teléfono.
+function budgetCaption(real,budget,saving){
+ const left=budget-real;
+ if(!budget)return real?(saving?'Ahorro registrado':'Gastado sin presupuesto'):'';
+ if(saving)return left>.005?'Por ahorrar':left<-.005?'Ahorro adicional':'Completo';
+ return {over:'Exceso',complete:'Completo',near:'Cerca del límite'}[budgetStatus(real,budget)]||'';
 }
 // El saldo anterior es derivado: nunca crea ingresos ni cierres duplicados.
 function renderDashboardKpis({m,inc,bInc,bExp,pInc,pExp,pp,cash,closing,closed,sv}){
@@ -110,7 +119,7 @@ function renderDashboard(){
   }
   renderDashboardKpis({m,inc,bInc,bExp,pInc,pExp,pp,cash,closing,closed,sv});
   // La tarjeta Presupuesto / Actividad es solo de PC.
-  if (!mobileLayout.matches) { renderPlanCard({m,exp,bExp,pExp,daysLeft,closing,closed}); renderActivity(false); }
+  if (!mobileLayout.matches) { renderPlanCard({m,exp,bExp,daysLeft}); renderActivity(false); }
 
   const before = planCompare(m), {pm, cut} = before;
   $('#kBalancePreview').innerHTML = deltaTxt(cash.total, before.balance, 'balance', pm, cut) || 'Al cierre del período';
@@ -173,12 +182,12 @@ function recentMovementRows(txs) {
       <span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span>
       <span class="dashboard-activity-copy"><b>${esc(note || c.name)}</b><small>${context || label}</small></span>
       ${context ? `<span class="dashboard-activity-kind">${label}</span>` : ''}
-      <span class="dashboard-activity-amount"><span>${sign} ${fmt(t.amount)}</span><small>${fmtDate(t.date)}</small></span>
+      <span class="dashboard-activity-amount"><span>${sign} ${fmt(t.amount)}</span><small>${fmtDayMonth(t.date)}</small></span>
     </button>`;
   }).join('') : emptyBox('receipt', 'Aún no hay movimientos registrados en este período.', 'tx', 'Nuevo movimiento');
 }
 
-// En qué se fue: las categorías con más gasto del período y su parte del total. desktop.js decide cuántas caben, junto a los recientes.
+// Gastos por categoría: las categorías con más gasto del período y su parte del total. desktop.js decide cuántas caben, junto a los recientes.
 let spendShares = {};
 function renderSpend(m){
   const rows = budgetRows(m, 'expense').filter(r => !r.saving && r.real > .005).sort((a, b) => b.real - a.real), total = rows.reduce((n, r) => n + r.real, 0), before = spendShares, list = $('#spendList');
@@ -484,9 +493,9 @@ function columnNote(list, i, value) {
 }
 const averageNote = (count, cycles) => cycles ? L(`Promedio por período, últimos ${count}`, `Average per period, last ${count}`) : L(`Promedio al mes, últimos ${count}`, `Monthly average, last ${count}`);
 
-/* Ingresos y gastos. Cada columna llega hasta el ingreso y la parte en tinta es lo gastado; si se gastó de más, la tinta sigue por encima y un corte marca el ingreso.
+/* Ingresos y gastos. Cada columna llega hasta el ingreso y la parte de color gasto es lo gastado; si se gastó de más, ese color sigue por encima y un corte marca el ingreso.
    En el período abierto, el rayado es el ingreso previsto que falta recibir (due) y cuenta para ese corte. */
-const FLOW_COLORS = ['var(--evo-strong)','var(--evo-soft)','var(--evo-strong)','repeating-linear-gradient(135deg,var(--evo-soft) 0 1px,transparent 1px 6px)'];
+const FLOW_COLORS = ['var(--expense-chart)','var(--income-chart)','var(--expense-chart)','repeating-linear-gradient(135deg,var(--income-chart) 0 1px,transparent 1px 6px)'];
 const flowStack = ({inc, exp, due = 0}, kind) => kind === 'income' ? [0, inc, 0, due] : kind === 'expense' ? [exp, 0, 0, 0] : [Math.min(inc + due, exp), Math.max(0, inc - exp), Math.max(0, exp - inc - due), Math.max(0, inc + due - Math.max(inc, exp))];
 let evoPeriods = [], evoEnd = '', evoKind = 'both';
 // Seis períodos hasta evoEnd, sin los vacíos del comienzo.
@@ -536,39 +545,26 @@ function readEvo(index) {
 const evoAt = readColumns($('#evoColumns'), readEvo);
 $('#evoColumns').addEventListener('click', event => { const button = event.target.closest('[data-col]'); if (button) goMonth(evoPeriods[button.dataset.col].month); });
 $('#evoKinds').addEventListener('click', event => { const kind = event.target.closest('button')?.dataset.evoKind; if (kind) { evoKind = kind; paintEvo(); } });
-/* ---------- Presupuesto en Inicio: cuánto queda, hasta cuánto por día y cómo va el gasto frente al plan ---------- */
-// Categorías de gasto excedidas o a menos del 15 % del límite, la más ajustada primero.
-const tightRows = rows => rows.filter(r => !r.saving && ['over','near'].includes(budgetStatus(r.real, r.budget)))
-  .sort((a, b) => b.real / b.budget - a.real / a.budget);
-function renderPlanCard({m, exp, bExp, pExp, daysLeft, closing, closed}){
-  const left = bExp - exp, free = left - pExp, over = left < -.005, none = bExp <= 0, main = $('#planLeft'), chip = $('#planChip');
+/* ---------- Presupuesto en Inicio: cuánto queda y cómo va el gasto frente al plan ---------- */
+function renderPlanCard({m, exp, bExp, daysLeft}){
+  const left = bExp - exp, over = left < -.005, none = bExp <= 0, main = $('#planLeft'), chip = $('#planChip');
   $('#planView').dataset.empty = none ? '1' : '';
   syncPlanView();
   if (none) {
     main.textContent = ''; main.removeAttribute('aria-label');
     chPlan = null; $('#planChart').replaceChildren();
-    $('#planFacts').innerHTML = '';
     $('#planEmpty').innerHTML = `<p>${L('Define cuánto quieres gastar y aquí verás lo que te queda y hasta cuánto puedes gastar por día.', 'Set how much you want to spend to see what is left and how much you can spend per day.')}</p><button type="button" class="btn" data-metric-go="budget">${L('Definir presupuesto', 'Set a budget')}</button>`;
     return;
   }
   $('#planEmpty').innerHTML = '';
   countUp(main, Math.abs(left), 'money', 'value' + (over ? ' neg' : ''));
-  $('#planLeftNote').textContent = over ? L('de exceso', 'over budget') : closed ? L('sin gastar', 'unspent') : L('disponible', 'left to spend');
+  $('#planLeftNote').textContent = over ? L('de exceso', 'over budget') : L('disponible', 'left to spend');
   chip.dataset.dir = over ? 'down' : '';
-  // Cada dato: [rótulo, valor, ayuda, clase, atributo si lleva a su detalle].
-  const facts = [], {start, end} = planSpan(m), days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  const {start, end} = planSpan(m), days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
   // Lo usado, junto al tiempo que pasó: solo así el porcentaje dice si vas bien.
   const used = pctTxt(exp / bExp * 100), passed = daysLeft ? pctTxt((days - daysLeft + 1) / days * 100) : '';
   chip.textContent = !daysLeft ? L(`${used} usado`, `${used} used`) : cycleView() ? L(`${used} usado al ${passed} del ciclo`, `${used} used, ${passed} into the cycle`) : L(`${used} usado al ${passed} del mes`, `${used} used, ${passed} into the month`);
   chip.title = `${fmt(exp)} ${L('de', 'of')} ${fmt(bExp)}`;
-  if (daysLeft && free > .005) facts.push([L('Máximo por día', 'Max per day'), fmt(free / daysLeft), L(`${daysLeft === 1 ? 'Queda 1 día' : `Quedan ${daysLeft} días`}. Es un tope para no pasarte del presupuesto${pExp ? ', ya sin los pagos programados' : ''}; no es dinero en tu cuenta.`, `${daysLeft} day${daysLeft === 1 ? '' : 's'} to go. A cap to stay within budget${pExp ? ', after scheduled payments' : ''}; it is not money in your account.`)]);
-  if (closed) facts.push([L('Gasto por día', 'Spent per day'), fmt(exp / days), '']);
-  if (pExp > .005) facts.push([L('Por pagar', 'To pay'), fmt(pExp), free < -.005 ? L(`Al pagarlo te pasas por ${fmt(-free)}`, `${fmt(-free)} over after paying it`) : L(`Al pagarlo te quedan ${fmt(free)}`, `${fmt(free)} left after paying it`), '', 'data-metric-go="expense"']);
-  if (!closed) facts.push([L('Saldo al cierre', 'Closing balance'), fmt(closing), L('Estimado con lo registrado, lo programado y lo que falta de tu presupuesto.', 'Estimated from what is recorded, scheduled and left in your budget.'), closing < 0 ? 'neg' : '']);
-  // La categoría más ajustada; en Presupuesto las excedidas y cercanas al límite van primero.
-  const [tight] = tightRows(budgetRows(m, 'expense'));
-  if (tight) { const d = tight.budget - tight.real; facts.push([d < -.005 ? L(`Exceso en ${esc(tight.c.name)}`, `Over in ${esc(tr(tight.c.name))}`) : L(`Queda en ${esc(tight.c.name)}`, `Left in ${esc(tr(tight.c.name))}`), fmt(Math.abs(d)), L('La categoría más cerca de su límite. Ver sus movimientos.', 'The category closest to its limit. See its transactions.'), d < -.005 ? 'neg' : '', `data-go-cat="${esc(tight.c.id)}"`]); }
-  $('#planFacts').innerHTML = facts.map(([k, v, hint, cls = '', go]) => `<div${hint ? ` title="${esc(hint)}"` : ''}><dt>${k}</dt><dd class="${cls}">${go ? `<button type="button" ${go}>${v}</button>` : v}</dd></div>`).join('');
   renderPlanChart(m, bExp);
 }
 const planSpan = m => cycleView() ? cyclePeriod(m) : {start:`${m}-01`, end:`${m}-${daysIn(m)}`};
@@ -592,7 +588,7 @@ function renderPlanChart(m, limit){
     <span class="plan-limit">${L('Presupuesto', 'Budget')} ${fmt(limit)}</span>
     ${now < 0 ? '' : `<i class="plan-dot${data[now] > limit + .005 ? ' over' : ''}" style="left:${x(now)}%"></i>`}
     <i class="plan-guide" hidden></i><i class="plan-dot pick" hidden></i>
-    <div class="plan-days">${days.map((d, i) => i % 7 ? '' : `<span style="--x:${x(i)}%">${L(`${Number(d.slice(8))} ${monthAbbr(d)}`, `${monthAbbr(d)} ${Number(d.slice(8))}`)}</span>`).join('')}</div>
+    <div class="plan-days">${days.map((d, i) => i % 7 ? '' : `<span style="--x:${x(i)}%">${fmtDayMonth(d)}</span>`).join('')}</div>
     <div class="act-tip plan-tip"></div></div>`;
   const plot = wrap.firstChild;
   drawCrisp(plot, 100, (snap, width, ratio) => {
@@ -602,7 +598,7 @@ function renderPlanChart(m, limit){
     const line = (path, cls) => path && `<path class="${cls}" d="${path}" stroke-width="${width / ratio}" vector-effect="non-scaling-stroke"/>`;
     const area = (path, cls, from) => path && `<path class="${cls}" d="${path} V100 H${from} Z"/>`, areas = area(done, 'plan-area', -.1) + area(next, 'plan-area next', now < 0 ? -.1 : at[now].x), lines = line(done, 'spent-line') + line(next, 'spent-line next');
     const wash = (id, from, to, color) => `<linearGradient id="${id}" style="color:var(--${color})" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from}" y2="${to}">${WASH.map(([stop, alpha]) => `<stop offset="${stop}" stop-color="currentColor" stop-opacity="${alpha}"/>`).join('')}</linearGradient>`;
-    plot.querySelector('svg').innerHTML = `<defs>${wash('planWash', y(total), 100, 'evo-strong')}${over ? `${wash('planOverWash', y(total), floor, 'expense-chart')}<clipPath id="planUnder"><path d="M-2 ${floor}H102V110H-2z"/></clipPath><clipPath id="planOver"><path d="M-2 -10H102V${floor}H-2z"/></clipPath>` : ''}</defs>
+    plot.querySelector('svg').innerHTML = `<defs>${wash('planWash', y(total), 100, 'text')}${over ? `${wash('planOverWash', y(total), floor, 'alert-chart')}<clipPath id="planUnder"><path d="M-2 ${floor}H102V110H-2z"/></clipPath><clipPath id="planOver"><path d="M-2 -10H102V${floor}H-2z"/></clipPath>` : ''}</defs>
         <g${over ? ' clip-path="url(#planUnder)"' : ''}>${areas}${lines}</g>${over ? `<g class="plan-over" clip-path="url(#planOver)">${areas}${lines}</g>` : ''}<path class="plan-cap" d="M0 ${floor}H100" stroke-width="${Math.max(1, Math.round(ratio)) / ratio}" vector-effect="non-scaling-stroke"/>`;
     plot.querySelector('.plan-limit').style.top = floor + '%';
     if (now >= 0) plot.querySelector('.plan-dot').style.top = at[now].y + '%';

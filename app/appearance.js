@@ -11,12 +11,22 @@ const R = (...c) => c;
 // Historial: seis temas desde 1.10.86, con Vercel como base. Desde 1.10.138 solo se exponen Claro y Oscuro.
 function neutralPalette(dark){
  const bg=dark?'#09090b':'#ffffff',surface=dark?'#121214':'#ffffff',text=dark?'#ededef':'#18181b',muted=dark?'#a1a1aa':'#52525b',secondary=dark?'#1f1f23':'#f3f3f5',border=dark?'#27272a':'#e4e4e7';
- // Ingresos y saldo van un paso más claros que gastos y ahorro: con daltonismo rojo-verde se distinguen por luminosidad (ΔE ≥ 6,7 entre todos).
- return {background:bg,foreground:text,card:surface,primary:text,'primary-foreground':bg,muted:secondary,'muted-foreground':muted,accent:secondary,destructive:dark?'#ee6c98':'#b8165e',border,ring:muted,'chart-1':dark?'#f48e83':'#c6564d','chart-2':dark?'#71dcba':'#2da181','chart-3':dark?'#93cafb':'#4f95d7','chart-5':dark?'#bb9cee':'#8d63c0',radius:'0.5rem','shadow-opacity':'.08','shadow-blur':'3px','shadow-spread':'0px','shadow-offset-x':'0px','shadow-offset-y':'1px'};
+ return {background:bg,foreground:text,card:surface,primary:text,'primary-foreground':bg,muted:secondary,'muted-foreground':muted,accent:secondary,destructive:dark?'#ff8a6e':'#c3351b',border,ring:muted,'chart-3':dark?'#93cafb':'#4f95d7','chart-5':dark?'#bb9cee':'#8d63c0',radius:'0.5rem','shadow-opacity':'.08','shadow-blur':'3px','shadow-spread':'0px','shadow-offset-x':'0px','shadow-offset-y':'1px'};
 }
+// Pares de ingresos (chart-2) y gastos (chart-1) que se eligen en Ajustes → Apariencia; el primero es el predeterminado.
+// Con daltonismo rojo-verde, ingresos y gastos quedan a ΔE OKLab 9 o más. Un par puede ajustar ahorro (chart-5), saldo (chart-3), borrar y excesos (alert; si falta, llevan el color de gastos).
+const FINANCE_PAIRS=[
+ {id:'azul',name:'Azul y rosa',light:{'chart-1':'#e0447c','chart-2':'#2f6fe4','chart-3':'#52525b','chart-5':'#6a3da8'},dark:{'chart-1':'#ff8ab0','chart-2':'#7fb0ff','chart-3':'#85858f','chart-5':'#dccbfb'}},
+ {id:'menta',name:'Menta y tomate',light:{'chart-1':'#e8402c','chart-2':'#12a874',destructive:'#b8165e'},dark:{'chart-1':'#ff7d6b','chart-2':'#4fe0a6',destructive:'#ee6c98'}},
+ {id:'lima',name:'Lima y fucsia',light:{'chart-1':'#d42f7f','chart-2':'#6d9f12'},dark:{'chart-1':'#ff7cb6','chart-2':'#bce553'}},
+ {id:'grafito',name:'Verde y grafito',light:{'chart-1':'#3f3f46','chart-2':'#1f9d63',alert:'#c3351b'},dark:{'chart-1':'#9d9da7','chart-2':'#5bd69b',alert:'#ff8a6e'}}
+];
 const THEMES=['light','dark'].map(mode=>({id:mode,name:mode==='dark'?'Oscuro':'Claro',mode,accent:mode==='dark'?'#ededef':'#18181b',c:R('#8b829c','#b67a65','#6398a6','#ad4056','#698a73','#b0966b','#8f819d','#82755f','#b44c60','#6d7d91','#8b8b8b','#5b8c71','#9b875d','#8a7994','#688898','#798595'),palette:{light:neutralPalette(false),dark:neutralPalette(true)}}));
 function themeName(t){return t.name;}
-function themePalette(t, dark = isDarkUI()){ return t.palette?.[dark ? 'dark' : 'light']; }
+function themePalette(t, dark = isDarkUI()){
+  const mode = dark ? 'dark' : 'light', pair = FINANCE_PAIRS.find(p => p.id === financeColors.pair) || FINANCE_PAIRS[0];
+  return t.palette && {...t.palette[mode], ...pair[mode]};
+}
 function themeUi(t, dark){
   const p = themePalette(t, dark);
   return p ? {bg:p.background, surface:p.card, s2:p.muted, border:p.border, text:p.foreground, muted:p['muted-foreground']} : dark ? t.ui : t.uiLight;
@@ -200,10 +210,11 @@ const FINANCE_COLOR_ROLES = [
 ];
 const FINANCE_TONES = {soft:3, standard:3, strong:5};
 const financeColorKey = 'budgetPlanner.financeColors';
-let financeColors = {tone:'standard', colors:{}};
+let financeColors = {pair:FINANCE_PAIRS[0].id, tone:'standard', colors:{}};
 try {
   const stored = JSON.parse(localData.readText(financeColorKey));
   if (Object.hasOwn(FINANCE_TONES, stored?.tone)) financeColors.tone = stored.tone;
+  if (FINANCE_PAIRS.some(p => p.id === stored?.pair)) financeColors.pair = stored.pair;
   for (const [role] of FINANCE_COLOR_ROLES){
     const color = stored?.colors?.[role];
     if (typeof color === 'string' && /^#[0-9a-f]{6}$/i.test(color)) financeColors.colors[role] = color;
@@ -217,6 +228,7 @@ function financialChartColor(color, surface = cssVar('--surface'), tone = financ
 }
 
 function saveFinanceColors(preference){
+  preference = {pair:financeColors.pair, ...preference};
   try {
     localData.writeText(financeColorKey, JSON.stringify(preference));
   } catch (error) {
@@ -225,6 +237,15 @@ function saveFinanceColors(preference){
   financeColors = preference;
   renderAll();
   return true;
+}
+
+// Un par reemplaza los colores propios de ingresos y gastos; ahorro y saldo personalizados se conservan.
+const activeFinancePair = () => financeColors.colors.income || financeColors.colors.expense ? '' : financeColors.pair;
+function setFinancePair(id){
+  const pair = FINANCE_PAIRS.find(p => p.id === id);
+  if (!pair || id === activeFinancePair()) return;
+  const {income, expense, ...colors} = financeColors.colors;
+  toast(saveFinanceColors({pair:id, tone:financeColors.tone, colors}) ? 'Colores aplicados' : 'No se pudieron guardar los colores. Vuelve a intentarlo.');
 }
 
 // Con «más contraste» en el sistema, las tintas suben de 4,65:1 a 7:1.
@@ -246,11 +267,12 @@ function applyThemeVars(){
   const surface=ui.surface, textSurfaces=[surface,ui.s2,ui.bg];
   // Texto terciario (rótulos de gráficos, ejemplos en campos): el gris más suave que aún se lee sobre la tarjeta.
   r.setProperty('--subtle',fitThemeColor(mixHex(palette['muted-foreground'],surface,.5),surface,textMin));
-  for(const [role,,key] of FINANCE_COLOR_ROLES){
+  // Excesos y saldos en contra (alert): el color de gastos, salvo que el par traiga uno propio.
+  for(const [role,,key] of [...FINANCE_COLOR_ROLES,['alert','',palette.alert?'alert':'chart-1']]){
     const base = fitThemeColor(palette[key], surface);
     const soft = mixHex(base, surface, dark ? .84 : .88);
     const ink = fitThemeColor(base, [...textSurfaces, soft], textMin);
-    const series = financialChartColor(financeColors.colors[role] || palette[key], surface);
+    const series = financialChartColor(financeColors.colors[key==='chart-1'?'expense':role] || palette[key], surface);
     const tint = mixHex(series, surface, dark ? .84 : .88);
     r.setProperty('--'+role+'-chart',series);
     r.setProperty('--'+role+'-soft',soft);
@@ -350,7 +372,7 @@ function dpRender(){
       const label = S.cycle ? `Ciclo con cierre en ${monthLong(k)}, ${cycleLabel(k)}` : monthLong(k);
       const period = S.cycle ? cyclePeriod(k) : null;
       return `<button class="dp-c${selected ? ' sel' : ''}${current ? ' now' : ''}${!S.cycle && S.events.has(k) ? ' ev' : ''}" data-dp="m" data-v="${i + 1}" aria-label="${esc(label)}" aria-pressed="${selected}"${current?' aria-current="date"':''}>
-        ${n}${period ? `<small><span>${fmtDate(period.start).slice(0,5)}</span> <span>– ${fmtDate(period.end).slice(0,5)}</span></small>` : ''}
+        ${n}${period ? `<small><span>${fmtDayMonth(period.start)}</span> <span>– ${fmtDayMonth(period.end)}</span></small>` : ''}
       </button>`; }).join('')}</div>`;
   } else {
     const first = new Date(S.y, S.m - 1, 1), off = (first.getDay() + 6) % 7, dim = new Date(S.y, S.m, 0).getDate();

@@ -83,7 +83,7 @@ function checkGoalCelebration(){
       if(!goal||!goalDone(goal))return;
       pending.ready=true;
       playGoalCelebration();
-      toast(`¡Meta lograda: ${goal.name}!`,{icon:'party-popper'});
+      toast(`¡Meta cumplida: ${goal.name}!`,{icon:'party-popper'});
     },380);
   }
   _doneSet = now;
@@ -127,6 +127,9 @@ function setupSettings(){
  themeDetails.querySelector('summary').insertAdjacentHTML('beforeend','<small id="settingsThemeName"></small>');
  const fontField=document.createElement('div');fontField.id='settingsFont';fontField.className='settings-font-field';
  fontField.innerHTML='<h3>Fuente de la interfaz</h3><div class="theme-grid" id="fontGrid" role="group" aria-label="Fuente de la interfaz">'+APP_FONTS.map(f=>'<button type="button" class="btn" data-font="'+f.id+'">'+f.name+'</button>').join('')+'</div><p class="small muted"><span id="settingsFontName"></span> Disponibles sin conexión.</p><div class="settings-font-sample"><strong>Resumen del período</strong><span>Alimentación · S/ 1,250.90</span></div>';
+ const pairField=document.createElement('div');pairField.id='settingsPair';pairField.className='settings-font-field';
+ pairField.innerHTML='<h3>Colores de ingresos y gastos</h3><div class="theme-grid" id="pairGrid" role="group" aria-label="Colores de ingresos y gastos">'+FINANCE_PAIRS.map(p=>'<button type="button" class="btn icon-pack-option" data-finance-pair="'+p.id+'"><span class="pair-sample" aria-hidden="true">'+['chart-2','chart-1'].map(k=>'<i style="--light:'+p.light[k]+';--dark:'+p.dark[k]+'"></i>').join('')+'</span>'+p.name+'</button>').join('')+'</div>';
+ pairField.querySelector('#pairGrid').addEventListener('click',e=>{const button=e.target.closest('[data-finance-pair]');if(button){setFinancePair(button.dataset.financePair);fillFinanceForm();}});
  const iconField=document.createElement('div');iconField.id='settingsIcons';iconField.className='settings-font-field';
  iconField.innerHTML='<h3>Iconos de la interfaz</h3><div class="theme-grid" id="iconPackGrid" role="group" aria-label="Iconos de la interfaz">'+ICON_PACKS_INFO.map(p=>'<button type="button" class="btn icon-pack-option" data-icon-pack="'+p.id+'"><span class="icon-pack-sample" aria-hidden="true"></span>'+p.name+'</button>').join('')+'</div><p class="small muted" id="settingsIconsNote"></p>';
  iconField.querySelector('#iconPackGrid').addEventListener('click',e=>{const button=e.target.closest('[data-icon-pack]');if(button)setIconPack(button.dataset.iconPack);});
@@ -206,8 +209,8 @@ function setupSettings(){
  });
  financeForm.querySelector('[data-reset-colors]').onclick=()=>submitFinanceColors({tone:'standard',colors:{}},'Colores originales restaurados.');
  const soundField=document.createElement('label');soundField.className='check settings-sound';soundField.innerHTML='<input type="checkbox" id="soundToggle"> <span>Sonidos al registrar y marcar</span>';soundField.querySelector('input').checked=soundOn;
- // Fuente y sonidos comparten una tarjeta, como los desplegables vecinos.
- const looks=document.createElement('div');looks.className='card settings-card';looks.append(fontField,iconField,soundField);
+ // Par de colores, fuente, iconos y sonidos comparten una tarjeta, como los desplegables vecinos.
+ const looks=document.createElement('div');looks.className='card settings-card';looks.append(pairField,fontField,iconField,soundField);
  // El nombre de la app no es un modo de color: va en su propia tarjeta, al final.
  const nameCard=document.createElement('div');nameCard.className='card settings-card';nameCard.append(themes.querySelector('.app-name-field'));
  panel('appearance').append(themeDetails,financePanel,looks,nameCard);
@@ -259,6 +262,8 @@ function setupSettings(){
 }
 function openSettingsSection(id,focus=false){
  const root=$('#tab-settings');
+ // En PC la lista y el detalle van juntos: sin sección pedida se abre la primera.
+ if(!id&&!mobileLayout.matches&&innerWidth>700)id='users';
  const previous=root.dataset.settingsView||null,changed=previous!==id;
  if(id)root.dataset.settingsView=id;else delete root.dataset.settingsView;
  root.querySelectorAll('.settings-panel').forEach(p=>{p.hidden=p.id!=='settings-panel-'+id;});
@@ -293,7 +298,7 @@ function renderSettingsHome(){
 function renderSettingsOverview(){
  if(!$('#settingsThemeName'))return;
  $('#settingsThemeName').textContent=appearanceModeName();
- renderSettingsFont();renderSettingsIcons();
+ renderSettingsPair();renderSettingsFont();renderSettingsIcons();
  renderSettingsHome();
  $('#settingsMethods').innerHTML=(state.settings.methods||[]).map((m,i)=>`<span class="settings-method-chip"><button type="button" data-index="${i}" data-action="edit" aria-label="Editar ${esc(m)}">${esc(m)}</button><button type="button" data-index="${i}" data-action="remove" aria-label="Eliminar ${esc(m)}">${ic('x')}</button></span>`).join('')||'<p class="small muted">Aún no agregaste métodos de pago.</p>';
  renderSettingsStatus();
@@ -308,6 +313,9 @@ function renderSettingsIcons(){
  }
  $('#settingsIconsNote').textContent=(ICON_PACKS_INFO.find(p=>p.id===iconPack)||ICON_PACKS_INFO[0]).note;
  if(!iconSamplesLoaded){iconSamplesLoaded=true;Promise.all(ICON_PACKS_INFO.map(p=>loadIconPack(p.id).catch(()=>{}))).then(renderSettingsIcons);}
+}
+function renderSettingsPair(){
+ for(const button of $('#pairGrid').querySelectorAll('button')){const on=button.dataset.financePair===activeFinancePair();button.classList.toggle('primary',on);button.setAttribute('aria-pressed',on);}
 }
 function renderSettingsFont(){
  const font = currentFont();

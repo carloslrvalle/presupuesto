@@ -27,7 +27,7 @@ const EMOJI_V = {'💼':'briefcase','💰':'wallet','💵':'banknote','🎁':'gi
 const toVec = e => { if (!e || isVec(e)) return e; const k = String(e).replace(/\uFE0F/g, ''); return EMOJI_V[k] && VICONS[EMOJI_V[k]] ? 'svg:' + EMOJI_V[k] : e; };
 function isVec(e){ return typeof e === 'string' && e.startsWith('svg:'); }
 function seed(){
-  const inc = [['Sueldo','svg:briefcase'],['Gratificación','svg:gift'],['CTS','svg:landmark'],['Bonos','svg:star'],['Otros ingresos','svg:plus']];
+  const inc = [['Sueldo','svg:briefcase'],['Gratificación','svg:gift'],['CTS','svg:landmark'],['Bonos','svg:star'],['Otros ingresos','svg:coins']];
   const exp = [['Vivienda','svg:house'],['Alimentación','svg:shopping-cart'],['Transporte','svg:car'],['Servicios','svg:lightbulb'],['Salud','svg:stethoscope'],['Entretenimiento','svg:clapperboard'],['Ropa','svg:shirt'],['Educación','svg:book-open'],['Deudas / Tarjeta','svg:credit-card'],['Ahorro','svg:piggy-bank'],['Otros gastos','svg:package']];
   let i = 0;
   const mk = type => ([name,icon]) => ({id:uid()+i, name, icon, type, color:PALETTE[(i++)%PALETTE.length], defaultBudget:0});
@@ -182,6 +182,7 @@ function normalizeCategoryData(st){
   st.settings??={};
   const flags=st.settings.savingCategories??={};
   for(const c of st.categories){
+    if(c.icon==='svg:plus')c.icon='svg:coins'; // «+» ya significa agregar
     if(c.type==='expense'&&!Object.hasOwn(flags,c.id))flags[c.id]=roleOf(st.settings.vecDone?c:{...c,icon:toVec(c.icon)})==='save';
   }
   return st;

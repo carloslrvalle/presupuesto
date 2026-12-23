@@ -45,12 +45,16 @@ function movementHistory(list,dayLbl,filtered){
   return `<section class="history-day" aria-labelledby="history-day-${day}"><header class="history-day-head"><div class="history-day-date"><h2 class="history-day-title" id="history-day-${day}">${label}</h2>${date?`<span>${date}</span>`:''}${planned?'<span class="plan-pill">Programado</span>':''}</div></header><ul class="history-items">${items.map(t=>movementHistoryRow(t,false)).join('')}</ul></section>`;
  }).join('');
 }
-// Encabezado de cada día en la lista del teléfono: «Hoy», «Ayer» o «vie 19 dic».
+// El año solo se escribe cuando el período elegido no lo dice.
+const dayNeedsYear = iso => $('#fltScope').value === 'all' || iso.slice(0,4) !== currentMonth.slice(0,4);
+// Encabezado de cada día en la lista del teléfono: «Hoy», «Ayer» o «Vie 19 dic» y, con dos o más movimientos, el resultado del día.
 function mobileDayHead(iso){
-  const today = todayISO(), [y,m,d] = iso.split('-').map(Number), other = y !== Number(today.slice(0,4));
+  const today = todayISO(), [y,m,d] = iso.split('-').map(Number), other = dayNeedsYear(iso);
+  const items = movMatches.filter(t=>t.date === iso && !isPlanned(t) && !isSavingTx(t)), net = sum(items.filter(t=>t.type === 'income')) - spendSum(items);
+  const total = items.length > 1 ? `<span><span class="visually-hidden">${L('Total del día','Day total')} </span>${net < 0 ? '−' : '+'} ${fmt(Math.abs(net))}</span>` : '';
   const label = iso === today ? L('Hoy','Today') : iso === dateOffset(today,-1) ? L('Ayer','Yesterday')
     : new Date(y,m-1,d).toLocaleDateString(LOCALE,{weekday:'short',day:'numeric',month:'short',...(other?{year:'numeric'}:{})}).replace(/[.,]/g,'');
-  return `<li class="history-day-sep" data-day="${iso}"><h3><time datetime="${iso}">${label[0].toUpperCase()+label.slice(1)}</time></h3></li>`;
+  return `<li class="history-day-sep" data-day="${iso}"><h3><time datetime="${iso}">${label[0].toUpperCase()+label.slice(1)}</time></h3>${total}</li>`;
 }
 function renderMobileMovementRows(body,list,append=false){
   let group = body.querySelector(':scope>.history-items');
@@ -183,8 +187,7 @@ function renderMovementPage(index){
   const dayLbl = iso => {
     const [year,month,day] = iso.split('-').map(Number);
     const date = new Date(year,month-1,day), weekday = movementWeekday.format(date);
-    const includeYear = $('#fltScope').value === 'all' || year !== Number(currentMonth.slice(0,4));
-    return [`<time datetime="${iso}" title="${esc(fmtDateLong(iso))}">${day} ${monthAbbr(iso)}${includeYear ? ' '+year : ''}</time>`, weekday];
+    return [`<time datetime="${iso}" title="${esc(fmtDateLong(iso))}">${dayNeedsYear(iso) ? fmtDateLong(iso) : fmtDayMonth(iso)}</time>`, weekday];
   };
   body.innerHTML = movementHistory(list,dayLbl,movFiltered);
 }
@@ -223,7 +226,7 @@ function movementTimeline(items, kind, selectedDate, name = kind) {
   // El resumen abre sin semana elegida (-1) y muestra el total; el detalle de un movimiento, la suya.
   const whole = !selectedDate, current = whole ? -1 : Math.max(0,index);
   const day = key => Number(key.slice(8));
-  const label = key => daily ? `${day(key)} ${monthAbbr(key)}` : yearly ? key : monthShort(key).slice(0,3);
+  const label = key => daily ? fmtDayMonth(key) : yearly ? key : monthShort(key).slice(0,3);
   const longLabel = key => daily ? `${day(key)}–${day(spans.get(key))} ${monthAbbr(spans.get(key))}` : yearly ? key : monthShort(key);
   const title = `${name} por ${daily ? 'semana' : yearly ? 'año' : 'mes'}`;
   const readout = ([key,value])=>`${longLabel(key)} · ${fmt(value)}`;
@@ -315,8 +318,8 @@ function renderMovementInsight() {
   // Cada categoría con su icono y su parte del total (barra y %), para comparar de un vistazo.
   const key = ({id,c,value}) => { const share = pctTxt(value / total * 100);
     return `<button type="button" class="insight-category" data-insight-cat="${esc(id)}"${$('#fltCat').value===id ? ' disabled' : ''} aria-label="Filtrar ${esc(c.name)}, ${fmt(value)}, ${share} del total">
-      <span class="insight-cat-ico" aria-hidden="true">${iconHTML(c.icon)}</span><span class="insight-cat-name">${esc(c.name)}</span><b>${fmt(value)}</b>
-      <span class="insight-cat-bar" aria-hidden="true"><i style="width:${Math.max(2, value / total * 100)}%"></i></span><small aria-hidden="true">${share}</small></button>`; };
+      <span class="insight-cat-ico" aria-hidden="true">${iconHTML(c.icon)}</span><span class="insight-cat-name">${esc(c.name)}</span><b>${share}</b>
+      <span class="insight-cat-bar" aria-hidden="true"><i style="width:${Math.max(2, value / total * 100)}%"></i></span><small aria-hidden="true">${fmt(value)}</small></button>`; };
   const rest = groups.slice(4);
   const empty = movMatches.length && !real.length ? 'Los movimientos programados se sumarán en su fecha.' : 'Aún no hay importes registrados con estos filtros.';
   const before = panel._shares || {};
@@ -501,7 +504,7 @@ function openCatDetail(id){
 </div>
     <details class="cd-exact"><summary>Ver importes exactos</summary><dl>${ms.map((mm,i)=>`<div><dt>${cycleView()?cycleLabel(mm):monthLong(mm)}</dt><dd>${fmt(vals[i])}</dd></div>`).join('')}</dl></details>
     <div class="cd-list"><div class="cd-lh">${plural(txs.length, 'movimiento')} ${cycleView()?'en este ciclo':'en '+monthLong(m).split(' ')[0].toLowerCase()}</div>
-      ${txs.length ? txs.slice(0, 8).map(t => `<button type="button" class="cd-tx" data-cd-edit="${esc(t.id)}"><span class="cd-d">${fmtDate(t.date).slice(0, 5)}</span><span class="cd-n">${esc(t.desc || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}<small>${esc(t.method || '')}</small></span><b class="${isI ? 'pos' : 'xp'}">${fmt(t.amount)}</b></button>`).join('') : '<div class="small muted" style="padding:8px 0">Sin movimientos este mes.</div>'}
+      ${txs.length ? txs.slice(0, 8).map(t => `<button type="button" class="cd-tx" data-cd-edit="${esc(t.id)}"><span class="cd-d">${fmtDayMonth(t.date)}</span><span class="cd-n">${esc(t.desc || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}<small>${esc(t.method || '')}</small></span><b class="${isI ? 'pos' : 'xp'}">${fmt(t.amount)}</b></button>`).join('') : '<div class="small muted" style="padding:8px 0">Sin movimientos este mes.</div>'}
       ${txs.length > 8 ? `<div class="small muted" style="padding:6px 0 0">y ${txs.length - 8} más…</div>` : ''}</div>
     <div class="cd-foot"><button type="button" class="btn" data-cd-all>${ic('list')} Ver en Movimientos</button><button type="button" class="btn primary" data-cd-add>${ic('plus')} Registrar</button></div>`;
   $('#catDialog').dataset.cat = id;
@@ -672,7 +675,7 @@ function renderCalDay(){
       <div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div>
       <div class="cal-copy"><div class="name" title="${esc(note || c.name)}">${esc(note || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}</div>${meta ? `<div class="small muted" title="${esc(meta)}">${esc(meta)}</div>` : ''}</div>
       <div class="amt"><b class="${isI ? 'pos' : isS ? 'sv' : 'xp'}">${isI ? '+' : isS ? '↗' : '−'} ${fmt(t.amount)}</b></div>
-      <div class="row-actions"><button class="iconbtn" data-edit="${esc(t.id)}" title="Editar" aria-label="Editar ${esc(note || c.name)}">${ic('pencil')}</button><button class="iconbtn" data-del="${esc(t.id)}" title="Eliminar" aria-label="Eliminar ${esc(note || c.name)}">${ic('trash-2')}</button></div></div>`; }).join('')}
+      <button type="button" class="iconbtn" data-row-menu="${esc(t.id)}" title="Opciones" aria-label="Opciones de ${esc(note || c.name)}" aria-haspopup="menu" aria-expanded="false">${ic('ellipsis')}</button></div>`; }).join('')}
     ${!list.length ? emptyBox('calendar-days', 'Sin movimientos este día.', 'calendar-tx', 'Registrar movimiento', false, 'es-sm') : ''}</div>`;
 }
 trackCalendarHover($('#calGrid'), '.cal-d', cell => cell.querySelector('.cd-n'));
@@ -702,11 +705,6 @@ $('#calGrid').addEventListener('keydown', e => {
   const next=$(`#calGrid [data-day="${target}"]`);
   next?.click();
   next?.focus();
-});
-$('#calDay').addEventListener('click', e => {
-  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
-  if (ed) openTx(ed.dataset.edit);
-  if (dl) delTxUndo(dl.dataset.del);
 });
 
 $('#fltText').addEventListener('input', () => {
@@ -1030,7 +1028,7 @@ function openTx(id, preset){
   $('#txContributionGoal').textContent = contributionGoal?.name || '';
   selCat = p.catId || null; txMethodExplicit=!!t||Object.prototype.hasOwnProperty.call(p,'method'); selMethod=txMethodExplicit?(p.method||''):null; selGoal = p.goalId || null;
   txType = p.type || txType; setTxType(txType);
-  $('#txTitle').textContent = t ? 'Editar movimiento' : (preset && preset.goalId) ? 'Aporte a meta' : 'Nuevo movimiento';
+  $('#txTitle').textContent = t ? 'Editar movimiento' : (preset && preset.goalId) ? 'Aporte a meta' : bothMode ? L(`Nuevo movimiento de ${profOf(activeProfile).name}`, `New transaction for ${profOf(activeProfile).name}`) : 'Nuevo movimiento';
   $('#fAmount').value = amountField(p.amount);
   $('#fDate').value = p.date || todayISO();
   $('#fDesc').value = p.desc || '';
@@ -1223,8 +1221,8 @@ $('#txDup').onclick = () => {
 $('#txDelete').onclick = () => {
   if (delTxUndo(editingId)) txDialog.close();
 };
-$('#fab').onclick = () => activeTab()==='cats'?$('#tab-cats .category-toolbar [data-addcat]').click():activeTab()==='goals'?openGoal():activeTab()==='shop'?openShop():openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
-// N abre el alta de la sección a la vista, salvo al escribir o con un diálogo abierto.
+$('#fab').onclick = () => openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
+// N registra un movimiento desde cualquier sección, salvo al escribir o con un diálogo abierto.
 document.addEventListener('keydown', e => {
   if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
   if ($('#fab').hidden || document.querySelector('dialog[open]') || dpS || ppS || e.target.closest?.('input,textarea,select,[contenteditable],[role=combobox]')) return;
@@ -1304,7 +1302,7 @@ function keepFocus(render){
   }, 0);
 }
 
-// Una acción global, contextual y ausente en pantallas de configuración.
+// Siempre registra un movimiento; cada sección agrega lo suyo desde su cabecera.
 function updateCreationControls(){
  const button=$('#fab'),tab=activeTab();
  const inline=fabDock.matches&&tab==='movs'&&movView==='cal';
@@ -1319,9 +1317,8 @@ function updateCreationControls(){
   showFloatingNew();
   if(focused)button.focus({preventScroll:true});
  }
- // En Categorías solo la barra lateral lo muestra («Nueva categoría» de gasto); en el teléfono ya está «Agregar» arriba.
- button.hidden=bothMode||(tab==='settings'&&!side)||(tab==='cats'&&!side)||(tab==='goals'&&!side&&!$('#btnNewGoal').hidden);
+ button.hidden=tab==='settings'&&!side;
  document.documentElement.toggleAttribute('data-fab',!button.hidden);
  document.documentElement.toggleAttribute('data-fab-floating',!button.hidden&&!inline);
- button.title=tab==='goals'?'Nueva meta':tab==='shop'?'Nuevo ítem':tab==='cats'?'Nueva categoría':'Nuevo movimiento';button.setAttribute('aria-label',button.title);button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');
+ button.title='Nuevo movimiento';button.setAttribute('aria-label',button.title);button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');
 }

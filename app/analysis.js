@@ -61,11 +61,10 @@ function analysisCumulativeSeries(totals, savings, available){
 function analysisChange(current,previous){
   if(current==null||previous==null)return 'Sin base comparable';
   const difference=current-previous;if(Math.abs(difference)<.005)return 'Sin cambio';
-  if(analysisMetric==='rate')return (difference>0?'+':'−')+Math.abs(difference).toFixed(1)+' pp';
+  if(analysisMetric==='rate')return (difference>0?'↑ ':'↓ ')+Math.abs(difference).toFixed(0)+' pts';
   if(Math.abs(previous)<.005)return 'Sin base previa';
   const ratio=Math.abs(difference)/Math.abs(previous)*100;
-  if(ratio>999)return difference>0?'> 999%':'< −999%';
-  return (difference>0?'+':'−')+ratio.toFixed(1)+'%';
+  return (difference>0?'↑ ':'↓ ')+deltaPct(ratio);
 }
 function analysisThrough(month,day){
   const end=dateFor(month,day), tx=txOfMonth(month).filter(t=>t.date<=end);
@@ -92,7 +91,7 @@ function renderYearReadout(){
   const changeHelp = analysisMetric==='rate'
     ? 'Diferencia en puntos porcentuales entre ambas tasas.'
     : 'Diferencia relativa respecto al período anterior.';
-  const changeContext = /^[+−<>]/.test(change)
+  const changeContext = /^[↑↓]/.test(change)
     ? (cumulative ? ' vs. acumulado anterior' : matched ? ' vs. mismo tramo anterior' : ' vs. mes anterior')
     : '';
   el.innerHTML = `

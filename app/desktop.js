@@ -219,6 +219,12 @@ desktopSidebar.addEventListener('focusout',hideNavTip);
 const desktopSectionTitle=document.createElement('h1');
 desktopSectionTitle.id='desktopSectionTitle';
 $('.topbar>.wrap').prepend(desktopSectionTitle);
+// Lo que agrega cada sección, junto a su título; «+» siempre registra un movimiento.
+const sectionNew=document.createElement('button');
+sectionNew.type='button';sectionNew.id='sectionNew';sectionNew.className='btn';sectionNew.hidden=true;
+const sectionNewActions={goals:['Nueva meta',()=>openGoal()],shop:['Nuevo ítem',()=>openShop()],cats:['Nueva categoría',()=>openNewCategory('expense')]};
+sectionNew.onclick=()=>sectionNewActions[activeTab()]?.[1]();
+$('.topbar .head-right').prepend(sectionNew);
 // De quién son los datos: bajo el título de Inicio en el teléfono.
 const mobileOwner=document.createElement('span');
 mobileOwner.className='mobile-only mobile-owner';
@@ -243,10 +249,12 @@ function updateDesktopNavigation(){
  positionHomePeriod();
  const active=activeTab()==='settings';desktopSettings.classList.toggle('active',active);
  if(active)desktopSettings.setAttribute('aria-current','page');else desktopSettings.removeAttribute('aria-current');
+ if(active&&!$('#tab-settings').dataset.settingsView)openSettingsSection(null);
  const tab=activeTab();
  const nextTitle=desktopSectionNames[tab]||$(`#tabs [data-tab="${tab}"]`)?.getAttribute('aria-label')||'';
  if(desktopSectionTitle.textContent&&nextTitle!==desktopSectionTitle.textContent&&!reduceMotion()&&!mobileLayout.matches)desktopSectionTitle.animate([{opacity:0,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:260,easing:'cubic-bezier(.2,0,0,1)'});
  desktopSectionTitle.textContent=nextTitle;
+ const create=sectionNewActions[tab];sectionNew.hidden=!create;if(create)sectionNew.innerHTML=`${ic('plus')} ${create[0]}`;
  queueRecentFit();
  mobileOwner.textContent=profOf(activeProfile).name;
  // Fila de cuenta: el correo con sesión; sin ella, este dispositivo.

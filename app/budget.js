@@ -22,7 +22,7 @@ function budgetTable(type){
     const archived=isArch(c,cycleView()?cyclePeriod(m).start.slice(0,7):m);
     const diff = isE && !sav ? b - r : r - b, raw = b > 0 ? r / b * 100 : 0, pct = Math.min(raw, 100);
     const status=budgetStatus(r,b),alert=isE&&!sav?(status==='over'?'over':status==='near'?'warn':status==='complete'?'complete':''):'';
-    const usageHint = alert === 'warn' ? ' title="Cerca del límite"' : alert === 'over' ? ' title="Presupuesto superado"' : '';
+    const caption = isE ? budgetCaption(r,b,sav) : '';
     const largeAmounts = Math.max(Math.abs(b), Math.abs(r)) >= 100000;
     const incomeLabel = !b ? (r ? 'No previsto' : 'Sin definir') : diff > .005 ? 'Adicional' : diff < -.005 ? 'Por recibir' : 'Completo';
     const incomeDiff = diff > .005 ? `<b class="pos">+ ${fmt(diff)}</b>` : diff < -.005 ? `<span class="muted">− ${fmt(-diff)}</span>` : `<span class="muted">${fmt(0)}</span>`;
@@ -30,8 +30,8 @@ function budgetTable(type){
       <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
       <td class="num" data-mobile-label="${isE?'Presupuesto':'Esperado'}">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" class="budget-input" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountGrouped(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
       <td class="num${r ? '' : ' muted'}" data-mobile-label="Real"><span class="budget-real">${fmt(r)}</span>${planned ? `<div class="plan-line">+ ${fmt(planned)} prog.</div>` : ''}</td>
-      <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="pos">${diff > .005 ? '+ ' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}</td>
-      <td class="av"><span class="av-pct ${alert}${sav && raw >= 100 ? ' good' : ''}"${usageHint}>${alert === 'over' ? ic('triangle-alert') : ''}${b > 0 ? pctTxt(raw) : '—'}</span><span class="budget-row-progress" aria-hidden="true"><i style="width:${pct}%;background:${barFill(null,sav?(raw>=100?'income':'saving'):isE?alert:'income')}"></i></span></td>
+      <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="sv">${diff > .005 ? '+ ' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}${caption ? `<small class="bud-state">${caption}</small>` : ''}</td>
+      <td class="av"><span class="av-pct ${alert}">${b > 0 ? pctTxt(raw) : '—'}</span><span class="budget-row-progress" aria-hidden="true"><i style="width:${pct}%;background:${barFill(null,sav?'saving':isE?alert:'income')}"></i></span></td>
     </tr>`;
   };
   const body = rows.filter(r=>!r.saving).map(row).join('');
@@ -43,7 +43,7 @@ function budgetTable(type){
   const wideValues = [tb,tr,td,...rows.map(r=>r.budget),...rows.map(r=>r.real)].some(v=>Math.abs(v)>=100000);
   const mobileTotal = isE ? '' : `<div class="budget-mobile-total" aria-label="Totales de ingresos"><strong>Total de ingresos</strong><div><span>Esperado</span><b data-budget-total="plan">${fmt(tb)}</b></div><div><span>Real</span><b data-budget-total="real">${fmt(tr)}</b></div><div><span>${tb<=0?(tr>0?'No previsto':'Sin definir'):td>.005?'Adicional':td<-.005?'Por recibir':'Completo'}</span><b data-budget-total="remaining" class="${td>0?'pos':'muted'}">${td>.005?'+ ':''}${fmt(Math.abs(td))}</b></div><div><span>Avance</span><b>${tb ? pctTxt(tr / tb * 100) : '—'}</b></div></div>`;
   return mobileTotal + `<table class="bud-table${wideValues?' wide-values':''}">
-    <thead><tr><th>Categoría</th><th class="num c-plan">${isE ? 'Presupuesto' : 'Esperado'}</th><th class="num c-real">Real</th><th class="num c-diff">${isE ? 'Disponible' : 'Variación'}</th><th class="num c-av">Avance</th></tr></thead>
+    <thead><tr><th>Categoría</th><th class="num c-plan">${isE ? 'Presupuesto' : 'Esperado'}</th><th class="num c-real">${isE ? 'Gastado' : 'Real'}</th><th class="num c-diff">${isE ? 'Disponible' : 'Variación'}</th><th class="num c-av">Avance</th></tr></thead>
     <tbody>${body}</tbody>${total}${saveBody}</table>`;
 }
 // Los ajustes de la meta van plegados bajo «Ajustar meta»; se conserva si estaba abierto al volver a pintar.
@@ -68,9 +68,9 @@ function drawSaveCard(){
     else if (done) tip = sv.saved - sv.target > .005 ? `${m < thisMonth() ? 'Ahorraste' : 'Llevas'} ${fmt(sv.saved - sv.target)} más de lo previsto.` : 'Justo lo previsto.';
     else if (m < thisMonth()) tip = mode === 'set' ? (sv.free >= miss ? `Faltaron ${fmt(miss)}. Te sobraron ${fmt(sv.free)} que no separaste como ahorro.` : `Faltaron ${fmt(miss)}; solo sobraron ${fmt(Math.max(0, sv.free))}.`)
       : `Faltaron ${fmt(miss)}: los gastos superaron lo que permitía la meta.`;
-    else if (mode === 'set') tip = sv.free >= miss ? `Faltan ${fmt(miss)}. Tienes ${fmt(sv.free)} sin gastar: sepáralo en tu categoría de ahorro o en una meta.` : `Faltan ${fmt(miss)} y solo te quedan ${fmt(Math.max(0, sv.free))} sin gastar.`;
+    else if (mode === 'set') tip = sv.free >= miss ? `Faltan ${fmt(miss)}. Tienes ${fmt(sv.free)} disponibles: sepáralos en tu categoría de ahorro o en una meta.` : `Faltan ${fmt(miss)} y solo te quedan ${fmt(Math.max(0, sv.free))} disponibles.`;
     else { const room = sv.inc - sv.target - sv.cons; tip = room >= 0 ? `Vas bien: puedes gastar hasta ${fmt(room)} más este mes y cumplir la meta.` : `Para cumplirla tendrías que gastar ${fmt(-room)} menos.`; }
-    // Primero la cifra: lo ahorrado contra la meta, una barra en tinta (verde al cumplirla) y una sola línea de lectura.
+    // Primero la cifra: lo ahorrado contra la meta, una barra del color del ahorro y una sola línea de lectura.
     status = `<div class="sv-prog${done ? ' done' : ''}"><div class="sv-amt"><b>${fmt(sv.saved)}</b><span class="muted">de ${fmt(sv.target)}</span>${done ? '<span class="sv-badge">Cumplida</span>' : ''}</div>
       <div class="bar"><span style="width:${w}%"></span></div>
       <div class="sv-tip">${tip}${sv.rate != null ? ` Ahorras el ${sv.rate.toFixed(1)}% de tus ingresos.` : ''}</div></div>`;
@@ -115,7 +115,7 @@ function renderBudget(){
   // Una cifra manda: lo que queda. Plan y gasto la acompañan en pequeño, junto al avance.
   overview.innerHTML = `<div class="bo-main"><span>${remaining < 0 && budget ? 'Exceso' : 'Disponible'}</span><b class="${remaining < 0 && budget ? 'neg' : ''}">${budget ? fmt(Math.abs(remaining)) : '—'}</b></div>
     <div class="budget-use"${budget ? '' : ' hidden'}><span>Presupuesto usado</span><strong>${budget ? pctTxt(expense / budget * 100) : '—'}</strong>${budgetMeter(budget,expense)}</div>
-    <p class="bo-facts"><span>Presupuesto de gastos <b>${budget ? fmt(budget) : 'Sin definir'}</b></span><span>Gasto registrado <b>${fmt(expense)}</b></span></p>`;
+    <p class="bo-facts"><span>Gastado <b>${fmt(expense)}</b></span><span>Presupuesto <b>${budget ? fmt(budget) : 'Sin definir'}</b></span></p>`;
   revealPlanMeter(overview,previousFill);
   $('#budExpense').innerHTML = budgetTable('expense');
   markWideBudget();
@@ -437,7 +437,7 @@ $('#tab-cats').addEventListener('click', async e => {
       button.classList.toggle('active',button===view);
       button.setAttribute('aria-pressed',String(button===view));
     }
-    const add = section.querySelector('.category-toolbar [data-addcat]');
+    const add = section.querySelector('.section-head [data-addcat]');
     add.dataset.addcat = kind;
     add.setAttribute('aria-label',kind==='income'?'Agregar categoría de ingreso':'Agregar categoría de gasto');
     return;

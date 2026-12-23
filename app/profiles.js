@@ -416,7 +416,7 @@ function paintBoth(){
   $('#duoGoalsCard').hidden = !goals;
   if (goalList._html !== goals) goalList.innerHTML = goalList._html = goals;
   const top = rows.flatMap((r, i) => !lens || i === lens - 1 ? r.top.map(x => ({...x, i})) : []).sort((a, b) => b.t.amount - a.t.amount).slice(0, goals ? Math.min(5, 1 + goalList.children.length * 2) : 5);
-  topList.innerHTML = top.map(({t, c, pr, i}) => `<li>${duoAvatar(pr, i)}<span><b>${esc(t.desc || c.name)}</b><small>${[pr.name, t.desc ? c.name : '', fmtDate(t.date)].filter(Boolean).map(esc).join(' · ')}</small></span><b>${fmt(t.amount)}</b></li>`).join('')
+  topList.innerHTML = top.map(({t, c, pr, i}) => `<li>${duoAvatar(pr, i)}<span><b>${esc(t.desc || c.name)}</b><small>${[pr.name, t.desc ? c.name : '', fmtDayMonth(t.date)].filter(Boolean).map(esc).join(' · ')}</small></span><b>${fmt(t.amount)}</b></li>`).join('')
     || `<li class="duo-note">${tr('Sin gastos en el período.')}</li>`;
 }
 // Lectura del gráfico: el promedio de los períodos cerrados o, al señalar una columna, ese período.

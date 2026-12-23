@@ -4,10 +4,10 @@ const mobileNav = document.createElement('nav');
 mobileNav.id = 'mobileNav';
 mobileNav.setAttribute('aria-label', 'Navegación móvil');
 const mobileNavItem = (tab, label, icon) => `<button type="button" data-mobile-tab="${tab}" aria-label="${label}" title="${label}"><span class="mobile-nav-glyph">${ic(icon)}</span></button>`;
-// Cinco áreas iguales con «+» exactamente al centro: dos destinos a cada lado.
-mobileNav.innerHTML = mobileNavItem('dashboard', 'Inicio', 'layout-dashboard')
+// «+» exactamente al centro: dos destinos a cada lado.
+mobileNav.innerHTML = mobileNavItem('dashboard', 'Inicio', 'house')
   + mobileNavItem('budget', 'Presupuesto', 'wallet')
-  + `<button type="button" id="mobileNew" aria-label="Nuevo movimiento"><span class="mobile-nav-glyph">${ic('plus')}</span></button>`
+  + `<button type="button" id="mobileNew" aria-label="Nuevo movimiento" title="Nuevo movimiento"><span class="mobile-nav-glyph">${ic('plus')}</span></button>`
   + mobileNavItem('shop', 'Lista de compras', 'shopping-cart')
   + `<button type="button" id="mobileMoreButton" aria-label="Más opciones" title="Más opciones" aria-haspopup="dialog" aria-expanded="false" aria-controls="mobileMore"><span class="mobile-nav-glyph">${ic('menu')}</span></button>`;
 // El punto de la sección activa es uno solo y se desliza de una a otra.
@@ -25,7 +25,20 @@ function placeMobileNavDot(animate = true){
   if (animate && shown) moveIndicator(mobileNavDot, geometry, undefined, MOTION.panel);
   else { mobileNavDot._motion?.cancel(); Object.assign(mobileNavDot.style, geometry); }
 }
-new ResizeObserver(() => { if (!mobileNavDot._motion) placeMobileNavDot(false); }).observe(mobileNav);
+// Borde de lente: un mapa SVG (rojo = horizontal, verde = vertical, centro neutro) curva lo que pasa por detrás de la barra.
+// Solo Chromium dibuja filtros SVG en backdrop-filter, y solo él tiene userAgentData; los demás conservan el desenfoque.
+const dockLens = navigator.userAgentData && document.body.appendChild(document.createElement('div'));
+function shapeDockLens(){
+  const w = mobileNav.offsetWidth, h = mobileNav.offsetHeight, size = w + '×' + h;
+  if (!dockLens || !w || dockLens.dataset.size === size) return;
+  dockLens.dataset.size = size;
+  const area = `width="${w}" height="${h}"`, ramp = (id, color, end) => `<linearGradient id="${id}" x2="${end[0]}" y2="${end[1]}"><stop stop-color="${color}"/><stop offset="1"/></linearGradient>`;
+  const map = `<svg xmlns="http://www.w3.org/2000/svg" ${area}>${ramp('x','#f00',[1,0])}${ramp('y','#0f0',[0,1])}<filter id="b"><feGaussianBlur stdDeviation="5"/></filter>`
+    + `<rect ${area} fill="url(#x)"/><rect ${area} fill="url(#y)" style="mix-blend-mode:screen"/><rect x="8" y="8" width="${w - 16}" height="${h - 16}" rx="${h / 2 - 8}" fill="#808000" filter="url(#b)"/></svg>`;
+  dockLens.innerHTML = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="dockLens" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feImage ${area} href="data:image/svg+xml,${encodeURIComponent(map)}" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="44" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+  mobileNav.style.setProperty('--dock-filter', 'blur(5px) url(#dockLens) saturate(1.8)');
+}
+new ResizeObserver(() => { shapeDockLens(); if (!mobileNavDot._motion) placeMobileNavDot(false); }).observe(mobileNav);
 const mobileMore = document.createElement('dialog');
 mobileMore.id = 'mobileMore';
 mobileMore.className = 'mobile-more';
@@ -53,10 +66,6 @@ function updateMobileNavigation(current = activeTab()) {
     else button.removeAttribute('aria-current');
   });
   placeMobileNavDot();
-  const add = $('#mobileNew');
-  add.disabled = bothMode;
-  add.title = bothMode ? 'Elige un perfil para registrar movimientos' : current === 'goals' ? 'Nueva meta' : current === 'shop' ? 'Nuevo ítem' : current === 'cats' ? 'Nueva categoría' : 'Nuevo movimiento';
-  add.setAttribute('aria-label',add.title);
 }
 
 function navigateMobile(tab) {
@@ -316,10 +325,6 @@ if(mobileLayout.matches){$('#fltScope').value=defaultMovementScope();$('#fltType
 // El tipo es del selector de Resumen solo en móvil; en PC vuelve a «Todos».
 mobileLayout.addEventListener('change',({matches})=>{$('#fltType').value=matches?'expense':'';});
 $('#mobileNew').onclick = () => {
-  if (bothMode) return;
-  if (activeTab() === 'goals') return openGoal();
-  if (activeTab() === 'shop') return openShop();
-  if (activeTab() === 'cats') return $('#tab-cats .category-toolbar [data-addcat]').click();
   openTx(null, movementsVisible() && movView==='cal' && calSel ? {date:calSel} : {});
 };
 $('#mobileMoreButton').onclick = () => {
@@ -516,8 +521,10 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   if (oldPlot) oldPlot._motion = null;
   const max = Math.max(0, ...series.flatMap(week => week.values));
   const noun = kind === 'both' ? 'movimientos' : kind === 'income' ? 'ingresos' : 'gastos';
+  // El selector ya dice Gastos o Ingresos: el rótulo solo nombra el período. En Todo hay dos cifras y cada una lleva su nombre.
+  const only = kind !== 'both' && {cycle:tr('Este ciclo'),month:tr('Este mes'),year:tr('Todo el año'),all:tr('Todo el historial')}[scope];
   for (const [card, name, en] of [['.k-exp','Gastos','Spending'],['.k-inc','Ingresos','Income']]){
-    const label = {cycle:L(name+' del ciclo',en+' this cycle'),month:L(name+' del mes',en+' this month'),year:L(name+' del año',en+' this year'),all:L(name+' del historial','All '+en.toLowerCase())}[scope];
+    const label = only || {cycle:L(name+' del ciclo',en+' this cycle'),month:L(name+' del mes',en+' this month'),year:L(name+' del año',en+' this year'),all:L(name+' del historial','All '+en.toLowerCase())}[scope];
     const scopeLabel = mobileHomeMetrics.querySelector(card+' .home-scope');
     scopeLabel.textContent = scopeLabel.dataset.label = label+(filtered?' · '+tr('Filtrado'):'');
     mobileHomeMetrics.querySelector(card+' .home-delta').hidden = false;
@@ -733,7 +740,7 @@ function renderMobileBudget(){
   const spendRows = rows.filter(row => !row.saving);
   const budget = spendRows.reduce((total,row) => total+row.budget,0), real = spendRows.reduce((total,row) => total+row.real,0);
   const left = budget - real, planned = budget > 0, over = planned && left < -.005;
-  $('#mobileBudgetLabel').textContent = !planned ? 'Gasto registrado' : over ? 'Exceso' : 'Disponible';
+  $('#mobileBudgetLabel').textContent = !planned ? 'Gastado' : over ? 'Exceso' : 'Disponible';
   countUp($('#mobileBudgetTotal'), planned ? Math.abs(left) : real);
   $('#mobileBudgetTotal').classList.toggle('neg', over);
   const pct = $('#mobileBudgetPct');
@@ -750,12 +757,12 @@ function renderMobileBudget(){
     const over = !saving && budget>0 && left<-.005;
     const editable = Boolean(c.id) && !isArch(c,startMonth), tag=editable?'button':'div';
     const action = editable ? `type="button" data-mobile-budget-edit="${esc(c.id)}" aria-description="Editar presupuesto"` : '';
-    const caption = !budget ? (real?(saving?'Ahorro registrado':'Gastado sin presupuesto'):'') : saving ? (left>.005?'Por ahorrar':'Ahorro adicional') : over?'Exceso':left<=.005?'Completo':pct>=85?'Cerca del límite':'';
-    const state = over ? ' over' : saving ? (pct>=100?' done':' saving') : pct>=85 && left>.005 ? ' warn' : '';
+    const caption = budgetCaption(real,budget,saving);
+    const state = over ? ' over' : saving ? ' saving' : pct>=85 && left>.005 ? ' warn' : '';
     // El signo y el tono son los de la columna «Disponible» de PC.
     const amount = !budget ? (real?fmt(real):editable?`<span class="mobile-budget-set">${L('Asignar','Set')}</span>`:'—') : over ? '− '+fmt(-left) : saving&&left<-.005 ? '+ '+fmt(-left) : fmt(Math.abs(left));
     // Fila compacta: icono, nombre y gasto frente al plan a la izquierda; lo que queda y su estado a la derecha; barra al pie.
-    return `<${tag} ${action} class="mobile-budget-tile${over?' over':''}" data-budget-state="${over?'over':budget?'planned':'unplanned'}"><span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="mobile-budget-tile-copy"><b>${esc(c.name)}</b><span class="mobile-budget-tile-meta">${budget?`${fmt(real)} <span>de ${fmt(budget)} · ${pctTxt(pct)}</span>`:''}</span></span><span class="mobile-budget-tile-amount"><strong${over?' class="neg"':saving&&budget&&left<=.005?' class="pos"':''}>${amount}</strong>${caption&&`<span class="mobile-budget-tile-caption">${caption}</span>`}</span>${budget||real?`<span class="mobile-budget-tile-track${state}" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,pct))}%"></i></span>`:''}</${tag}>`;
+    return `<${tag} ${action} class="mobile-budget-tile${over?' over':''}" data-budget-state="${over?'over':budget?'planned':'unplanned'}"><span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="mobile-budget-tile-copy"><b>${esc(c.name)}</b><span class="mobile-budget-tile-meta">${budget?`${fmt(real)} <span>de ${fmt(budget)} · ${pctTxt(pct)}</span>`:''}</span></span><span class="mobile-budget-tile-amount"><strong${over?' class="neg"':saving&&budget&&left<=.005?' class="sv"':''}>${amount}</strong>${caption&&`<span class="mobile-budget-tile-caption">${caption}</span>`}</span>${budget||real?`<span class="mobile-budget-tile-track${state}" aria-hidden="true"><i style="width:${Math.min(100,Math.max(0,pct))}%"></i></span>`:''}</${tag}>`;
   };
   const savingRows = rows.filter(row => row.saving);
   $('#mobileBudgetCategories').innerHTML = spendRows.map(tile).join('') + (savingRows.length ? '<h3 class="mobile-budget-group">Ahorro · no cuenta como gasto</h3>' + savingRows.map(tile).join('') : '');
@@ -810,10 +817,6 @@ mobileMovementTools.innerHTML = [
 $('#btnSelect').before(mobileMovementTools);
 const movementToolbar = $('#movementToolbar');
 movementToolbar.classList.add('mobile-list-tools');
-const movementToolIndicator = document.createElement('span');
-movementToolIndicator.className = 'mobile-only mobile-tool-ind';
-movementToolIndicator.setAttribute('aria-hidden','true');
-movementToolbar.prepend(movementToolIndicator);
 let mobileMovementPanel = '';
 const movementPanels = {search:$('#movementSearch'), filters:$('#movExtraFilters'), details:$('#movSummary')};
 movementPanels.search.classList.add('mobile-list-search');
@@ -821,14 +824,6 @@ const movementFilters = $('#movementFilters');
 const movementSummaryHome = movementPanels.details.parentElement;
 const movementPanelRegion = document.createElement('div');
 movementPanelRegion.id = 'mobileMovementPanels';
-function updateMovementToolIndicator(){
-  const button = mobileMovementTools.querySelector('[aria-expanded=true]') ||
-    movementToolbar.querySelector('#btnSelect[aria-pressed=true]');
-  placeMobileToolIndicator(movementToolIndicator,mobileLayout.matches && button);
-}
-new ResizeObserver(updateMovementToolIndicator).observe(movementToolbar);
-new MutationObserver(updateMovementToolIndicator).observe($('#btnSelect'),{attributes:true,attributeFilter:['aria-pressed','hidden']});
-
 function updateInlinePanel(region,panel,animate,render){
   const smooth=animate&&mobileLayout.matches&&!reduceMotion();
   const previous=region._visiblePanel;
@@ -879,10 +874,9 @@ function setMobileMovementPanel(panel, animate = false){
     if(animate && panel==='search')$('#fltText').focus();
     if(animate && panel==='filters')$('#movExtraFilters .fsel-btn')?.focus();
   });
-  mobileMovementTools.querySelectorAll('button').forEach(button => {
+  mobileMovementTools.querySelectorAll('[data-movement-tool]').forEach(button => {
     button.setAttribute('aria-expanded',String(button.dataset.movementTool === panel));
   });
-  updateMovementToolIndicator();
 }
 
 function syncMobileMovementTools(){
@@ -890,6 +884,8 @@ function syncMobileMovementTools(){
   if (mobileLayout.matches && movView !== 'list') setMobileMovementPanel('');
 }
 function positionMovementPanels(){
+  // Buscar, filtrar y seleccionar comparten píldora en el móvil; en PC, «Seleccionar» va suelto.
+  (mobileLayout.matches ? mobileMovementTools : movementToolbar).append($('#btnSelect'));
   if (mobileLayout.matches){
     if (!movementPanelRegion.isConnected) movementFilters.before(movementPanelRegion);
     movementPanelRegion.append(movementFilters, movementPanels.details);

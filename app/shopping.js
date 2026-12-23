@@ -181,6 +181,7 @@ function placeShopInd(previousRect){
 }
 // La pestaña puede dibujarse oculta (sin medidas) o cambiar de ancho: el indicador se recoloca sin animar.
 new ResizeObserver(() => { const on = $('#shopFilter .shop-seg [aria-pressed=true]'), ind = $('#shopFilter .shop-seg-ind'); if (!on?.offsetWidth || !ind) return; Object.assign(ind.style, {left: on.offsetLeft + 'px', width: on.offsetWidth + 'px'}); ind.parentElement.classList.add('ready'); }).observe($('#shopBody'));
+$('#btnNewShop').onclick = () => openShop();
 $('#shopBody').addEventListener('change', e => {
   if (!e.target.matches('[data-shop-photos]')) return;
   shopPhotos = e.target.checked; $('#shopBody').dataset.photos = shopPhotos ? 'on' : 'off';

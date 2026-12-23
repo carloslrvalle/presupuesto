@@ -764,6 +764,7 @@ function showTab(name, scrollTop = 0){
   const played = showTab.played ||= new Set(), firstVisit = entering && !played.has(name);
   if (entering) showTab.enteredAt = performance.now();
   played.add(name); // la sección en que abre la app ya mostró su entrada
+  const previousHomePlot=name==='dashboard'&&mobileLayout.matches?mobileHomeChart.querySelector('svg'):null;
   const existingAnalysis = name === 'analysis' ? chYear : null;
   if (entering) {
     if (prevTab === 'analysis' && chYear) {
@@ -815,7 +816,8 @@ function showTab(name, scrollTop = 0){
       if (name === 'dashboard' && !mobileLayout.matches) { revealDashboardCards(); document.querySelectorAll('.metric-trend>svg').forEach(revealTrend); }
       if (name === 'budget') revealPlanMeter($(mobileLayout.matches ? '#mobileBudgetMeter' : '#budgetOverview'));
       if (name === 'goals') revealGoalProgress();
-      if (name === 'dashboard') revealColumns(mobileLayout.matches ? mobileHomeChart : $('#evoColumns'));
+      if (name === 'dashboard' && !mobileLayout.matches) revealColumns($('#evoColumns'));
+      if (name === 'dashboard' && mobileLayout.matches && mobileHomeChart.querySelector('svg') === previousHomePlot) revealMobileHomeChart();
       if (name === 'both') revealBoth();
       if (name === 'analysis' && chYear && chYear === existingAnalysis && chYear.$analysisTrace.progress === 1) replayAnalysisTrace();
     }

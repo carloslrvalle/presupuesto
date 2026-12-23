@@ -442,35 +442,143 @@ function keepMobileFocusAboveDock({target}){
 }
 mobileHistory.addEventListener('focusin', keepMobileFocusAboveDock);
 $('#goalsGrid').addEventListener('focusin', keepMobileFocusAboveDock);
-let mobileHomePeriods = [];
-// Las mismas columnas de PC: seis períodos, con los filtros de la lista. Tocar uno cambia de período.
-function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=false,keep=()=>true){
+let mobileHomeSeriesKey = '';
+const mobileHomePlots = new Map();
+let mobileHomeWeeks = [], mobileHomeWeek = -1, mobileHomeLastWeek = -1, mobileHomeTotals = [0, 0];
+function selectMobileHomeWeek(index){
+  const week = mobileHomeWeeks[index], readout = mobileHomeChart.querySelector('.mobile-home-readout');
+  if (!week || !readout) return;
+  markMobileChartWeek(mobileHomeChart, index);
+  readout.querySelector('span').textContent = week.label ? (week.cumulative?'Hasta ':'')+week.label : week.cumulative ? `Al ${weekDate(week.end)}` : weekRange(week);
+  readout.querySelector('strong').innerHTML = week.values.length > 1
+    ? `<span class="pos">+ ${fmt(week.values[1])}</span><span>− ${fmt(week.values[0])}</span>`
+    : week.own ? L(`${fmt(week.own[0])} en la semana`, `${fmt(week.own[0])} that week`) : fmt(week.values[0]);
+  // La cifra va bajo la semana elegida, sin salirse de los márgenes; la fecha queda solo para lectores de pantalla.
+  const strong = readout.querySelector('strong');
+  readout.style.setProperty('--x', (index + .5) / mobileHomeWeeks.length * 100 + '%');
+  if (strong.offsetWidth) readout.style.setProperty('--w', strong.offsetWidth + 'px');
+  mobileHomeWeek = index;
+  if (mobileHomeMetrics.dataset.homeKind === 'both') showMobileHomeWeekTotals(week, index !== mobileHomeLastWeek);
+}
+// En Todo la lectura bajo el gráfico se oculta: las cifras de arriba pasan a lo acumulado hasta la semana elegida.
+// En la última semana con datos ese acumulado es el total del período, así que vuelven el rótulo y la variación.
+function showMobileHomeWeekTotals(week, picked){
+  const until = week.label ? L('hasta ', 'through ') + week.label : L('al ', 'through ') + weekDate(week.end);
+  [['.k-exp', '#kExpense', L('Gastos', 'Spending')], ['.k-inc', '#kIncome', L('Ingresos', 'Income')]].forEach(([card, value, name], i) => {
+    const box = mobileHomeMetrics.querySelector(card), scope = box.querySelector('.home-scope');
+    scope.textContent = picked ? name + ' ' + until : scope.dataset.label;
+    box.querySelector('.home-delta').hidden = picked;
+    countUp($(value), picked ? week.values[i ? 1 : 0] : mobileHomeTotals[i]);
+  });
+}
+function revealMobileHomeChart(){
+  motionAnimate(mobileHomeChart.querySelector('svg'), [{opacity:.65,clipPath:'inset(0 50% 0 0)'}, {opacity:1,clipPath:'inset(0)'}], 'data');
+}
+function homeChartPeriods(scope,txs){
+  if(scope==='month'||scope==='cycle')return mobilePeriodWeeks(scope==='cycle');
+  const years=[...new Set(txs.map(t=>t.date.slice(0,4)))].sort(), today=todayISO();
+  if(scope==='all'&&years.length>1)return years.map(year=>({start:year+'-01-01',end:year+'-12-31',label:year}));
+  const year=scope==='year'?currentMonth.slice(0,4):years[0];
+  if(!year)return [];
+  return Array.from({length:12},(_,i)=>{
+    const m=year+'-'+String(i+1).padStart(2,'0');
+    return {start:m+'-01',end:dateFor(m,31),label:monthShort(m)};
+  }).filter(period=>period.start<=today);
+}
+function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=false){
   if (!homeSegIndicator.style.width) requestAnimationFrame(() => moveHomeSegIndicator(false));
   const kind = mobileHomeMetrics.dataset.homeKind;
+  const kinds = kind === 'both' ? ['expense','income'] : [kind];
+  // Gastos excluye ahorro y aportes; en Ambos, gasto e ingreso comparten escala.
+  const byKind = kinds.map(k => txs.filter(t => t.type === k && (k === 'income' || !isSavingTx(t))));
+  mobileHomeTotals = [spendSum(txs), sum(txs.filter(t=>t.type==='income'))];
+  countUp($('#kExpense'),mobileHomeTotals[0]);
+  countUp($('#kIncome'),mobileHomeTotals[1]);
   const longRange=scope==='all'||scope==='year';
+  const series = homeChartPeriods(scope,txs).map(week => ({...week, values: byKind.map(list => weekTotal(list, week))}));
+  // Acumulado, como un saldo que crece: la última semana suele tener uno o dos días y, suelta, parecía una caída.
+  if (kind === 'both' || !longRange){
+    const accumulated = kinds.map(() => 0);
+    for (const period of series){ period.cumulative = true; period.own = period.values; period.values = period.values.map((v,i) => accumulated[i] += v); }
+  }
+  // En Todo las cifras ya están arriba: la lectura bajo el gráfico se oculta y sus 22 px pasan al trazo.
+  const width = 360, height = (parseFloat(getComputedStyle(mobileHomeChart).getPropertyValue('--home-plot-height')) || 200) + (kind === 'both' ? 22 : 0);
+  // Los gastos se leen contra su presupuesto: la línea a trazos es el tope del período.
+  const limit = kind === 'expense' && !longRange && !filtered && scope === (cycleView()?'cycle':'month') ? planSpendTotal(currentMonth) : 0;
+  const key = JSON.stringify([kind, height, scope, filtered, series, limit]);
+  if (mobileHomeSeriesKey === key){ if (kind === 'both' && mobileHomeWeek >= 0) selectMobileHomeWeek(mobileHomeWeek); return; }
+  mobileHomeSeriesKey = key;
+  mobileHomeWeeks = series;
+  const focused = document.activeElement?.closest('[data-home-week]');
+  const animate = mobileLayout.matches && activeTab() === 'dashboard' && !reduceMotion();
+  const oldPlot = mobileHomeChart.querySelector('svg');
+  oldPlot?._motion?.cancel();
+  if (oldPlot) oldPlot._motion = null;
+  const max = Math.max(0, ...series.flatMap(week => week.values));
+  const noun = kind === 'both' ? 'movimientos' : kind === 'income' ? 'ingresos' : 'gastos';
   for (const [card, name, en] of [['.k-exp','Gastos','Spending'],['.k-inc','Ingresos','Income']]){
     const label = {cycle:L(name+' del ciclo',en+' this cycle'),month:L(name+' del mes',en+' this month'),year:L(name+' del año',en+' this year'),all:L(name+' del historial','All '+en.toLowerCase())}[scope];
-    mobileHomeMetrics.querySelector(card+' .home-scope').textContent = label+(filtered?' · '+tr('Filtrado'):'');
+    const scopeLabel = mobileHomeMetrics.querySelector(card+' .home-scope');
+    scopeLabel.textContent = scopeLabel.dataset.label = label+(filtered?' · '+tr('Filtrado'):'');
+    mobileHomeMetrics.querySelector(card+' .home-delta').hidden = false;
     // Igual que en PC, frente al período anterior. Con filtros u otro alcance no hay un período anterior comparable.
     const income = card === '.k-inc', comparable = !longRange && !filtered && scope === (cycleView()?'cycle':'month');
     const {pm, cut, txs:before} = comparable ? planCompare(currentMonth) : {txs:[]};
     mobileHomeMetrics.querySelector(card+' .home-delta').innerHTML = comparable
       ? deltaTxt(income ? sum(txs.filter(t=>t.type==='income')) : spendSum(txs), income ? sum(before.filter(t=>t.type==='income')) : spendSum(before), income ? 'income' : 'expense', pm, cut) : '';
   }
-  countUp($('#kExpense'), spendSum(txs)); countUp($('#kIncome'), sum(txs.filter(t=>t.type==='income')));
-  mobileHomePeriods = flowPeriods(month => (scope === 'month' ? txOfMonth(month) : planTx(month)).filter(keep));
-  // Sin datos no hay gráfico: el historial de abajo ya muestra el estado vacío con su acción.
-  if (!mobileHomePeriods.some(p => (kind !== 'expense' && p.inc) || (kind !== 'income' && p.exp))){
-    if (mobileHomeChart.contains(document.activeElement)) mobileHomeSelector.querySelector('.active').focus({preventScroll:true});
-    delete mobileHomeChart.dataset.shape; mobileHomeChart.replaceChildren();
+  if (!max){
+    // Sin datos no hay gráfico: el historial de abajo ya muestra el estado vacío con su acción.
+    mobileHomeChart.replaceChildren();
+    if (focused) mobileHomeSelector.querySelector('.active').focus({preventScroll:true});
     return;
   }
-  drawFlow(mobileHomeChart, mobileHomePeriods, kind);
+  const cached = mobileHomePlots.get(kind);
+  if (cached?.key === key){
+    mobileHomeChart.replaceChildren(...cached.nodes);
+  }else{
+    const label = kind === 'both' ? 'Ingresos y gastos acumulados' : !longRange ? `${kind === 'income' ? 'Ingresos acumulados' : 'Gastos acumulados'}` : `${kind === 'income' ? 'Ingresos' : 'Gastos'} por ${longRange?(series[0]?.label?.length===4?'año':'mes'):'semana'}`;
+    const weekLabel = week => kind === 'both' ? `hasta ${week.label||weekDate(week.end)}, ingresos ${fmt(week.values[1])}, gastos ${fmt(week.values[0])}` : fmt(week.values[0]);
+    const {svg, steps, limitY} = mobileTrendSvg(width, height, kinds, series, label, limit);
+    mobileHomeChart.innerHTML = `<div class="mobile-home-plot" style="height:${height}px">
+      ${svg}
+      ${limitY == null ? '' : `<span class="mobile-home-scale limit" style="top:${limitY}px">${L('Presupuesto', 'Budget')} ${compactS(limit)}</span>`}
+      ${steps.map(([v,y]) => `<span class="mobile-home-scale" style="top:${y}px" aria-hidden="true">${compactS(v)}</span>`).join('')}
+      <div class="mobile-home-weeks" role="group" aria-label="${label}" style="--week-count:${series.length}">
+        ${series.map((week,i) => `<button type="button" data-home-week="${i}" aria-label="${week.label||weekRange(week)}: ${weekLabel(week)}"><span aria-hidden="true">${periodTick(week)}</span></button>`).join('')}
+      </div>
+    </div><div class="mobile-home-readout" role="status"><span class="visually-hidden"></span><strong></strong></div>`;
+    mobileHomePlots.set(kind, {key, nodes:[...mobileHomeChart.children]});
+  }
+  mobileHomeLastWeek = Math.max(0, series.findLastIndex(week => week.values.some(Boolean)));
+  const selected = focused ? Math.min(Number(focused.dataset.homeWeek),series.length-1) : mobileHomeLastWeek;
+  selectMobileHomeWeek(selected);
+  if (focused) mobileHomeChart.querySelector(`[data-home-week="${selected}"]`).focus({preventScroll:true});
+  if (animate) revealMobileHomeChart();
 }
 mobileHomeChart.addEventListener('click', event => {
-  const button = event.target.closest('[data-col]');
-  if (button) goMonth(mobileHomePeriods[button.dataset.col].month);
+  const button = event.target.closest('[data-home-week]');
+  if (button) selectMobileHomeWeek(Number(button.dataset.homeWeek));
 });
+function markMobileChartWeek(chart, index){
+  chart.querySelectorAll('.mobile-home-weeks button').forEach((button, i) => {
+    button.setAttribute('aria-pressed', String(i === index));
+  });
+  chart.querySelectorAll('.mobile-home-plot [data-week]').forEach(mark => {
+    mark.classList.toggle('active', Number(mark.dataset.week) === index);
+  });
+}
+function stepMobileChartWeek(event, selectWeek){
+  const group = event.target.closest('.mobile-home-weeks');
+  const direction = {ArrowLeft:-1, ArrowRight:1}[event.key];
+  if (!group || !direction) return;
+  event.preventDefault();
+  const buttons = [...group.querySelectorAll('button')];
+  const index = Math.max(0, Math.min(buttons.length - 1, buttons.indexOf(event.target) + direction));
+  selectWeek?.(index);
+  buttons[index].focus();
+}
+mobileHomeChart.addEventListener('keydown', event => stepMobileChartWeek(event, selectMobileHomeWeek));
 mobileHomeSelector.onclick = event => {
   const button = event.target.closest('[data-home-kind]');
   if (!button || button.classList.contains('active')) return;
@@ -815,6 +923,52 @@ document.addEventListener('click',event=>{
   if(activeTab()==='budget'&&mobileBudgetPanel&&!target.closest('.mobile-budget-tools,#mobileBudgetPanels'))setMobileBudgetPanel('',true);
 },true);
 
+
+const weekDate = date => date.slice(8,10)+'/'+date.slice(5,7);
+const weekRange = ({start,end}) => start === end ? weekDate(start) : weekDate(start)+'–'+weekDate(end);
+// Bajo la curva: «1–7», el mes («Dic») o el año.
+const periodTick = ({start,end,label}) => label ? (label.length > 4 ? label.slice(0,3) : label) : [...new Set([start,end].map(date => Number(date.slice(8))))].join('–');
+const weekTotal = (transactions, {start,end}) => sum(transactions.filter(t => t.date >= start && t.date <= end));
+
+function mobilePeriodWeeks(cycle, whole = false){
+  const period = cycle ? cyclePeriod(currentMonth) : {start:dateFor(currentMonth,1),end:dateFor(currentMonth,daysIn(currentMonth))};
+  const today = todayISO();
+  const lastDate = !whole && today < period.end ? today : period.end;
+  const weeks = [];
+  // Las semanas terminan en domingo. La parte futura no pertenece a la serie realizada; «whole» la incluye.
+  for (let start = period.start; start <= lastDate;){
+    const weekday = new Date(start+'T00:00:00Z').getUTCDay();
+    const sunday = dateOffset(start,(7-weekday)%7);
+    const end = sunday < lastDate ? sunday : lastDate;
+    weeks.push({start,end});
+    start = dateOffset(end,1);
+  }
+  return weeks;
+}
+
+// El mismo aspecto que «Ingresos y gastos» de PC (1.10.278): curva con halo de borde a borde, relleno que cae hasta cero, escala
+// en línea punteada y un solo punto, el de la semana elegida. Una serie sola va en tinta; en Ambos, ingresos en tinta y gastos en gris.
+function mobileTrendSvg(width, height, kinds, periods, label, limit = 0){
+  const {min, max} = lineRange(periods.flatMap(({values}) => values).concat(limit || [])), top = 8;
+  const y = v => top + (max - v) * (height - top) / (max - min), x = i => (i + .5) * width / periods.length;
+  const steps = niceSteps(max).map(v => [v, y(v)]).filter(([, at]) => at > top + 16 && at < height - 40 && (!limit || Math.abs(at - y(limit)) > 20));
+  const lines = kinds.map((kind, s) => ({kind, color:`var(--${kind}-chart)`, high:Math.max(...periods.map(({values}) => values[s])),
+    points:periods.map(({values}, i) => ({x:x(i), y:y(values[s])}))})).map(line => ({...line, path:trendLine(line.points, width)}));
+  const mark = (name, i, point) => `<path class="${name}" data-week="${i}" d="M${point.x} ${point.y}h.01" vector-effect="non-scaling-stroke"/>`;
+  const svg = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" role="img" aria-label="${esc(label)}">
+    <defs><clipPath id="mobileHomeOverExpense"><path d="${lines[0].path} V0 H0 Z"/></clipPath>${lines.map(({kind, color, high}) =>
+      `<linearGradient id="mobileHomeFade-${kind}" x1="0" x2="0" y1="${Math.min(y(high), y(0) - 1)}" y2="${y(0)}" gradientUnits="userSpaceOnUse">${washStops(color)}</linearGradient>`).join('')}</defs>
+    ${periods.map((_, i) => `<path class="mobile-home-guide" data-week="${i}" d="M${x(i)} ${Math.min(height - 34, ...lines.map(({points}) => points[i].y))}V${height - 34}" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${lines.map(({kind, path}, s) => `<path class="mobile-weekly-area" d="${path} V${y(0)} H0 Z" fill="url(#mobileHomeFade-${kind})"${s ? ' clip-path="url(#mobileHomeOverExpense)"' : ''}/>`).join('')}
+    ${steps.map(([, at]) => `<path class="mobile-home-grid" d="M0 ${at}H${width}" vector-effect="non-scaling-stroke"/>`).join('')}
+    ${limit ? `<path class="mobile-home-limit" d="M0 ${y(limit)}H${width}" vector-effect="non-scaling-stroke"/>` : ''}
+    ${lines.map(({kind, color, path, points}) => `<g class="mobile-home-series" data-kind="${kind}" style="color:${color}">
+      <path class="mobile-weekly-line" d="${path}" fill="none" vector-effect="non-scaling-stroke"/>
+      ${points.map((point, i) => mark('mobile-home-core', i, point) + mark('mobile-home-point', i, point)).join('')}
+    </g>`).join('')}
+  </svg>`;
+  return {svg, steps, limitY: limit ? y(limit) : null};
+}
 
 function syncMobileHomeKind(){
   const kind = $('#fltType').value || 'both';

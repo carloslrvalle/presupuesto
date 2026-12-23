@@ -193,6 +193,19 @@ function chartTheme(){
 // Difuminado común de las áreas: cae en cuatro pasos, sin un corte visible, hasta desaparecer en cero.
 const WASH = [[0,.16],[.3,.09],[.62,.03],[1,0]]; // Relleno apenas sugerido: la línea lleva el dato.
 const TREND_WASH = [[0,.34],[.5,.16],[1,.03]]; // Tendencias de las cifras: más color bajo la línea, que es corta.
+const washStops = color => WASH.map(([at,alpha]) => `<stop offset="${at}" style="stop-color:${color};stop-opacity:${alpha}"/>`).join('');
+// Curva de Inicio móvil: escala redonda, trazo en la franja alta y relleno hasta el pie.
+const niceSteps = max => {
+  const raw = max / 3;
+  if (!(raw > 0)) return [];
+  const mag = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw), out = [];
+  for (let v = step; v < max; v += step) out.push(v);
+  return out;
+};
+const lineRange = values => {
+  const low = Math.min(...values), high = Math.max(...values), span = (high - low) || Math.abs(high) || 1;
+  return {min:low - span * .8, max:high + span * .12};
+};
 const withAlpha = (hex, alpha) => hex + Math.round(alpha * 255).toString(16).padStart(2,'0');
 // Empieza en el punto más alto de la serie (o en el más bajo, si es negativo) y termina en cero.
 function chartWash(chart, index) {
@@ -434,11 +447,11 @@ const averageNote = (count, cycles) => cycles ? L(`Promedio por período, últim
 const FLOW_COLORS = ['var(--evo-strong)','var(--evo-soft)','var(--evo-strong)'];
 const flowStack = ({inc, exp}, kind) => kind === 'income' ? [0, inc, 0] : kind === 'expense' ? [exp, 0, 0] : [Math.min(inc, exp), Math.max(0, inc - exp), Math.max(0, exp - inc)];
 let evoPeriods = [], evoEnd = '', evoKind = 'both';
-// Seis períodos hasta evoEnd, sin los vacíos del comienzo. itemsOf da los movimientos de un período (en el móvil, ya filtrados).
-function flowPeriods(itemsOf){
+// Seis períodos hasta evoEnd, sin los vacíos del comienzo.
+function flowPeriods(){
   evoEnd = columnWindow(evoEnd, currentMonth, month => planTx(month).length > 0);
   const months = Array.from({length:6}, (_, i) => {
-    const month = shiftMonth(evoEnd, i - 5), items = itemsOf(month);
+    const month = shiftMonth(evoEnd, i - 5), items = planTx(month);
     return {month, tick:monthShort(month).slice(0,3), end:planSpan(month).end, any:items.length > 0, inc:sum(items.filter(t => t.type === 'income')), exp:spendSum(items)};
   });
   return months.slice(Math.max(0, Math.min(months.findIndex(p => p.any), months.findIndex(p => p.month === currentMonth))));
@@ -454,7 +467,7 @@ function renderCharts(txs,previous){
   renderMetricTrend('kIncome', series.map(p=>p.items.length ? sum(p.items.filter(t=>t.type==='income')) : null), 'income', labels);
   renderMetricTrend('kExpense', series.map(p=>p.items.length ? spendSum(p.items) : null), 'expense', labels);
   renderBalanceTrends(series);
-  evoPeriods = flowPeriods(planTx);
+  evoPeriods = flowPeriods();
   const empty = !evoPeriods.some(p=>p.any), blank = $('#evoEmpty');
   $('#evoColumns').hidden = $('#evoRead').hidden = $('#evoKinds').hidden = empty; blank.hidden = !empty;
   if (empty) { evoPeriods = []; blank.innerHTML = emptyBox('chart-column','Aún no hay movimientos en estos períodos.','tx','Nuevo movimiento'); return; }

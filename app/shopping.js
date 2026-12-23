@@ -254,8 +254,13 @@ $('#shopForm').addEventListener('submit', e => {
 $('#shopDelete').onclick = async () => {
   const x = shopItems().find(i => i.id === shopEdit); if (!x) return;
   if (!await ask({title:'¿Eliminar este ítem?', msg:`«${x.name}» se quitará de la lista.`})) return;
+  const index = shopItems().indexOf(x);
   if (!saveChange(() => { state.shopping = shopItems().filter(i => i !== x); }, shopDialog)) return;
-  shopDialog.close(); renderShopping(); toast('Ítem eliminado');
+  shopDialog.close(); renderShopping();
+  offerRestore('Ítem eliminado', 'Ítem restaurado', () => {
+    if (shopItems().some(i => i.id === x.id)) return false;
+    state.shopping = shopItems().toSpliced(index, 0, x);
+  });
 };
 
 // Doce tonos apagados y, al final, «Más colores» con el selector de color de la app; un color propio queda como una muestra más.
@@ -293,11 +298,19 @@ $('#shopListForm').addEventListener('submit', e => {
 $('#shopListDelete').onclick = async () => {
   const l = shopLists().find(x => x.id === shopListEdit); if (!l || shopLists().length < 2) return;
   const inside = shopItems().filter(x => shopListOf(x) === l).length;
-  if (!await ask({title:'¿Eliminar esta lista?', msg: inside ? `«${l.name}» y sus ${inside === 1 ? 'un ítem' : inside + ' ítems'} se quitarán. No se puede deshacer.` : `«${l.name}» se quitará.`})) return;
+  if (!await ask({title:'¿Eliminar esta lista?', msg: inside ? `«${l.name}» y sus ${inside === 1 ? 'un ítem' : inside + ' ítems'} se quitarán.` : `«${l.name}» se quitará.`})) return;
+  const at = shopLists().findIndex(x => x.id === l.id), gone = shopItems().map((item, i) => [item, i]).filter(([item]) => shopListOf(item) === l);
   if (!saveChange(() => { const ls = ensureShopLists(), first = ls[0] === l; state.shopping = shopItems().filter(x => shopListOf(x) !== l); state.shopLists = ls.filter(x => x !== l);
     // Los ítems sin listId pertenecían a la primera lista; al borrarla quedan fuera, así que se les fija la nueva primera.
     if (!first) shopItems().forEach(x => { if (!x.listId) x.listId = ls[0].id; }); }, shopListDialog)) return;
-  shopListDialog.close(); shopFilter = ''; renderShopping(); toast('Lista eliminada');
+  shopListDialog.close(); shopFilter = ''; renderShopping();
+  offerRestore('Lista eliminada', 'Lista restaurada', () => {
+    if (shopLists().some(x => x.id === l.id)) return false;
+    state.shopLists = ensureShopLists().toSpliced(at, 0, l);
+    const items = [...shopItems()];
+    for (const [item, i] of gone) if (!items.some(x => x.id === item.id)) items.splice(i, 0, item);
+    state.shopping = items;
+  });
 };
 
 // Autocomprobación del total (dinero): corre una vez al cargar, sin tocar datos.

@@ -9,6 +9,8 @@ const fmt = n => PEN.format(n || 0).replace(/^-/, '− ');
 const amountField = v => !+v ? '' : Number.isInteger(+v) ? String(+v) : (+v).toFixed(2);
 // El mismo importe con separador de miles, para un campo de texto en reposo (5,200).
 const amountGrouped = v => amountField(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+// Plan de Presupuesto: dos decimales, como su total y el teléfono (850.00).
+const amountPlan = v => !+v ? '' : (+v).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 // Ancho del importe en «ch»: la coma y el punto ocupan media cifra.
 const amountCh = text => [...(text || '0')].reduce((sum,char) => sum + (/[.,]/.test(char) ? .5 : 1), 0);
 // Lee lo escrito: «5,200» son miles y «1,5» es decimal; NaN si no es un importe.

@@ -154,11 +154,17 @@ $('#goalForm').addEventListener('submit', e => {
 $('#goalDelete').onclick = async () => {
   const g = state.goals.find(x => x.id === goalEdit), profile = activeProfile; if (!g) return;
   if (!(await ask({title:`¿Eliminar «${g.name}»?`, msg:'Los aportes registrados se mantienen como movimientos, pero ya no estarán asociados a la meta.', icon:g.icon, iconColor:g.color}))) return;
+  const index = state.goals.findIndex(x => x.id === g.id), linked = new Set(state.transactions.filter(t => t.goalId === g.id).map(t => t.id));
   if (activeProfile !== profile || !saveChange(() => {
     state.goals = state.goals.filter(x => x.id !== g.id);
     state.transactions.forEach(t => { if (t.goalId === g.id) delete t.goalId; });
   }, goalDialog)) return;
-  goalDialog.close(); renderAll(); toast('Meta eliminada');
+  goalDialog.close(); renderAll();
+  offerRestore('Meta eliminada', 'Meta restaurada', () => {
+    if (state.goals.some(x => x.id === g.id)) return false;
+    state.goals.splice(index, 0, g);
+    state.transactions.forEach(t => { if (linked.has(t.id) && !t.goalId) t.goalId = g.id; });
+  });
 };
 $('#btnNewGoal').onclick = () => openGoal();
 $('#goalsGrid').addEventListener('click', e => {

@@ -8,7 +8,7 @@ function renderProfileUI(){
   if (bothMode){ $('#profAv').className = 'prof-av both'; $('#profAv').style.background = ''; $('#profAv').innerHTML = ic('users'); $('#profNm').textContent = 'Ambos'; }
   else { const pr = profOf(activeProfile); $('#profAv').className = 'prof-av'; $('#profAv').style.background = pr.photo ? 'transparent' : soft(pr.color); $('#profAv').innerHTML = avatarHTML(pr); $('#profNm').textContent = pr.name; }
   $('#profNm').title = $('#profNm').textContent;
-  $('#profCv').innerHTML = ic('chevron-down'); chip.title = 'Usuario: ' + (bothMode ? 'Ambos' : profOf(activeProfile).name) + ' · tocar para cambiar';
+  $('#profCv').innerHTML = ic('chevron-down'); chip.title = 'Usuario: ' + (bothMode ? 'Ambos' : profOf(activeProfile).name) + ' · cambiar';
   chip.setAttribute('aria-label','Cambiar de usuario. Actual: '+(bothMode?'Ambos':profOf(activeProfile).name));
   const pr = profOf(activeProfile);
   mobileProfileTrigger.innerHTML = avatarBox(pr);
@@ -435,7 +435,7 @@ function paintBothCats(rows, lens){
   rows.forEach((r, i) => { if (!lens || i === lens - 1) for (const c of r.cats) { const cat = found.get(c.key) || {...c, by:[0, 0]}; cat.by[i] += c.total; found.set(c.key, cat); } });
   const all = [...found.values()].map(c => ({...c, total:c.by[0] + c.by[1]})).filter(c => c.total > 0).sort((a, b) => b.total - a.total), rest = all.slice(all.length > 7 ? 6 : 7);
   const shown = all.slice(0, all.length - rest.length), join = i => rest.reduce((a, c) => a + c.by[i], 0);
-  if (rest.length) shown.push({key:'\0', name:L(`Otras ${rest.length}`, `${rest.length} more`), icon:'svg:ellipsis', color:'', by:[join(0), join(1)], total:join(0) + join(1)});
+  if (rest.length) shown.push({key:'\0', name:L(`Otras ${rest.length} categorías`, `${rest.length} other categories`), icon:'svg:ellipsis', color:'', by:[join(0), join(1)], total:join(0) + join(1)});
   const old = new Map([...list.children].map(row => [row._key, row])), from = new Map([...old].map(([k, row]) => [k, row.offsetTop])), max = Math.max(...shown.map(c => c.total), 0);
   list.replaceChildren(...shown.map(c => {
     const row = old.get(c.key) || Object.assign(document.createElement('li'), {_key:c.key, innerHTML:`<span class="ico" aria-hidden="true"></span><span class="duo-name"></span><b></b>${duoSplit()}`}), [ico, label, amount, bar] = row.children;

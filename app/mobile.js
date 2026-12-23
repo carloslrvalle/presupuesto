@@ -522,7 +522,8 @@ function renderMobileHomeChart(txs,scope=cycleView()?'cycle':'month',filtered=fa
   const max = Math.max(0, ...series.flatMap(week => week.values));
   const noun = kind === 'both' ? 'movimientos' : kind === 'income' ? 'ingresos' : 'gastos';
   // El selector ya dice Gastos o Ingresos: el rótulo solo nombra el período. En Todo hay dos cifras y cada una lleva su nombre.
-  const only = kind !== 'both' && {cycle:tr('Este ciclo'),month:tr('Este mes'),year:tr('Todo el año'),all:tr('Todo el historial')}[scope];
+  const current = periodWhen(currentMonth) === 'now';
+  const only = kind !== 'both' && {cycle:tr(current?'Este ciclo':'Del ciclo'),month:tr(current?'Este mes':'Del mes'),year:tr('Todo el año'),all:tr('Todo el historial')}[scope];
   for (const [card, name, en] of [['.k-exp','Gastos','Spending'],['.k-inc','Ingresos','Income']]){
     const label = only || {cycle:L(name+' del ciclo',en+' this cycle'),month:L(name+' del mes',en+' this month'),year:L(name+' del año',en+' this year'),all:L(name+' del historial','All '+en.toLowerCase())}[scope];
     const scopeLabel = mobileHomeMetrics.querySelector(card+' .home-scope');

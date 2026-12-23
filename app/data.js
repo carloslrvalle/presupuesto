@@ -36,6 +36,14 @@ function offerUndo(message,previous){
     catch(err){toast('⚠️ No se pudo deshacer: '+err.message);}
   }});
 }
+// Borrado con «Deshacer»: `restore` repone solo lo quitado (false si ya está) y respeta lo hecho después.
+function offerRestore(message, restored, restore){
+  const profile=activeProfile;
+  toast(message,{icon:'trash-2',action:'Deshacer',onAction:()=>{
+    if(activeProfile!==profile||!saveChange(restore))return;
+    renderAll();toast(restored,{icon:'undo-2'});
+  }});
+}
 $('#btnImport').onclick = () => $('#fileImport').click();
 $('#fileImport').addEventListener('change', e => {
   const f = e.target.files[0]; if (!f) return;

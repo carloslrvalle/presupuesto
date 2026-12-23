@@ -121,7 +121,7 @@ function setupSettings(){
   summary.addEventListener('click',e=>{e.preventDefault();details.setExpanded(details._disclosure?!details._disclosure.open:!details.open);});
   return details;
  }
- users.querySelector('p').textContent=account?'Toca tu nombre, avatar o foto para editarlos. También los verá tu círculo.':'Cada usuario conserva sus propios datos y preferencias. Toca su nombre, avatar o foto para editarlo.';
+ users.querySelector('p').textContent=account?'Elige tu nombre, avatar o foto para editarlos. También los verá tu círculo.':'Cada usuario conserva sus propios datos y preferencias. Elige su nombre, avatar o foto para editarlo.';
  users.querySelector('h3').remove();panel('users').append(users);
  const themeDetails=disclosure('Modo de apariencia',themes);
  themeDetails.querySelector('summary').insertAdjacentHTML('beforeend','<small id="settingsThemeName"></small>');
@@ -131,7 +131,7 @@ function setupSettings(){
  pairField.innerHTML='<h3>Colores de ingresos y gastos</h3><div class="theme-grid" id="pairGrid" role="group" aria-label="Colores de ingresos y gastos">'+FINANCE_PAIRS.map(p=>'<button type="button" class="btn icon-pack-option" data-finance-pair="'+p.id+'"><span class="pair-sample" aria-hidden="true">'+['chart-2','chart-1'].map(k=>'<i style="--light:'+p.light[k]+';--dark:'+p.dark[k]+'"></i>').join('')+'</span>'+p.name+'</button>').join('')+'</div>';
  pairField.querySelector('#pairGrid').addEventListener('click',e=>{const button=e.target.closest('[data-finance-pair]');if(button){setFinancePair(button.dataset.financePair);fillFinanceForm();}});
  const iconField=document.createElement('div');iconField.id='settingsIcons';iconField.className='settings-font-field';
- iconField.innerHTML='<h3>Iconos de la interfaz</h3><div class="theme-grid" id="iconPackGrid" role="group" aria-label="Iconos de la interfaz">'+ICON_PACKS_INFO.map(p=>'<button type="button" class="btn icon-pack-option" data-icon-pack="'+p.id+'"><span class="icon-pack-sample" aria-hidden="true"></span>'+p.name+'</button>').join('')+'</div><p class="small muted" id="settingsIconsNote"></p>';
+ iconField.innerHTML='<h3>Íconos de la interfaz</h3><div class="theme-grid" id="iconPackGrid" role="group" aria-label="Íconos de la interfaz">'+ICON_PACKS_INFO.map(p=>'<button type="button" class="btn icon-pack-option" data-icon-pack="'+p.id+'"><span class="icon-pack-sample" aria-hidden="true"></span>'+p.name+'</button>').join('')+'</div><p class="small muted" id="settingsIconsNote"></p>';
  iconField.querySelector('#iconPackGrid').addEventListener('click',e=>{const button=e.target.closest('[data-icon-pack]');if(button)setIconPack(button.dataset.iconPack);});
  const financeForm=document.createElement('form');
  financeForm.className='settings-finance-colors';
@@ -158,7 +158,8 @@ function setupSettings(){
  function fillFinanceForm(keepEdits=false){
    const palette=themePalette(curTheme());
    for(const [role,,key] of FINANCE_COLOR_ROLES){
-     const input=fields.namedItem(role), edited=input.value!==startingColors[role];
+     // La primera vez no hay nada escrito que conservar: el campo vacío no cuenta como edición.
+     const input=fields.namedItem(role), edited=startingColors[role]!==undefined&&input.value!==startingColors[role];
      startingColors[role]=financeColors.colors[role]||palette[key];
      if(!keepEdits||!edited)input.value=startingColors[role];
    }
@@ -216,7 +217,7 @@ function setupSettings(){
  panel('appearance').append(themeDetails,financePanel,looks,nameCard);
  for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
- methods.querySelector('p').textContent='Agrega tus métodos de pago. Toca un nombre para editarlo.';
+ methods.querySelector('p').textContent='Agrega tus métodos de pago. Elige un nombre para editarlo.';
  methods.querySelector('h3').remove();methodsInput.hidden=true;
  methods.insertAdjacentHTML('beforeend',`<div class="settings-methods" id="settingsMethods"></div><form class="settings-method-add" id="settingsMethodForm"><input type="text" id="settingsMethodName" aria-label="Nombre del método de pago" placeholder="Ej. Transferencia" maxlength="60" required><button class="btn primary" type="submit" id="settingsMethodSubmit">Agregar</button></form><div class="settings-method-help" id="settingsMethodHelp" role="status"></div>`);
  panel('methods').append(methods);

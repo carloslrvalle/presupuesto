@@ -77,6 +77,11 @@ function planCompare(m){
   return {pm,cut:end===prev.end?null:end,txs,balance:BudgetFinance.balance(state.transactions,prev.start,end,today).total,
     rate:BudgetFinance.savings(txs,{savingIds:savingCategoryIds(),mode:saveMode()}).rate};
 }
+// 'past', 'now' o 'future': los textos de un período cerrado van en pasado y no prometen datos.
+function periodWhen(m){
+  const today=todayISO(),p=cycleView()?cyclePeriod(m):{start:m+'-01',end:dateFor(m,31)};
+  return p.end<today?'past':p.start>today?'future':'now';
+}
 // Con ingresos todavía por llegar, una tasa negativa no dice nada del ahorro: falta registrar el sueldo.
 const rateWaits=(rate,inc,expected,open)=>open&&rate!=null&&rate<0&&expected>inc+.005;
 function planLabel(m){return cycleView()?cycleLabel(m):monthLong(m);}
@@ -125,7 +130,7 @@ function payHumanCfg(c){ // frase completa
   if (c.mode === 'dates') return c.dates.length ? L('Llega el ', 'Arrives on ') + listY(c.dates.map(dateLong)) : L('Sin fechas elegidas', 'No dates chosen');
   const full = c.w.length === 1 && c.w[0][0] === 1 && c.w[0][1] >= 31, d = c.w.length && !(full && c.mode === 'months') ? daysTxt(c.w) : '';
   if (c.mode === 'months') return c.months.length ? L(`Llega ${d ? d + ' ' : ''}en `, `Arrives ${d ? d + ' ' : ''}in `) + listY(c.months.map(n => MES_L[n - 1])) : L('Elige en qué meses llega', 'Choose which months it arrives');
-  return d ? L('Llega ', 'Arrives ') + d + L(', todos los meses', ', every month') : L('Sin día de pago', 'No payday');
+  return d ? L('Llega ', 'Arrives ') + d + L(', todos los meses', ', every month') : L('Sin día de cobro', 'No payday');
 }
 const payText = w => w.map(([a, b]) => a === b ? String(a) : `${a}-${b >= 31 ? 'fin' : b}`).join(', ');
 const payRange = (a, b, m) => { const dim = daysIn(m), B = Math.min(b, dim), A = Math.min(a, dim); return A === B ? L(`el ${A}`, `on the ${A}`) : A === 1 && B === dim ? L('este mes', 'this month') : B === dim && b >= 28 ? L(`del ${A} a fin de mes`, `from the ${A} to month end`) : L(`del ${A} al ${B}`, `from the ${A} to the ${B}`); };

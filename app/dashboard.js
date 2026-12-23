@@ -1,17 +1,21 @@
 // Presupuesto: dashboard.js — ver README.md del proyecto para responsabilidades y orden de carga.
 /* ---------- Dashboard ---------- */
+// «Aún» solo mientras el período pueda recibir datos.
+const noData = type => periodWhen(currentMonth) === 'past'
+  ? (type === 'income' ? L('Sin ingresos','No income') : L('Sin gastos','No spending'))
+  : (type === 'income' ? L('Aún sin ingresos','No income yet') : L('Aún sin gastos','No spending yet'));
 function deltaTxt(cur, prev, type, prevM, cut){
   if (!prev && !cur) return '';
   // Con el período abierto se nombra el día: «vs 21 nov».
   const ref = cut ? fmtDayMonth(cut) : monthAbbr(prevM);
-  if (!prev) return `<span class="delta muted">${L('nuevo','new')} vs ${ref}</span>`;
+  if (!prev) return `<span class="delta muted">${L('nuevo','new')} vs. ${ref}</span>`;
   // Período aún sin datos: ni «↓ 100 %» en rojo por los ingresos ni en verde por los gastos.
-  if (!cur && (type === 'income' || type === 'expense')) return `<span class="delta muted">${type === 'income' ? L('Aún sin ingresos','No income yet') : L('Aún sin gastos','No spending yet')}</span>`;
+  if (!cur && (type === 'income' || type === 'expense')) return `<span class="delta muted">${noData(type)}</span>`;
   // Tasa: diferencia en puntos; importes: variación sobre el valor absoluto anterior (el saldo puede ser negativo).
   const rate = type === 'rate', p = rate ? cur - prev : (cur - prev) / Math.abs(prev) * 100;
   if (Math.abs(p) < 1) return `<span class="delta muted">= ${ref}</span>`;
   const up = p > 0, good = type === 'expense' ? !up : up;
-  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${rate ? Math.abs(p).toFixed(0) + ' pts' : deltaPct(Math.abs(p))} vs ${ref}</span>`;
+  return `<span class="delta ${good ? 'pos' : 'neg'}">${up ? '↑' : '↓'} ${rate ? Math.abs(p).toFixed(0) + ' pts' : deltaPct(Math.abs(p))} vs. ${ref}</span>`;
 }
 // Relleno de las barras de avance: degradado del tono de la categoría; ámbar/rojo suaves en alerta
 // Mismo brillo y saturación para todos los tonos → barras armónicas aunque las categorías tengan colores muy distintos
@@ -133,8 +137,8 @@ function renderDashboard(){
     return;
   }
 
-  $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(before.txs.filter(t=>t.type==='income')), 'income', pm, cut) || 'Aún sin ingresos';
-  $('#kExpensePreview').innerHTML = deltaTxt(exp, spendSum(before.txs), 'expense', pm, cut) || 'Aún sin gastos';
+  $('#kIncomePreview').innerHTML = deltaTxt(inc, sum(before.txs.filter(t=>t.type==='income')), 'income', pm, cut) || noData('income');
+  $('#kExpensePreview').innerHTML = deltaTxt(exp, spendSum(before.txs), 'expense', pm, cut) || noData('expense');
   $('#topExp').innerHTML = recentMovementRows(txs);
   renderSpend(m);
   renderCharts(txs, waiting);
@@ -489,7 +493,7 @@ const average = (list, value) => list.reduce((total, item) => total + value(item
 // Lectura de un período: su nombre y cuánto cambió frente al anterior, si ya cerró.
 function columnNote(list, i, value) {
   const p = list[i], q = list[i - 1], now = value(p), before = q?.any ? value(q) : 0, change = (now - before) / before * 100;
-  return monthLong(p.month) + (before > 0 && now > 0 && p.end < todayISO() ? ` · ${Math.abs(change) < 1 ? '=' : (change > 0 ? '+' : '−') + deltaPct(Math.abs(change))} vs ${monthAbbr(q.month)}` : '');
+  return monthLong(p.month) + (before > 0 && now > 0 && p.end < todayISO() ? ` · ${Math.abs(change) < 1 ? '=' : (change > 0 ? '+' : '−') + deltaPct(Math.abs(change))} vs. ${monthAbbr(q.month)}` : '');
 }
 const averageNote = (count, cycles) => cycles ? L(`Promedio por período, últimos ${count}`, `Average per period, last ${count}`) : L(`Promedio al mes, últimos ${count}`, `Monthly average, last ${count}`);
 

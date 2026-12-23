@@ -121,7 +121,7 @@ document.addEventListener('change',e=>{if(e.target.matches('[data-cycle-day]'))s
 function renderCycleSaveCard(){
  const m=currentMonth,sv=cycleSavings(m),own=(state.settings.savePctM||{})[cycleBudgetKey(m)]!=null,mode=saveMode();
  // Como la Meta de ahorro mensual: primero la cifra contra la meta, después los ajustes.
- const done=sv.pct&&sv.saved>=sv.target-.005,w=sv.pct&&sv.target>0?Math.max(0,Math.min(100,sv.saved/sv.target*100)):0,rate=sv.rate!=null?`Ahorras el ${sv.rate.toFixed(1)}% de tus ingresos.`:'';
+ const done=sv.pct&&sv.saved>=sv.target-.005,w=sv.pct&&sv.target>0?Math.max(0,Math.min(100,sv.saved/sv.target*100)):0,rate=sv.rate!=null?`${periodWhen(m)==='past'?'Tu ahorro fue':'Ahorras'} el ${sv.rate.toFixed(1)}% de tus ingresos.`:'';
  const status=`<div class="sv-prog${done?' done':''}"><div class="sv-amt"><b${sv.saved<0?' class="neg"':''}>${fmt(sv.saved)}</b><span class="muted">${sv.pct?'de '+fmt(sv.target):'ahorrados en el ciclo'}</span>${done?'<span class="sv-badge">Cumplida</span>':''}</div>${sv.pct?`<div class="bar"><span style="width:${w}%"></span></div>`:''}${rate?`<div class="sv-tip">${rate}</div>`:''}</div>`;
  $('#budSave').innerHTML=`<h2 class="section-title">Meta de ahorro del ciclo</h2>${status}<div class="sv-form"><label class="sv-l" for="svPct">Meta</label><div class="sv-c"><span class="sv-in"><input type="number" id="svPct" min="0" max="100" step="1" value="${sv.pct||''}" placeholder="20"><i>%</i></span></div><span class="sv-l">Aplica a</span><label class="check sv-c"><input type="checkbox" id="svAll"${own?'':' checked'}><span>Meta general${own?' · excepción en este ciclo':''}</span></label><span class="sv-l">Cuenta como ahorro</span><div class="seg sv-c"><button type="button" data-svmode="set" class="${mode==='set'?'active':''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode==='left'?'active':''}">Lo que sobra</button></div></div>`;
 }
@@ -462,7 +462,7 @@ function amountError(input,empty='Ingresa el monto.'){
 }
 // Importes: sin comas al editar y con separador de miles en reposo. En el plan de Presupuesto, la salida la atiende su tabla.
 document.addEventListener('focusin',event=>{
- const input=event.target.closest?.('.budget-input,[data-money]');if(!input?.value.includes(','))return;
+ const input=event.target.closest?.('.budget-input,[data-money]');if(!/,|\.00$/.test(input?.value||''))return;
  const all=input.selectionStart===0&&input.selectionEnd===input.value.length;
  input.value=amountField(parseAmount(input.value))||input.value;
  if(all)input.select();

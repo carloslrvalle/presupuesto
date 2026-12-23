@@ -1,6 +1,6 @@
 // Presupuesto: bootstrap.js — ver README.md del proyecto para responsabilidades y orden de carga.
 // Metadatos y diagnóstico antes de cargar la interfaz.
-window.__bootErrs=window.__bootErrs||[];window.__bootDiagnosticsReady=true;window.__APP_VERSION='1.10.300';window.__APP_DATE='2026-12-23';
+window.__bootErrs=window.__bootErrs||[];window.__bootDiagnosticsReady=true;window.__APP_VERSION='1.10.301';window.__APP_DATE='2026-12-23';
 function reportBootError(message,record=true){
  if(record)window.__bootErrs.push(message);const boot=document.getElementById('boot');
  if(boot&&!boot.classList.contains('gone')){boot.setAttribute('role','alert');boot.innerHTML='<div class="bt-err"><b>No se pudo abrir la app.</b><code></code></div><button type="button">Reintentar</button>';boot.querySelector('button').onclick=()=>location.reload();boot.querySelector('code').textContent=window.__bootErrs.join(' · ');}

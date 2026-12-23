@@ -5768,6 +5768,7 @@ html[data-desktop-nav=side] #tab-dashboard #planGo{height:26px;min-height:26px;m
 .budget-more[open]:not([data-menu-closing])>summary{background:var(--surface-2)}
 .mbs-pct>small{color:var(--muted);font-size:var(--type-meta);font-weight:400}
 .mbs-amount.neg{color:var(--alert)}
+.cat-actions-menu #btnNewBudgetMenu{display:none}
 /* Ambos: qué mide cada cifra, para no confundir resultado, ahorro y saldo. */
 @media(max-width:600px),(max-width:960px) and (max-height:500px) and (pointer:coarse){
  .mobile-budget-card{position:relative}
@@ -5775,6 +5776,7 @@ html[data-desktop-nav=side] #tab-dashboard #planGo{height:26px;min-height:26px;m
  #tab-budget .mobile-budget-card>.budget-actions>.btn-row{display:block}
  #tab-budget .mobile-budget-card>.budget-actions #btnNewBudget{display:none}
  .budget-more>summary.iconbtn{width:var(--control-height-touch);height:var(--control-height-touch);border:0;background:none}
+ .budget-more .cat-actions-menu #btnNewBudgetMenu{display:flex}
  .tx-mobile-simple .mobile-tx-meta.mobile-tx-meta{grid-template-columns:minmax(0,.78fr) minmax(0,1fr)}
 }
 

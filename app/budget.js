@@ -26,9 +26,9 @@ function budgetTable(type){
     const largeAmounts = Math.max(Math.abs(b), Math.abs(r)) >= 100000;
     const incomeLabel = !b ? (r ? 'No previsto' : 'Sin definir') : diff > .005 ? 'Adicional' : diff < -.005 ? 'Por recibir' : 'Completo';
     const incomeDiff = diff > .005 ? `<b class="pos">+ ${fmt(diff)}</b>` : diff < -.005 ? `<span class="muted">− ${fmt(-diff)}</span>` : `<span class="muted">${fmt(0)}</span>`;
-    return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${amountCh(amountGrouped(b))}">
+    return `<tr class="${alert}${largeAmounts ? ' large-amounts' : ''}" style="--budget-plan-ch:${amountCh(amountPlan(b))}">
       <td>${c.id ? `<button type="button" class="catcell" data-go-cat="${esc(c.id)}" title="Ver movimientos de ${esc(c.name)}">` : '<div class="catcell">'}<span class="ico" aria-hidden="true" style="background:${soft(c.color)}">${iconHTML(c.icon,c.color)}</span><span class="cname">${esc(c.name)}</span>${c.id ? '</button>' : '</div>'}</td>
-      <td class="num" data-mobile-label="${isE?'Presupuesto':'Esperado'}">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" class="budget-input" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountGrouped(b)}" placeholder="0"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de pago no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
+      <td class="num" data-mobile-label="${isE?'Presupuesto':'Esperado'}">${!c.id || archived ? '—' : (cycleView() || payActive(c, m)) ? `<label class="budget-plan-field"><span class="budget-currency" aria-hidden="true">S/</span><input type="text" inputmode="decimal" autocomplete="off" class="budget-input" data-bud="${esc(c.id)}" aria-label="${isE?'Presupuesto':'Ingreso esperado'} de ${esc(c.name)}" value="${amountPlan(b)}" placeholder="0.00"></label>${!b && before.get(c.id) > .005 ? `<button type="button" class="use-prev" data-use-prev="${esc(c.id)}" data-amount="${Number(before.get(c.id)).toFixed(2)}" title="${cycleView() ? 'Lo registrado en el ciclo anterior' : `Lo registrado en ${monthLong(shiftMonth(m,-1))}`}">Usar ${fmt(before.get(c.id))}</button>` : ''}` : `<span class="off-month" title="Según su día de cobro no llega en ${monthLong(m).split(' ')[0].toLowerCase()}">${ic('calendar-x')}${payLabel(c.pay)}</span>`}</td>
       <td class="num${r ? '' : ' muted'}" data-mobile-label="Real"><span class="budget-real">${fmt(r)}</span>${planned ? `<div class="plan-line">+ ${fmt(planned)} prog.</div>` : ''}</td>
       <td class="num" data-mobile-label="${isE?(sav?(diff>=0?'Ahorro adicional':'Por ahorrar'):'Disponible'):incomeLabel}">${!b && !r ? '<span class="muted">—</span>' : isE ? (sav ? (diff >= 0 ? `<b class="sv">${diff > .005 ? '+ ' : ''}${fmt(diff)}</b>` : `<span class="muted">${fmt(-diff)}</span>`) : `<b class="${diff < -.005 ? 'neg' : diff > .005 ? '' : 'muted'}">${fmt(diff)}</b>${b > 0 && diff >= 0 && diff - planned < -.005 ? `<div class="plan-line neg" title="Con lo programado (${fmt(planned)}) te pasarías del presupuesto">→ ${fmt(diff - planned)}</div>` : ''}`) : `${incomeDiff}${!b && r ? '<small class="income-unplanned">No previsto</small>' : ''}`}${caption ? `<small class="bud-state">${caption}</small>` : ''}</td>
       <td class="av"><span class="av-pct ${alert}">${b > 0 ? pctTxt(raw) : '—'}</span><span class="budget-row-progress" aria-hidden="true"><i style="width:${pct}%;background:${barFill(null,sav?'saving':isE?alert:'income')}"></i></span></td>
@@ -73,7 +73,7 @@ function drawSaveCard(){
     // Primero la cifra: lo ahorrado contra la meta, una barra del color del ahorro y una sola línea de lectura.
     status = `<div class="sv-prog${done ? ' done' : ''}"><div class="sv-amt"><b>${fmt(sv.saved)}</b><span class="muted">de ${fmt(sv.target)}</span>${done ? '<span class="sv-badge">Cumplida</span>' : ''}</div>
       <div class="bar"><span style="width:${w}%"></span></div>
-      <div class="sv-tip">${tip}${sv.rate != null ? ` Ahorras el ${sv.rate.toFixed(1)}% de tus ingresos.` : ''}</div></div>`;
+      <div class="sv-tip">${tip}${sv.rate != null ? ` ${m < thisMonth() ? 'Tu ahorro fue' : 'Ahorras'} el ${sv.rate.toFixed(1)}% de tus ingresos.` : ''}</div></div>`;
   } else status = '<div class="sv-tip">Escribe qué porcentaje de tus ingresos quieres ahorrar y te diremos si vas bien.</div>';
   $('#budSave').innerHTML = `<h2 class="section-title">Meta de ahorro</h2>
     ${status}
@@ -138,7 +138,7 @@ $('#tab-budget').addEventListener('change', e => {
   const amount = parseAmount(inp.value);
   if (Number.isNaN(amount)){inp.setCustomValidity(tr('Escribe un monto válido, como 5200 o 114.30.'));inp.reportValidity();return;}
   if (!saveBudgetAmount(id, amount)){
-    inp.value = amountGrouped(planBudget(currentMonth,id));
+    inp.value = amountPlan(planBudget(currentMonth,id));
     inp.dispatchEvent(new Event('input',{bubbles:true}));
     const cell = inp.closest('td');
     let error = cell.querySelector('.budget-save-error');
@@ -171,7 +171,7 @@ $('#tab-budget').addEventListener('input', e => {
 $('#tab-budget').addEventListener('focusout', e => {
   const inp = e.target.closest('.budget-input'), amount = inp ? parseAmount(inp.value) : NaN;
   if (Number.isNaN(amount)) return;
-  inp.value = amountGrouped(amount);
+  inp.value = amountPlan(amount);
   inp.closest('tr').style.setProperty('--budget-plan-ch',amountCh(inp.value));
 });
 $('.budget-more').addEventListener('click', e => { if (e.target.closest('.cat-actions-menu button')) setMenuDisclosure(e.currentTarget, false); });
@@ -344,7 +344,7 @@ function closePayPicker(keep = true,focusBack = true){
   ppEl.inert=true;
   ppEl._hideTimer=setTimeout(() => { if (!ppS){ if(ppEl.hidePopover){try{ppEl.hidePopover();}catch(e){}} if(restoreFocus)[...document.querySelectorAll('#catsIncome .cat-row')].find(r=>r.dataset.id===S.id)?.querySelector('.pay-btn')?.focus({preventScroll:true}); } }, reduceMotion()?0:MOTION.popup);
   const val = payEncode(S);
-  if (keep && val !== S.orig){ S.c.pay = val; save(); renderAll(); toast(val ? `${S.c.name}: ${payHumanCfg(payCfg(val)).toLowerCase()}` : 'Día de pago quitado', {icon:'calendar-days'}); }
+  if (keep && val !== S.orig){ S.c.pay = val; save(); renderAll(); toast(val ? `${S.c.name}: ${payHumanCfg(payCfg(val)).toLowerCase()}` : 'Día de cobro quitado', {icon:'calendar-days'}); }
 }
 function renderPayPicker(){
   const S = ppS, focused=document.activeElement,restore=focused?.closest('.pp')?['data-pd','data-pm','data-ppmode','data-pp'].map(k=>focused.hasAttribute(k)?'['+k+'="'+focused.getAttribute(k)+'"]':null).find(Boolean):null, inW = d => S.w.find(([a, b]) => d >= a && d <= b);
@@ -353,8 +353,8 @@ function renderPayPicker(){
     if (S.pend === d) cls.push('pend');
     return `<button type="button" class="${cls.join(' ')}" data-pd="${d}" aria-label="${d===31?'Fin de mes':'Día '+d}" aria-pressed="${!!w || S.pend===d}">${d >= 31 ? 'Fin de mes' : d}</button>`; };
   const days = `<div class="pp-g">${Array.from({length:31}, (_, i) => cell(i + 1)).join('')}</div>`;
-  const help = {monthly: S.pend ? `Ahora toca el último día del rango, o el mismo ${S.pend >= 31 ? 'botón' : 'día'} si llega solo ese día.` : 'Toca un día. Si llega en un rango, toca el primero y luego el último. Toca un día marcado para quitarlo.',
-    months: S.pend ? 'Ahora toca el último día del rango (o el mismo día).' : 'Marca los meses en que llega y, si quieres, el día o rango.',
+  const help = {monthly: S.pend ? `Ahora elige el último día del rango, o el mismo ${S.pend >= 31 ? 'botón' : 'día'} si llega solo ese día.` : 'Elige un día. Si llega en un rango, elige el primero y luego el último. Elige un día marcado para quitarlo.',
+    months: S.pend ? 'Ahora elige el último día del rango (o el mismo día).' : 'Marca los meses en que llega y, si quieres, el día o rango.',
     dates: 'Agrega una o más fechas exactas. Al pasar la fecha deja de mostrarse como pendiente.'}[S.mode];
   let body;
   if (S.mode === 'dates') body = `<div class="pp-dates">${S.dates.map(d => `<span class="pp-date">${ic('calendar-check')}${dateLong(d)}<button type="button" data-ppdel="${d}" aria-label="Quitar">${ic('x')}</button></span>`).join('') || '<span class="small muted">Aún no hay fechas.</span>'}</div>
@@ -362,7 +362,7 @@ function renderPayPicker(){
   else body = (S.mode === 'months' ? `<div class="pp-sub">Meses</div><div class="pp-m">${MONTHS_ES.map((n, i) => `<button type="button" class="pp-mo${S.months.includes(i + 1) ? ' on' : ''}" data-pm="${i + 1}" aria-pressed="${S.months.includes(i+1)}">${n}</button>`).join('')}</div><div class="pp-sub">Día <span>(opcional)</span></div>` : '') + days;
   const sumTxt = S.pend ? `Desde el ${S.pend >= 31 ? 'fin de mes' : S.pend}…` : payHumanCfg(S);
   const none = S.mode === 'dates' ? !S.dates.length : S.mode === 'months' ? !S.months.length : !S.w.length && !S.pend;
-  ppEl.innerHTML = `<div class="pp-h"><div class="ico" style="background:${soft(S.c.color)}">${iconHTML(S.c.icon, S.c.color)}</div><div><b id="ppTitle">Día de pago</b><span class="pp-category">${esc(S.c.name)}</span></div><button type="button" class="iconbtn" data-pp="cancel" aria-label="Cancelar selección">${ic('x')}</button></div>
+  ppEl.innerHTML = `<div class="pp-h"><div class="ico" style="background:${soft(S.c.color)}">${iconHTML(S.c.icon, S.c.color)}</div><div><b id="ppTitle">Día de cobro</b><span class="pp-category">${esc(S.c.name)}</span></div><button type="button" class="iconbtn" data-pp="cancel" aria-label="Cancelar selección">${ic('x')}</button></div>
     <div class="seg pp-seg">${[['monthly','Cada mes'],['months','Ciertos meses'],['dates','Fecha exacta']].map(([k, l]) => `<button type="button" aria-pressed="${S.mode===k}" data-ppmode="${k}" class="${S.mode === k ? 'active' : ''}">${l}</button>`).join('')}</div>
     <p class="pp-help">${help}</p>
     <div class="pp-body">${body}</div>
@@ -411,7 +411,7 @@ function renderCats(){
       <button type="button" class="ico" data-act="icon" title="Cambiar ícono" aria-label="Cambiar ícono de ${esc(c.name)}"><span class="cat-icon-tile" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span></button>
       <input type="text" data-act="name" aria-label="Nombre de la categoría ${esc(c.name)}"${type==='expense'&&isSavingCat(c.id)?' aria-description="Cuenta como ahorro"':''} value="${esc(c.name)}">
       <span class="cat-name-preview" aria-hidden="true">${esc(c.name)}${type==='expense'&&isSavingCat(c.id)?'<small>Cuenta como ahorro</small>':''}</span>
-      ${type === 'income' ? `<button type="button" class="pay-btn${c.pay ? ' set' : ''}" data-act="pay" aria-haspopup="dialog" aria-expanded="false" aria-controls="payPicker" title="${c.pay ? esc(payHumanCfg(payCfg(c.pay))) : 'Día de pago'}">${ic('calendar-days')}<span>${c.pay ? 'Cobro: ' + payLabel(c.pay) : 'Día de pago'}</span></button>` : ''}
+      ${type === 'income' ? `<button type="button" class="pay-btn${c.pay ? ' set' : ''}" data-act="pay" aria-haspopup="dialog" aria-expanded="false" aria-controls="payPicker" title="${c.pay ? esc(payHumanCfg(payCfg(c.pay))) : 'Día de cobro'}">${ic('calendar-days')}<span>${c.pay ? 'Cobro: ' + payLabel(c.pay) : 'Día de cobro'}</span></button>` : ''}
       <div class="row-acts"><details class="cat-actions"><summary class="iconbtn" aria-label="Acciones de ${esc(c.name)}" title="Acciones de categoría">${ic('ellipsis')}</summary><div class="cat-actions-menu">${type==='expense'? `<button type="button" data-act="saving">${ic('piggy-bank')} ${isSavingCat(c.id)?'Contar como gasto':'Contar como ahorro'}</button>` : ''}<button type="button" data-act="arch">${ic('archive')} Archivar</button><button type="button" data-act="del">${ic('trash-2')} Eliminar</button></div></details></div>
     </div>`).join('') || '<p class="category-empty small muted">Sin categorías activas.</p>';
     if (arch.length) $(type === 'income' ? '#catsIncome' : '#catsExpense').insertAdjacentHTML('beforeend', `<details class="arch-group"><summary>${CHEV_D()}${arch.length} ${arch.length === 1 ? 'categoría archivada' : 'categorías archivadas'}</summary>${arch.map(c => `<div class="arch-row" data-id="${esc(c.id)}"><div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div><span>${esc(c.name)}<small>desde ${monthLong(c.archived).toLowerCase()}</small></span><button class="btn sm" data-unarch="${esc(c.id)}">${ic('archive-restore')} Restaurar</button></div>`).join('')}</details>`);
@@ -480,13 +480,21 @@ $('#tab-cats').addEventListener('click', async e => {
     if (!(await ask({title:`¿Eliminar «${c.name}»?`, msg, icon:c.icon, iconColor:c.color}))) return;
     await fadeOut(row);
     if (activeProfile !== profile) return;
+    const index = state.categories.findIndex(x => x.id === c.id), own = k => k === c.id || k.endsWith(':' + c.id);
+    const budgets = Object.entries(state.budgets).flatMap(([m,b]) => Object.keys(b).filter(own).map(k => [m, k, b[k]]));
+    const bases = Object.entries(cycleConfig().defaults || {}).filter(([,base]) => base && c.id in base).map(([day,base]) => [day, base[c.id]]);
     const saved = saveChange(() => {
       state.categories = state.categories.filter(x => x.id !== c.id);
       Object.values(state.budgets).forEach(b => Object.keys(b).forEach(k => { if (k === c.id || k.endsWith(':' + c.id)) delete b[k]; }));
       Object.values(cycleConfig().defaults || {}).forEach(base => { if (base) delete base[c.id]; });
     });
     renderAll();
-    if (saved) toast('Categoría eliminada');
+    if (saved) offerRestore('Categoría eliminada', 'Categoría restaurada', () => {
+      if (state.categories.some(x => x.id === c.id)) return false;
+      state.categories.splice(index, 0, c);
+      for (const [m,k,v] of budgets) (state.budgets[m] ||= {})[k] = v;
+      for (const [day,v] of bases){ const base = cycleConfig().defaults?.[day]; if (base) base[c.id] = v; }
+    });
   }
 });
 $('#tab-cats').addEventListener('toggle',e=>{
@@ -520,7 +528,7 @@ function openNewCategory(type){
   $('#ncName').value = ''; $('#ncAmount').value = '';
   paintNewCategory(); newCatDialog.showModal(); $('#ncName').focus();
 }
-$('#btnNewBudget').onclick = () => openNewCategory('expense');
+$('#btnNewBudget').onclick = $('#btnNewBudgetMenu').onclick = () => openNewCategory('expense');
 $('#ncSeg').addEventListener('click', e => { const b = e.target.closest('[data-type]'); if (b){ ncType = b.dataset.type; paintNewCategory(); } });
 $('#ncIcon').onclick = () => openIcon(icon => { ncIcon = icon; paintNewCategory(); }, {color:ncColor, soft:true, onColor: color => { ncColor = color; paintNewCategory(); }}, ncIcon);
 $('#newCatForm').addEventListener('submit', e => {

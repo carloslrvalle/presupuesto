@@ -155,6 +155,16 @@ function validateStateData(st){
       if(name==='categories'&&r.pay?.startsWith('#')&&r.pay.slice(1).split(',').some(d=>!BudgetFinance.validDate(d)))fail();
     }
   }
+  // Lista de compras (1.10.261): registros con id propio y solo los tipos que la app dibuja.
+  for(const name of ['shopping','shopLists']){
+    if(st[name]==null)continue;
+    if(!Array.isArray(st[name]))fail();const seen=new Set();
+    for(const r of st[name]){
+      if(!object(r)||!id(r.id)||seen.has(r.id)||typeof r.name!=='string')fail();seen.add(r.id);
+      for(const k of ['listId','cat','notes','img','color'])if(r[k]!=null&&typeof r[k]!=='string')fail();
+      if(r.cost!=null&&!amount(r.cost)||r.links!=null&&(!Array.isArray(r.links)||r.links.some(u=>typeof u!=='string')))fail();
+    }
+  }
   if(st.budgets!==undefined){if(!object(st.budgets))fail();for(const [m,values] of Object.entries(st.budgets)){if(!month(m)||!object(values))fail();for(const [k,v] of Object.entries(values))if(!id(k)||!amount(v))fail();}}
   if(st.settings!==undefined){
     const s=st.settings;if(!object(s))fail();

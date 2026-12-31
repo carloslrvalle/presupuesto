@@ -80,11 +80,12 @@ function renderYearReadout(){
   const el=$('#yearReadout'),data=analysisData;if(!data||data.first<0){el.innerHTML='';return;}
   const month=analysisSelectedMonth, previousMonth=shiftMonth(month,-1), inProgress=month===thisMonth();
   el.dataset.metric = analysisMetric;
-  const matched=inProgress&&analysisChartMode==='month', day=matched?Math.min(Number(todayISO().slice(8)),daysIn(previousMonth)):null;
+  const matched=inProgress&&analysisChartMode==='month', today=Number(todayISO().slice(8)), day=matched?Math.min(today,daysIn(previousMonth)):null;
   const months=data.months.filter((value,j)=>value===month||data.cum[j]!=null);
-  const current=matched?analysisThrough(month,day):analysisDisplayValue(month);
+  // El mes en curso llega hasta hoy, como en el gráfico; solo el anterior se corta al mismo día.
+  const current=analysisDisplayValue(month);
   const previous=matched?analysisThrough(previousMonth,day):analysisDisplayValue(previousMonth);
-  const range=matched?`Del 1 al ${day} de cada mes`:inProgress?`Hasta el ${fmtDateLong(todayISO())}`:'';
+  const range=matched?day<today?L(`Hasta el ${today}; ${monthLong(previousMonth).toLowerCase()} completo`,`Through day ${today}; all of ${monthLong(previousMonth)}`):`Del 1 al ${day} de cada mes`:inProgress?`Hasta el ${fmtDateLong(todayISO())}`:'';
   const change=analysisChange(current,previous),difference=current!=null&&previous!=null?current-previous:0,tone=Math.abs(difference)<.005?'neutral':((difference>0)===(analysisMetric==='expense')?'bad':'good');
   const cumulative = analysisChartMode==='total', label = ANALYSIS_METRICS[analysisMetric].label;
   const currentLabel = cumulative ? (analysisMetric==='rate'?'Tasa acumulada':'Acumulado') : label;
@@ -180,7 +181,7 @@ function renderAnalysisChart(){
   const valid=dataset.data.filter(v=>v!=null),lower=Math.min(0,...valid),upper=Math.max(0,...valid),span=upper-lower||1;
   const step=10**Math.floor(Math.log10(span));
   // Importes: los extremos caen en múltiplos de 1, 2, 2.5 o 5 para que el eje termine en un valor redondo (S/ 10k, no S/ 9.5k).
-  const rawUnit=span/4,unitBase=10**Math.floor(Math.log10(rawUnit)),unitRatio=rawUnit/unitBase,moneyUnit=(unitRatio<=1?1:unitRatio<=2?2:unitRatio<=2.5?2.5:unitRatio<=5?5:10)*unitBase;
+  const rawUnit=span/(phone?2:4),unitBase=10**Math.floor(Math.log10(rawUnit)),unitRatio=rawUnit/unitBase,moneyUnit=(unitRatio<=1?1:unitRatio<=2?2:unitRatio<=2.5?2.5:unitRatio<=5?5:10)*unitBase;
   const domainMin=lower<0?(percentage?Math.floor((lower-span*.1)/step)*step:Math.floor((lower-span*.08)/moneyUnit)*moneyUnit):0,domainMax=upper>0?(percentage?Math.ceil((upper+span*.1)/step)*step:Math.ceil((upper+span*.08)/moneyUnit)*moneyUnit):(lower<0?0:1);
   // Revela el trazo real y desplaza su punta sobre cada segmento, sin mover los datos.
   const trace={id:'analysisLineTrace',
@@ -241,7 +242,7 @@ function renderAnalysisChart(){
         if(phone&&labels.length>8&&value!==selectedIndex&&(value%2||Math.abs(value-selectedIndex)===1))return '';
         return this.getLabelForValue(value);
       },color:ctx=>data.months[indices[ctx.index]]===analysisSelectedMonth?cssVar('--text'):cssVar('--subtle'),font:ctx=>({size:phone?11:12,weight:data.months[indices[ctx.index]]===analysisSelectedMonth?600:400}),padding:10}},
-        y:{min:domainMin,max:domainMax,afterBuildTicks:trimTicks,grid:chartGrid('--bg'),border:{display:false},ticks:{precision:2,callback:value=>percentage?Number(value).toLocaleString('es-PE',{maximumFractionDigits:1})+'%':value&&Math.abs(value)<1?fmt(value):compactS(value),maxTicksLimit:phone?4:5,font:{size:phone?11:12},padding:8}}}
+        y:{min:domainMin,max:domainMax,afterBuildTicks:trimTicks,grid:chartGrid('--bg'),border:{display:false},ticks:{precision:2,callback:value=>percentage?Number(value).toLocaleString('es-PE',{maximumFractionDigits:1})+'%':value&&Math.abs(value)<1?fmt(value):compactS(value),...(percentage?{maxTicksLimit:phone?4:5}:{stepSize:moneyUnit,maxTicksLimit:9}),font:{size:phone?11:12},padding:8}}}
   };
   if(chYear){
     if(!animate)finishAnalysisTrace(chYear);

@@ -44,7 +44,7 @@ document.addEventListener('touchend', e => {
 document.addEventListener('touchcancel',cancelTouchGesture,{passive:true});
 async function pullRefresh(){
   ptrBusy = true; ptr.classList.add('spin', 'back'); ptr.style.opacity = 1; ptr.style.transform = 'translateY(44px)';
-  try { if (sync.pending && !await pushNow()) return toast('Los cambios siguen pendientes de confirmación'); if (!await startupLoad()) return toast('No se pudo confirmar la actualización con la nube. Revisa tu conexión y desliza hacia abajo para reintentar.'); otherAt = 0; await refreshOther(true); renderAll(); toast('Actualizado con la nube', {icon:'cloud'}); }
+  try { if (sync.pending && !await pushNow()) return toast('Los cambios siguen pendientes de confirmación'); if (!await startupLoad()) return toast('⚠️ No se pudo confirmar la actualización con la nube. Revisa tu conexión y desliza hacia abajo para reintentar.'); otherAt = 0; await refreshOther(true); renderAll(); toast('Actualizado con la nube', {icon:'cloud'}); }
   catch(e){ toast('⚠️ No se pudo actualizar. Revisa tu conexión y desliza hacia abajo para reintentar.'); }
   finally { ptrBusy = false; ptr.classList.remove('spin'); returnRefreshIndicator(); }
 }
@@ -210,33 +210,41 @@ function setupSettings(){
  });
  financeForm.querySelector('[data-reset-colors]').onclick=()=>submitFinanceColors({tone:'standard',colors:{}},'Colores originales restaurados.');
  const soundField=document.createElement('label');soundField.className='check settings-sound';soundField.innerHTML='<input type="checkbox" id="soundToggle"> <span>Sonidos al registrar y marcar</span>';soundField.querySelector('input').checked=soundOn;
+ const shortcutField=document.createElement('label');shortcutField.className='check settings-sound settings-shortcut';shortcutField.innerHTML='<input type="checkbox" id="shortcutToggle"> <span>Tecla N para registrar un movimiento</span>';
+ const shortcutBox=shortcutField.querySelector('input');shortcutBox.checked=shortcutOn;shortcutBox.onchange=()=>setShortcut(shortcutBox.checked);
  // Par de colores, fuente, iconos y sonidos comparten una tarjeta, como los desplegables vecinos.
- const looks=document.createElement('div');looks.className='card settings-card';looks.append(pairField,fontField,iconField,soundField);
+ const looks=document.createElement('div');looks.className='card settings-card';looks.append(pairField,fontField,iconField,soundField,shortcutField);
  // El nombre de la app no es un modo de color: va en su propia tarjeta, al final.
  const nameCard=document.createElement('div');nameCard.className='card settings-card';nameCard.append(themes.querySelector('.app-name-field'));
  panel('appearance').append(themeDetails,financePanel,looks,nameCard);
  for(const f of APP_FONTS)fontField.querySelector('[data-font="'+f.id+'"]').style.fontFamily=`"${f.body}", system-ui, sans-serif`;
  fontField.querySelector('#fontGrid').addEventListener('click',e=>{const button=e.target.closest('[data-font]');if(button)setAppFont(button.dataset.font);});
  methods.querySelector('p').textContent='Agrega tus métodos de pago. Elige un nombre para editarlo.';
- methods.querySelector('h3').remove();methodsInput.hidden=true;
+ methods.querySelector('h3').remove();
  methods.insertAdjacentHTML('beforeend',`<div class="settings-methods" id="settingsMethods"></div><form class="settings-method-add" id="settingsMethodForm"><input type="text" id="settingsMethodName" aria-label="Nombre del método de pago" placeholder="Ej. Transferencia" maxlength="60" required><button class="btn primary" type="submit" id="settingsMethodSubmit">Agregar</button></form><div class="settings-method-help" id="settingsMethodHelp" role="status"></div>`);
  panel('methods').append(methods);
  let editing=null;
  const methodInput=$('#settingsMethodName'),methodSubmit=$('#settingsMethodSubmit'),methodHelp=$('#settingsMethodHelp');
  const resetMethodEditor=()=>{editing=null;methodInput.value='';methodSubmit.textContent='Agregar';methodHelp.textContent='';};
- const commit=()=>{const saved=save();methodsInput.value=state.settings.methods.join(', ');dirty.add('movs');renderSettingsOverview();return saved;};
+ const refresh=()=>{dirty.add('movs');renderSettingsOverview();};
  $('#settingsMethodForm').onsubmit=e=>{e.preventDefault();const name=methodInput.value.trim(),list=state.settings.methods||[];
   const index=editing?.profile===activeProfile?list.indexOf(editing.name):-1;
   if(editing&&index<0){resetMethodEditor();methodHelp.textContent='El método cambió. Vuelve a seleccionarlo.';return;}
   if(!name||name.includes(',')){methodHelp.textContent='Escribe un nombre sin comas.';return;}
   if(list.some((m,i)=>i!==index&&m.toLocaleLowerCase()===name.toLocaleLowerCase())){methodHelp.textContent='Este método ya existe.';return;}
-  if(index<0)list.push(name);else list[index]=name;
-  state.settings.methods=list;resetMethodEditor();if(commit())toast('Métodos de pago actualizados');
+  const old=editing?.name;
+  if(!saveChange(()=>{
+   const methods=state.settings.methods??=[];
+   if(index<0){methods.push(name);return;}
+   // El nombre nuevo llega también a los movimientos que ya usaban el método.
+   methods[index]=name;for(const t of [...state.transactions,...(state.recurring||[])])if(t.method===old)t.method=name;
+  }))return;
+  resetMethodEditor();if(old)renderAll();refresh();toast('Métodos de pago actualizados');
  };
  $('#settingsMethods').onclick=e=>{const button=e.target.closest('button');if(!button)return;const i=Number(button.dataset.index),profile=activeProfile;
-  if(button.dataset.action==='remove'){const[name]=state.settings.methods.splice(i,1);resetMethodEditor();if(!commit())return;
-   toast(`«${name}» eliminado`,{icon:'trash-2',action:'Deshacer',onAction:()=>{if(profile!==activeProfile||localTabChanged)return;const list=state.settings.methods??=[];if(!list.some(m=>m.toLocaleLowerCase()===name.toLocaleLowerCase()))list.splice(Math.min(i,list.length),0,name);commit();}});}
-  else{editing={profile,name:state.settings.methods[i]};methodInput.value=editing.name;methodSubmit.textContent='Guardar';methodInput.focus();methodHelp.textContent='Editando método de pago.';}
+  if(button.dataset.action==='remove'){const name=state.settings.methods[i];if(!saveChange(()=>{state.settings.methods.splice(i,1);}))return;resetMethodEditor();refresh();
+   toast(`«${name}» eliminado`,{icon:'trash-2',action:'Deshacer',onAction:()=>{if(profile!==activeProfile||localTabChanged)return;saveChange(()=>{const list=state.settings.methods??=[];if(!list.some(m=>m.toLocaleLowerCase()===name.toLocaleLowerCase()))list.splice(Math.min(i,list.length),0,name);});refresh();}});}
+  else{editing={profile,name:state.settings.methods[i]};methodInput.value=editing.name;methodSubmit.textContent='Guardar';methodInput.focus();methodHelp.textContent='El nombre también cambiará en los movimientos que ya lo usan.';}
  };
  $('#settingsMethods').resetEditor=resetMethodEditor;
  panel('data').append(connection,backup,danger);
@@ -251,7 +259,7 @@ function setupSettings(){
  $('#settingsShowKey').onclick=e=>{const show=pw.type==='password',b=e.currentTarget;pw.type=show?'text':'password';b.innerHTML=ic(show?'eye-off':'eye');b.setAttribute('aria-label',show?'Ocultar contraseña':'Mostrar contraseña');b.setAttribute('aria-pressed',String(show));};
  stack.append(advancedDetails);
  backup.querySelector('p').textContent='Descarga una copia para conservarla o restaura un respaldo anterior.';
- danger.querySelector('p').textContent='Borra movimientos y presupuestos del usuario activo. Con sincronización automática, el borrado también se enviará a la nube. Exporta un respaldo antes de continuar.';
+ danger.querySelector('p').textContent='Borra los movimientos y los presupuestos, incluida la base, y los retiros de tus metas. Se conservan tus categorías, metas, lista de compras y ajustes. Con sincronización automática, el borrado también se enviará a la nube. Exporta un respaldo antes de continuar.';
  panel('data').append(connection,disclosure('Respaldos y exportación',backup),disclosure('Eliminar datos',danger,'settings-danger'));
  root.addEventListener('click',e=>{const b=e.target.closest('[data-settings-target]');if(b)openSettingsSection(b.dataset.settingsTarget,true);});
  $('#settingsStatus').onclick=()=>{
@@ -294,7 +302,7 @@ function renderSettingsHome(){
  $('#settingsHomeAppearance').textContent=appearanceModeName();
  const methods=state.settings.methods||[];
  $('#settingsHomeMethods').textContent=methods.length?methods.slice(0,3).join(' · ')+(methods.length>3?' · +'+(methods.length-3):''):'Sin métodos definidos';
- $('#settingsHomeData').textContent=!syncOn()?'Datos en este dispositivo · Sin iniciar sesión':$('#syncBadge').classList.contains('err')?'Revisar conexión con la nube':sync.pending?'Nube · Cambios pendientes':sync.lastSync?'Nube · Última sincronización '+new Date(sync.lastSync).toLocaleString('es-PE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nube · Esperando sincronización';
+ $('#settingsHomeData').textContent=!syncOn()?'Datos en este dispositivo · Sin iniciar sesión':$('#syncBadge').classList.contains('err')?'Revisar conexión con la nube':sync.pending?'Nube · Cambios pendientes':sync.lastSync?'Nube · Última sincronización '+new Date(sync.lastSync).toLocaleString(LOCALE,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Nube · Esperando sincronización';
 }
 function renderSettingsOverview(){
  if(!$('#settingsThemeName'))return;

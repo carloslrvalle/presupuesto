@@ -1,5 +1,5 @@
 // Presupuesto: utils.js — ver README.md del proyecto para responsabilidades y orden de carga.
-const searchText = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+const searchText = text => text.normalize('NFD').replace(/\p{M}/gu,'').replace(/\s+/g,' ').toLocaleLowerCase('es');
 // Modo oscuro: el que fuerce el tema (Claro / Oscuro OLED) o, si no, el del sistema
 function isDarkUI(){ const m = document.documentElement.dataset.mode; return m ? m === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); }
 const PEN = new Intl.NumberFormat('es-PE',{style:'currency',currency:'PEN'});

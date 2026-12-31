@@ -31,6 +31,8 @@ const PRIO = {crit:{n:'Crítica', i:'flame', c:'var(--text)', r:0, h:'Lo primero
   low:{n:'Baja', i:'clock', c:'var(--muted)', r:3, h:'Un gusto o deseo; puede esperar.'}};
 const prioOf = g => PRIO[g.prio] ? g.prio : 'norm';
 const goalsSorted = () => myGoals().map((g, i) => ({g, i})).sort((a, b) => (goalDone(a.g) - goalDone(b.g)) || (PRIO[prioOf(a.g)].r - PRIO[prioOf(b.g)].r) || a.i - b.i).map(x => x.g);
+// Retiros de la meta, del más reciente al más antiguo. Los antiguos no tienen id: se identifican por su posición.
+const goalOuts = g => `<ul class="goal-outs">${(g.out || []).map((w, i) => ({w, i})).sort((a, b) => b.w.d.localeCompare(a.w.d) || b.i - a.i).map(({w, i}) => `<li><span>${fmtDateLong(w.d)}${w.n ? ` · ${esc(w.n)}` : ''}</span><b>${fmt(w.a)}</b><button type="button" class="iconbtn" data-goal-out-del="${esc(g.id)}" data-out="${i}" title="Eliminar retiro" aria-label="${esc(L(`Eliminar retiro de ${fmt(w.a)} del ${fmtDateLong(w.d)}`, `Delete withdrawal of ${fmt(w.a)} from ${fmtDateLong(w.d)}`))}">${ic('trash-2')}</button></li>`).join('')}</ul>`;
 const prioBadge = g => { const p = prioOf(g); return p === 'norm' || goalDone(g) ? '' : `<span class="prio" style="--pc:${PRIO[p].c}">${ic(PRIO[p].i)}${PRIO[p].n}</span>`; };
 // Redondeado hacia abajo: 99.6 % no se muestra como 100 % si todavía falta dinero.
 const goalPct = (saved, target) => Math.round(saved * 100) >= Math.round(target * 100) ? 100 : Math.max(0, Math.floor(saved / target * 100));
@@ -59,9 +61,9 @@ function renderGoals(){
     let stats = '';
     if (!completed) {
       const expired=g.deadline&&g.deadline<todayISO(),ml=g.deadline&&!expired?goalMonths(g.deadline):0;
-      // Ritmo: promedio de aportes de los últimos 3 meses (incluye este)
-      const r3 = [0, 1, 2].map(k => shiftMonth(tm, -k)).map(mm => sum(gx.filter(x => x.t.date.slice(0, 7) === mm).map(x => x.t)));
-      const pace = r3.reduce((a, v) => a + v, 0) / 3;
+      // Ritmo: promedio mensual de los últimos 3 meses (incluye este), o desde el primer aporte si es más reciente.
+      const first = gx.reduce((m, x) => x.t.date < m ? x.t.date : m, todayISO()).slice(0, 7), span = Math.min(3, monthsBetween(first, tm) + 1);
+      const pace = sum(gx.filter(x => x.t.date.slice(0, 7) > shiftMonth(tm, -span)).map(x => x.t)) / span;
       let eta = '';
       if (pace > 0 && rem <= pace) eta = `<div class="goal-eta ok">${ic('check')} Casi lista: con un aporte de ${fmt(rem)} la completas</div>`;
       else if (pace > 0){
@@ -76,7 +78,7 @@ function renderGoals(){
     const owner = profOf(goalOwner(g)), other = profOf(goalOwner(g) === 'p1' ? 'p2' : 'p1'), sp = goalSplit(g), spT = sp.p1 + sp.p2;
     const share = goalShared(g) ? `<div class="goal-split"><div class="small muted">Aportes por persona</div><div class="gsp-leg">${profiles.list.map(pr => `<span>${avatarBox(pr, 'xs')}${esc(pr.name)} <b>${fmt(sp[pr.id])}</b>${spT > 0 ? ` <em>${Math.round(sp[pr.id] / spT * 100)}%</em>` : ''}</span>`).join('')}</div></div>` : '';
     const shareTag = goalShared(g) ? `<span class="share-tag">${ic('users')}${g._foreign ? L('De ','From ') + esc(owner.name) : L('Con ','With ') + esc(other.name)}</span>` : '';
-    const withdrawn=goalOut(g),withdrawal=withdrawn?`<div class="goal-out">${ic('hand-coins')} ${g._foreign?esc(owner.name)+' retiró':'Retiraste'} ${fmt(withdrawn)} en total</div>`:'';
+    const withdrawn=goalOut(g),withdrawal=withdrawn?`<div class="goal-out">${ic('hand-coins')} ${g._foreign?esc(owner.name)+' retiró':'Retiraste'} ${fmt(withdrawn)} en total</div>`+(g._foreign?'':goalOuts(g)):'';
     const timeLeft = g.deadline && !completed ? goalTimeLeft(g.deadline) : '';
     const deadline = g.deadline ? `Hasta el ${fmtDateLong(g.deadline)}${timeLeft ? ` · ${timeLeft}` : ''}` : 'Sin fecha límite';
     const segments = goalShared(g) && spT > 0
@@ -146,7 +148,7 @@ $('#goalForm').addEventListener('submit', e => {
     if (previous) Object.assign(previous, data);
     else { createdId = uid(); state.goals.push({id:createdId, created:Date.now(), ...data}); }
   }, goalDialog)) return;
-  goalDialog.close(); renderAll(); toast(goalEdit ? 'Meta actualizada' : 'Meta creada 🎯');
+  goalDialog.close(); renderAll(); toast(goalEdit ? 'Meta actualizada' : 'Meta creada');
   const card = createdId && [...document.querySelectorAll('#tab-goals [data-goal-detail]')].find(el => el.dataset.goalDetail.endsWith(':' + createdId));
   if (card){ markSaved(card); if (document.documentElement.dataset.motionInput !== 'keyboard' && card.getBoundingClientRect().top > innerHeight - 80) card.scrollIntoView({block:'center', behavior:reduceMotion()?'instant':'smooth'}); }
   if (otherContribution > 0) setTimeout(() => toast(`Los aportes de ${otherName} (${fmt(otherContribution)}) dejan de sumarse a esta meta`, {icon:'users'}), 400);
@@ -172,12 +174,22 @@ $('#goalsGrid').addEventListener('click', e => {
   if (b.hasAttribute('data-goal-new')) openGoal();
   if (b.dataset.goalEdit) openGoal(b.dataset.goalEdit);
   if (b.dataset.goalOut) openWithdraw(b.dataset.goalOut);
+  if (b.dataset.goalOutDel) deleteWithdrawal(b.dataset.goalOutDel, Number(b.dataset.out));
   if (b.dataset.goalAdd){
     const g = myGoals().find(x => x.id === b.dataset.goalAdd);
     if (g) openTx(null, {type:'expense', goalId:g.id, desc:'Aporte: ' + g.name, contribution:true});
   }
 });
 
+function deleteWithdrawal(id, index){
+  const g = state.goals.find(x => x.id === id), w = g?.out?.[index];
+  if (!w || !saveChange(() => { g.out = g.out.toSpliced(index, 1); })) return;
+  renderAll(); $(`[data-goal-out="${CSS.escape(id)}"]`)?.focus({preventScroll:true});
+  offerRestore('Retiro eliminado', 'Retiro restaurado', () => {
+    const goal = state.goals.find(x => x.id === id); if (!goal) return false;
+    goal.out = (goal.out || []).toSpliced(index, 0, w);
+  });
+}
 // Retirar dinero de una meta: se descuenta de lo ahorrado (no cuenta como ingreso ni gasto del mes)
 let wdGoalId = null;
 function openWithdraw(id){
@@ -192,7 +204,7 @@ $('#wdForm').addEventListener('submit', e => {
   const g = state.goals.find(x => x.id === wdGoalId), profile = activeProfile;
   if (!g) return toast('⚠️ La meta ya no está disponible.');
   const date = $('#wdDate').value || todayISO();
-  if (date > todayISO()) return toast('El retiro debe tener fecha de hoy o anterior');
+  if (date > todayISO()) return fieldError($('#wdDate'), 'El retiro debe tener fecha de hoy o anterior');
   // Céntimos enteros: el saldo mostrado, el máximo del campo y esta validación coinciden.
   const cents = Math.round(parseAmount($('#wdAmount').value) * 100), haveCents = Math.round(goalSaved(g) * 100), a = cents / 100;
   const issue = cents > haveCents ? '' : amountError($('#wdAmount'));

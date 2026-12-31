@@ -178,7 +178,14 @@ function readSyncBase(profile=activeProfile){
 }
 function clearSyncConflict(profile=activeProfile){syncCacheMemory.delete(syncCacheKey('conflict',profile));localData.remove(syncCacheKey('conflict',profile));}
 function emptySyncData(data){
- return !data.categories.length&&!data.transactions.length&&!data.goals?.length&&!data.recurring?.length&&!Object.keys(data.budgets||{}).length;
+ return !data.categories.length&&!data.transactions.length&&!data.goals?.length&&!data.recurring?.length&&!data.shopping?.length&&!Object.keys(data.budgets||{}).length;
+}
+// Un dispositivo recién abierto toma los datos de la nube, más lo que ya se anotó en su lista de compras.
+function withLocalShopping(remote,local){
+ if(!local.shopping?.length)return remote;
+ const out={...remote};
+ for(const name of ['shopping','shopLists']){const have=remote[name]||[],ids=new Set(have.map(x=>x.id));out[name]=[...have,...(local[name]||[]).filter(x=>!ids.has(x.id))];}
+ return out;
 }
 function acceptSyncRemote(remote,profile=activeProfile){
  if(localTabChanged||localRecovery)return false;
@@ -191,7 +198,7 @@ function acceptSyncRemote(remote,profile=activeProfile){
  const empty=emptySyncData(remote);
  const seedCats=seed().categories;
  const fresh=!base&&!local.transactions.length&&!local.goals.length&&!local.recurring.length&&!Object.keys(local.budgets||{}).length&&local.categories.length===seedCats.length&&local.categories.every(c=>!c.defaultBudget&&!c.archived&&!c.pay&&seedCats.some(s=>s.type===c.type&&s.name===c.name));
- const result=empty?{data:local,conflicts:[]}:fresh?{data:remote,conflicts:[]}:SyncCore.reconcile(base?.data||null,local,remote);
+ const result=empty?{data:local,conflicts:[]}:fresh?{data:withLocalShopping(remote,local),conflicts:[]}:SyncCore.reconcile(base?.data||null,local,remote);
  if(result.conflicts.length){writeSyncCache('conflict',{remote:SyncCore.clone(remote),rev},profile);sync.pending=true;saveSync();setBadge('err','Cambios por revisar');updateSyncInfo();return false;}
  const pending=!SyncCore.same(result.data,remote);result.data.rev=rev;
  if(!applyRemote(result.data,pending)){setBadge('err','No se pudo guardar aquí');return false;}
@@ -440,11 +447,11 @@ $('#btnSignOut').onclick = async () => {
   } finally { button.disabled = false; }
 };
 $('#btnSyncPush').onclick = async () => {
-  if (!syncOn()) return toast('Primero inicia sesión');
+  if (!syncOn()) return toast('⚠️ Primero inicia sesión');
   changeSeq++; sync.pending=true;saveSync();
   const ok=await pushNow();toast(ok&&!sync.pending?'Datos confirmados en la nube':syncConflict()?'Revisa los cambios de ambos dispositivos':'Los cambios siguen pendientes de confirmación');
 };
-$('#btnSyncPull').onclick=async()=>{if(!syncOn())return toast('Primero inicia sesión');await startupSync();};
+$('#btnSyncPull').onclick=async()=>{if(!syncOn())return toast('⚠️ Primero inicia sesión');await startupSync();};
 $('#syncAuto').addEventListener('change', e => { sync.auto = e.target.checked; saveSync(); resetSyncRecovery(); if (sync.auto && sync.pending) pushNow(); });
 window.addEventListener('online', () => { resetSyncRecovery(); if (syncOn() && sync.auto) startupSync(); });
 window.addEventListener('pagehide',()=>{if(saveLocal())saveSync();});

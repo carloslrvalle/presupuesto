@@ -46,8 +46,9 @@ function cycleBudget(m,id){
   const previous=Object.keys(budgets).filter(x=>x<m&&Object.prototype.hasOwnProperty.call(budgets[x]||{},key)).sort().pop();
   return previous?Number(budgets[previous][key])||0:getBudget(cyclePeriod(m).start.slice(0,7),id);
 }
+// Un ciclo futuro sin importes propios sigue a la base: solo se fija al llegar.
 function ensureCyclePlan(m){
-  if(!cycleView())return;
+  if(!cycleView()||m>planCurrentMonth())return;
   let changed=false;const out=state.budgets[m]||(state.budgets[m]={});
   state.categories.forEach(c=>{const key=cycleBudgetKey(c.id);if(!Object.prototype.hasOwnProperty.call(out,key)){out[key]=cycleBudget(m,c.id);changed=true;}});
   if(changed)save();
@@ -69,6 +70,11 @@ function planTotal(m,type){return cycleView()?cycleTotal(m,type):totalBudget(m,t
 function planSavings(m){return cycleView()?cycleSavings(m):savingsOf(m);}
 function planBalance(m){return cycleView()?cycleBalance(m):balanceOfMonth(m);}
 function planCurrentMonth(){return cycleView()?cycleMonthForDate():thisMonth();}
+// Períodos con datos anteriores a `from`: al cambiar la base o la meta general se fijan para que conserven su plan.
+function periodsBefore(from,cycle=cycleView()){
+  const period=cycle?t=>cycleMonthForDate(t.date):t=>t.date.slice(0,7);
+  return [...new Set([...Object.keys(state.budgets),...state.transactions.map(period),cycle?cycleMonthForDate():thisMonth()])].filter(m=>m<from);
+}
 // Período anterior para comparar. Con el período abierto llega solo hasta el mismo día: medio mes contra uno entero siempre parece una caída.
 function planCompare(m){
   const pm=shiftMonth(m,-1),today=todayISO(),now=cycleView()?cyclePeriod(m):{start:m+'-01',end:dateFor(m,31)},prev=cycleView()?cyclePeriod(pm):{start:pm+'-01',end:dateFor(pm,31)};

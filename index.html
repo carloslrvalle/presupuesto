@@ -336,7 +336,6 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
       <div class="card">
         <h3><span class="ui-ic" data-e="💳"></span>Métodos de pago</h3>
         <p class="small muted">Separados por coma.</p>
-        <input type="text" id="methodsInput" style="width:100%">
       </div>
       <div class="card">
         <h3><span class="ui-ic" data-e="🧹"></span>Zona de peligro</h3>
@@ -540,7 +539,7 @@ html[data-booting] body>:not(#boot):not(script):not(link){visibility:hidden}
     <div class="dlg-body">
       <p class="small muted" id="wdHint" style="margin:0"></p>
       <div class="field"><label for="wdAmount">Monto a retirar</label><div class="budget-amount-field"><span aria-hidden="true">S/</span><input type="text" id="wdAmount" data-money class="amount-input" inputmode="decimal" min="0.01" placeholder="0.00" autocomplete="off"></div></div>
-      <div class="field"><label>Fecha</label><input type="date" id="wdDate"></div>
+      <div class="field"><label for="wdDate">Fecha</label><input type="date" id="wdDate"></div>
       <div class="field"><label>Motivo (opcional)</label><input type="text" id="wdNote" placeholder="Ej. Emergencia médica"></div>
     </div>
     <div class="dlg-foot"><button type="button" class="btn" data-close>Cancelar</button><button type="submit" class="btn primary">Retirar</button></div>

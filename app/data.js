@@ -12,6 +12,8 @@ function importBackup(d){
   if(localTabChanged)throw new Error('Recarga antes de importar: otra pestaña cambió los datos');
   const candidate=validateBackup(d),previous=state,previousSnap=_snapRec,previousDone=_doneSet,normalSave=save;
   candidate.budgets??={};candidate.settings??={methods:[]};candidate.recurring??=[];candidate.goals??=[];
+  // Un respaldo anterior a 1.10.255 no trae la lista de compras: se conserva la actual en lugar de vaciarla.
+  candidate.shopping??=previous.shopping;candidate.shopLists??=previous.shopLists;
   try{
     state=candidate;_txIdx=null;_doneSet=null;
     // Comprobar todas las vistas antes de persistir o programar una subida.
@@ -61,20 +63,21 @@ $('#fileImport').addEventListener('change', e => {
 $('#btnCsv').onclick = () => {
   // Un texto que empieza con = + - @ se abriría como fórmula en Excel/Sheets.
   const q = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g,'""')}"`; };
-  const rows = [['Fecha','Tipo','Categoría','Descripción','Método','Monto']].concat(
-    [...state.transactions].sort((a,b) => a.date.localeCompare(b.date)).map(t => [t.date, t.type==='income'?'Ingreso':isSavingTx(t)?'Transferencia':'Gasto', getCat(t.catId).name, t.desc, t.method, t.amount]));
+  const rows = [['Fecha','Tipo','Categoría','Descripción','Método','Monto'].map(tr)].concat(
+    [...state.transactions].sort((a,b) => a.date.localeCompare(b.date)).map(t => [t.date, tr(t.type==='income'?'Ingreso':isSavingTx(t)?'Ahorro':'Gasto'), tr(getCat(t.catId).name), t.desc, t.method, t.amount]));
   download(`movimientos-${todayISO()}.csv`, '\ufeff' + rows.map(r => r.map(q).join(';')).join('\n'), 'text/csv');
 };
-const methodsInput = $('#methodsInput');
-methodsInput.addEventListener('change', () => {
-  state.settings.methods = methodsInput.value.split(',').map(s => s.trim()).filter(Boolean);
-  dirty.add('movs'); if(save())toast('Métodos de pago actualizados');
-});
 $('#btnWipe').onclick = async () => {
   const profile = activeProfile;
-  if (!(await ask({title:'¿Eliminar todo?', msg:'Se eliminarán todos los movimientos y presupuestos (también en la nube si está conectado). Te recomiendo exportar un respaldo antes.', ok:'Eliminar todo', icon:'🧹'}))) return;
+  if (!(await ask({title:'¿Eliminar movimientos y presupuestos?', msg:'Se borrarán también en la nube si está conectada. Se conservan tus categorías, metas, lista de compras y ajustes. Te recomiendo exportar un respaldo antes.', ok:'Eliminar', icon:'🧹'}))) return;
   const previous = SyncCore.clone(state);
-  if (activeProfile !== profile || !saveChange(() => { state.transactions = []; state.budgets = {}; })) return;
+  if (activeProfile !== profile || !saveChange(() => {
+    state.transactions = []; state.budgets = {};
+    for (const c of state.categories) delete c.defaultBudget;
+    if (state.settings.budgetCycle) delete state.settings.budgetCycle.defaults;
+    // Sin sus aportes, un retiro dejaría la meta en negativo.
+    for (const g of state.goals) delete g.out;
+  })) return;
   renderAll(); offerUndo('Datos borrados', previous);
 };
 /* ---------- Versiones anteriores de la nube ---------- */

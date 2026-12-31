@@ -60,7 +60,7 @@ const hexLight = hex => { const [r,g,b] = [1,3,5].map(i => parseInt(hex.substr(i
 function applyTheme(id){
  if(!['system','light','dark'].includes(id))return;
  try { localData.writeText(colorSchemeKey,id); }
- catch(error){toast('No se pudo guardar el modo. Vuelve a intentarlo.');return;}
+ catch(error){toast('⚠️ No se pudo guardar el modo. Vuelve a intentarlo.');return;}
  colorSchemePreference=id;
  const root=document.documentElement;
  root.dataset.switching='';
@@ -102,7 +102,7 @@ function refreshFontLayout(){
 }
 async function setIconPack(id){
  const info=ICON_PACKS_INFO.find(p=>p.id===id);if(!info||id===iconPack)return;
- try{await loadIconPack(id);}catch(error){toast('No se pudieron cargar los íconos. Revisa tu conexión.');return;}
+ try{await loadIconPack(id);}catch(error){toast('⚠️ No se pudieron cargar los íconos. Revisa tu conexión.');return;}
  iconPack=id;
  try{localData.writeText(iconPackKey,id);}catch(error){/* Se aplican aunque no se puedan recordar. */}
  paintIcons();if(typeof renderSettingsIcons==='function')renderSettingsIcons();
@@ -116,7 +116,7 @@ function applyAppFont(){
  root.style.setProperty('--font-head','"'+font.head+'", "'+font.body+'", system-ui, sans-serif');
  if(activeFontId===font.id)return;
  activeFontId=font.id;requestAnimationFrame(refreshFontLayout);
- if(document.fonts)Promise.all([document.fonts.load('400 14px "'+font.body+'"','Presupuesto Áéñ S/ 1,250.90'),document.fonts.load('600 24px "'+font.body+'"'),document.fonts.load('600 24px "'+font.head+'"')]).then(()=>requestAnimationFrame(refreshFontLayout)).catch(()=>toast('No se pudieron cargar las fuentes. Se usa temporalmente la fuente del dispositivo.'));
+ if(document.fonts)Promise.all([document.fonts.load('400 14px "'+font.body+'"','Presupuesto Áéñ S/ 1,250.90'),document.fonts.load('600 24px "'+font.body+'"'),document.fonts.load('600 24px "'+font.head+'"')]).then(()=>requestAnimationFrame(refreshFontLayout)).catch(()=>toast('⚠️ No se pudieron cargar las fuentes. Se usa temporalmente la fuente del dispositivo.'));
 }
 
 // ---- Temas ----

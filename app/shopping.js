@@ -210,9 +210,9 @@ $('#shopBody').addEventListener('click', async e => {
   const items = shopItems(), id = rowEl.dataset.shop, act = b ? b.dataset.shopAct : 'edit', index = [...$('#shopLists').querySelectorAll('.shop-row')].indexOf(rowEl), i = items.findIndex(x => x.id === id), x = items[i];
   if (!x) return;
   if (act === 'edit') return openShop(x);
-  // Subir y bajar saltan a la fila vecina del mismo grupo (por comprar o comprados).
+  // Subir y bajar cambian con la fila vecina a la vista: mismo grupo y, con un filtro, misma lista.
   let j = i;
-  if (act !== 'done'){ const step = act === 'up' ? -1 : 1; do j += step; while (items[j] && !!items[j].done !== !!x.done); if (!items[j]) return; }
+  if (act !== 'done'){ const near = act === 'up' ? rowEl.previousElementSibling : rowEl.nextElementSibling; j = items.findIndex(y => y.id === near?.dataset.shop); if (j < 0) return; }
   if (!saveChange(() => { if (act === 'done') x.done = !x.done; else [items[i], items[j]] = [items[j], items[i]]; })) return;
   if (act === 'done'){
     playSound(x.done ? 'on' : 'off');
@@ -237,7 +237,7 @@ $('#shopForm').addEventListener('submit', e => {
   const links = $('#sLinks').value.split(/\s+/).filter(Boolean), bad = links.find(u => !shopUrl(u));
   if (!name) return fieldError($('#sName'), 'Ponle un nombre al ítem');
   if (costIssue) return fieldError($('#sCost'), costIssue);
-  if (bad) return toast(`Revisa este link: ${bad}`);
+  if (bad) return fieldError($('#sLinks'), `Revisa este link: ${bad}`);
   const img = shopPhotoUrl($('#sImg').value.trim()) || (!shopImgs({links}).length && links.map(shopPhotoUrl).includes(shopPhotoFound) ? shopPhotoFound : '');
   if (img && !shopUrl(img)) return fieldError($('#sImg'), 'La imagen debe ser un link que empiece con https://');
   const data = {listId:$('#sList').value || undefined, name, cat:$('#sCat').value.trim() || undefined, cost:costText ? cost : undefined, links, notes:$('#sNotes').value.trim() || undefined, img:img || undefined, done:$('#sDone').checked};

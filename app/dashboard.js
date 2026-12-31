@@ -604,7 +604,9 @@ function renderPlanChart(m, limit){
     const wash = (id, from, to, color) => `<linearGradient id="${id}" style="color:var(--${color})" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${from}" y2="${to}">${WASH.map(([stop, alpha]) => `<stop offset="${stop}" stop-color="currentColor" stop-opacity="${alpha}"/>`).join('')}</linearGradient>`;
     plot.querySelector('svg').innerHTML = `<defs>${wash('planWash', y(total), 100, 'text')}${over ? `${wash('planOverWash', y(total), floor, 'alert-chart')}<clipPath id="planUnder"><path d="M-2 ${floor}H102V110H-2z"/></clipPath><clipPath id="planOver"><path d="M-2 -10H102V${floor}H-2z"/></clipPath>` : ''}</defs>
         <g${over ? ' clip-path="url(#planUnder)"' : ''}>${areas}${lines}</g>${over ? `<g class="plan-over" clip-path="url(#planOver)">${areas}${lines}</g>` : ''}<path class="plan-cap" d="M0 ${floor}H100" stroke-width="${Math.max(1, Math.round(ratio)) / ratio}" vector-effect="non-scaling-stroke"/>`;
-    plot.querySelector('.plan-limit').style.top = floor + '%';
+    // Con el gasto pasado del límite desde los primeros días, la curva cruza el rótulo: va al otro extremo, donde ya quedó arriba.
+    const label = plot.querySelector('.plan-limit'), under = days.findIndex((d, i) => x(i) / 100 * plot.clientWidth > label.offsetWidth + 24);
+    label.style.top = floor + '%'; label.classList.toggle('end', data[under] > limit);
     if (now >= 0) plot.querySelector('.plan-dot').style.top = at[now].y + '%';
   });
   if (activeTab() === 'dashboard') revealTrend(plot.querySelector('svg'));
@@ -708,7 +710,7 @@ function renderActivity(animate){
   const cell = Math.min(tall, Math.floor((room / weeks - ACT.gap) * 100) / 100);
   const end = activityEnd(), counts = activityCounts();
   const endDow = (new Date(end + 'T00:00:00').getDay() + 6) % 7, first = actOffset(end, -endDow - (weeks - 1) * 7);
-  const key = JSON.stringify([weeks, cell, end, activeProfile, state.transactions.length, state.transactions.at(-1)?.date]);
+  const key = JSON.stringify([weeks, cell, end, activeProfile, state.updatedAt]);
   if (card._key === key && !animate) return;
   const initial = !card._key;
   card._key = key;

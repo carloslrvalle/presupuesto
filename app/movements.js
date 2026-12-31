@@ -140,7 +140,7 @@ function renderMovs(refreshFilters = true){
   const y = currentMonth.slice(0, 4);
   const base = scope === 'cycle' ? cycleTx(currentMonth,true) : scope === 'all' ? state.transactions : scope === 'year' ? state.transactions.filter(t => t.date.slice(0, 4) === y) : txOfMonthAll(currentMonth);
   const match = t => !q || [t.desc || '', categoryOfTx(t).name, t.method || '', String(t.amount)]
-    .some(text => searchText(text).includes(q)) || fmt(t.amount).toLowerCase().includes(q);
+    .some(text => searchText(text).includes(q)) || searchText(fmt(t.amount)).includes(q);
   const list = base.filter(t => (!ft || (t.type===ft && !(ft==='expense' && isSavingTx(t)))) &&
     (!fc || (categoryOfTx(t).id || missingCategoryFilter)===fc) && (!fm || (emptyMethod ? !t.method : t.method===fm)) && match(t))
     .sort((a,b) => b.date.localeCompare(a.date) || (b.created||0) - (a.created||0));
@@ -490,8 +490,10 @@ document.addEventListener('pointerdown', e => document.querySelectorAll('.fsel.o
 function openCatDetail(id){
   const c = state.categories.find(x => x.id === id); if (!c) return;
   const m = currentMonth, isI = c.type === 'income', ms = Array.from({length:6}, (_, i) => shiftMonth(m, i - 5));
-  const vals = ms.map(mm => planReal(mm, id)), max = Math.max(1, ...vals), b = planBudget(m, id), withData = vals.filter(Boolean);
-  const avg = withData.length ? withData.reduce((a, v) => a + v, 0) / withData.length : 0, cur = vals[5];
+  const vals = ms.map(mm => planReal(mm, id)), max = Math.max(1, ...vals), b = planBudget(m, id), cur = vals[5];
+  // El período en curso no entra en el promedio si hay alguno cerrado, como en el resto de la app.
+  const closed = closedPeriods(ms.map((mm, i) => ({end:cycleView() ? cyclePeriod(mm).end : dateFor(mm, 31), v:vals[i]})).filter(p => p.v));
+  const avg = closed.length ? closed.reduce((a, p) => a + p.v, 0) / closed.length : 0;
   const txs = planTxAll(m).filter(t => belongsToBudgetCategory(t,c)).sort((a, z) => z.date.localeCompare(a.date));
   $('#cdTitle').innerHTML = `<div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div><div><h3 id="catDetailTitle" style="margin:0">${esc(c.name)}</h3><div class="small muted">${planLabel(m)}</div></div>`;
   $('#cdBody').innerHTML = `
@@ -504,7 +506,7 @@ function openCatDetail(id){
 </div>
     <details class="cd-exact"><summary>Ver importes exactos</summary><dl>${ms.map((mm,i)=>`<div><dt>${cycleView()?cycleLabel(mm):monthLong(mm)}</dt><dd>${fmt(vals[i])}</dd></div>`).join('')}</dl></details>
     <div class="cd-list"><div class="cd-lh">${plural(txs.length, 'movimiento')} ${cycleView()?'en este ciclo':'en '+monthLong(m).split(' ')[0].toLowerCase()}</div>
-      ${txs.length ? txs.slice(0, 8).map(t => `<button type="button" class="cd-tx" data-cd-edit="${esc(t.id)}"><span class="cd-d">${fmtDayMonth(t.date)}</span><span class="cd-n">${esc(t.desc || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}<small>${esc(t.method || '')}</small></span><b class="${isI ? 'pos' : 'xp'}">${fmt(t.amount)}</b></button>`).join('') : '<div class="small muted" style="padding:8px 0">Sin movimientos este mes.</div>'}
+      ${txs.length ? txs.slice(0, 8).map(t => `<button type="button" class="cd-tx" data-cd-edit="${esc(t.id)}"><span class="cd-d">${fmtDayMonth(t.date)}</span><span class="cd-n">${esc(t.desc || c.name)}${isPlanned(t) ? ' <span class="plan-pill">Programado</span>' : ''}<small>${esc(t.method || '')}</small></span><b class="${isI ? 'pos' : 'xp'}">${fmt(t.amount)}</b></button>`).join('') : '<div class="small muted" style="padding:8px 0">' + (cycleView() ? 'Sin movimientos en este ciclo.' : 'Sin movimientos este mes.') + '</div>'}
       ${txs.length > 8 ? `<div class="small muted" style="padding:6px 0 0">y ${txs.length - 8} más…</div>` : ''}</div>
     <div class="cd-foot"><button type="button" class="btn" data-cd-all>${ic('list')} Ver en Movimientos</button><button type="button" class="btn primary" data-cd-add>${ic('plus')} Registrar</button></div>`;
   $('#catDialog').dataset.cat = id;
@@ -764,11 +766,10 @@ $('#movBody').addEventListener('click', e => {
   renderSelUI();
 }, true);
 $('#movBody').addEventListener('click', e => {
-  const ed = e.target.closest('[data-edit]'), dl = e.target.closest('[data-del]');
+  const ed = e.target.closest('[data-edit]');
   const inspected = e.target.closest('[data-inspect]');
   if (inspected) inspectMovement(inspectedMovement === inspected.dataset.inspect ? null : inspected.dataset.inspect);
   if (ed) openTx(ed.dataset.edit);
-  if (dl) delTxUndo(dl.dataset.del);
 });
 
 const movActionMenu=document.createElement('div');movActionMenu.className='mov-action-menu';movActionMenu.setAttribute('role','menu');movActionMenu.setAttribute('aria-label','Acciones del movimiento');movActionMenu.hidden=true;
@@ -1112,7 +1113,7 @@ function highlightSaved(id){
   const row = revealMovementRow(id);
   const selectorId = CSS.escape(id);
   const recent = document.querySelector(`[data-go-tx="${selectorId}"]`);
-  const calendar = document.querySelector(`#calDay [data-edit="${selectorId}"]`)?.closest('.prow');
+  const calendar = document.querySelector(`#calDay [data-row-menu="${selectorId}"]`)?.closest('.prow');
   const target = [row, recent, calendar].find(candidate => candidate?.getClientRects().length);
   if (!target) return;
   markSaved(target);
@@ -1179,7 +1180,7 @@ $('#txForm').addEventListener('submit', e => {
     return fieldError($('#txAllCategories'), 'Elige una categoría');
   }
   const desc = $('#fDesc').value.trim();
-  if (!BudgetFinance.validDate($('#fDate').value)) return toast('Elige una fecha válida');
+  if (!BudgetFinance.validDate($('#fDate').value)) return fieldError($('#fDate'), 'Elige una fecha válida');
   const data = {type:txType, amount, catId:selCat, date:$('#fDate').value, method:selMethod, desc,
     goalId: contributionGoal?.id || (selGoal && !$('#fGoalField').hidden ? selGoal : undefined)};
   const transaction = editingId && state.transactions.find(t => t.id === editingId);
@@ -1222,9 +1223,17 @@ $('#txDelete').onclick = () => {
   if (delTxUndo(editingId)) txDialog.close();
 };
 $('#fab').onclick = () => openTx(null, activeTab()==='movs' && movView==='cal' && calSel ? {date:calSel} : {}); // el + respeta el día seleccionado en Calendario
-// N registra un movimiento desde cualquier sección, salvo al escribir o con un diálogo abierto.
+// N registra un movimiento desde cualquier sección, salvo al escribir o con un diálogo abierto. Se apaga en Ajustes → Apariencia (WCAG 2.1.4).
+const SHORTCUT_KEY = 'budgetPlanner.shortcut';
+let shortcutOn = true;
+try { shortcutOn = localData.readText(SHORTCUT_KEY) !== 'off'; } catch(e) { /* Sin preferencia guardada: atajo activo. */ }
+function setShortcut(on){
+  shortcutOn = on;
+  try { localData.writeText(SHORTCUT_KEY, on ? 'on' : 'off'); } catch(e) { /* Se aplica aunque no se pueda recordar. */ }
+  updateCreationControls();
+}
 document.addEventListener('keydown', e => {
-  if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
+  if (!shortcutOn || e.key?.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || e.repeat || e.defaultPrevented) return;
   if ($('#fab').hidden || document.querySelector('dialog[open]') || dpS || ppS || e.target.closest?.('input,textarea,select,[contenteditable],[role=combobox]')) return;
   e.preventDefault(); $('#fab').click();
 });
@@ -1320,5 +1329,5 @@ function updateCreationControls(){
  button.hidden=tab==='settings'&&!side;
  document.documentElement.toggleAttribute('data-fab',!button.hidden);
  document.documentElement.toggleAttribute('data-fab-floating',!button.hidden&&!inline);
- button.title='Nuevo movimiento';button.setAttribute('aria-label',button.title);button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');
+ button.title='Nuevo movimiento';button.setAttribute('aria-label',button.title);if(shortcutOn){button.title+=' (N)';button.setAttribute('aria-keyshortcuts','n');}else button.removeAttribute('aria-keyshortcuts');
 }

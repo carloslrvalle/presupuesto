@@ -36,12 +36,7 @@ document.addEventListener('keydown',e=>{
 });
 $('#tab-cats').addEventListener('keydown',e=>{
   const grip=e.target.closest('.grip');if(!grip||!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();
-  const id=grip.closest('.cat-row').dataset.id,c=state.categories.find(c=>c.id===id),list=catsActive(c.type),index=list.findIndex(c=>c.id===id),next=list[index+(e.key==='ArrowUp'?-1:1)];if(!next)return;
-  const a=state.categories.indexOf(c),b=state.categories.indexOf(next);
-  const saved=saveChange(()=>{[state.categories[a],state.categories[b]]=[state.categories[b],state.categories[a]];});
-  renderCats();
-  dirty=new Set(Object.keys(VIEWS));dirty.delete('cats');
-  [...document.querySelectorAll('.cat-row')].find(r=>r.dataset.id===id)?.querySelector('.grip').focus();if(saved)toast('Categoría reordenada');
+  moveCategory(grip.closest('.cat-row').dataset.id,e.key==='ArrowUp'?-1:1)?.querySelector('.grip').focus();
 });
 let chartScript = null, chartLoadFailed = false;
 function loadChartFor(container){
@@ -89,7 +84,7 @@ matchMedia('(min-width:601px) and (max-height:500px) and (pointer:coarse)').addE
 function renderAll(){
   planningHeader();
   applyBrand(); renderThemes();
-  methodsInput.value = (state.settings.methods||[]).join(', '); renderSettingsOverview();
+  renderSettingsOverview();
   // Solo se dibuja la pestaña visible; las demás quedan marcadas y se dibujan al abrirlas
   dirty = new Set(Object.keys(VIEWS));
   renderProfileUI();
@@ -159,13 +154,13 @@ function migratePastel(){
   if (state.settings.pastelDone) return;
   const prev = {cats: state.categories.map(c => [c.id, c.color]), goals: state.goals.map(g => [g.id, g.color])};
   let n = 0; const conv = o => { const p = TO_PASTEL[String(o.color || '').toLowerCase()]; if (p){ o.color = p; n++; } };
-  state.categories.forEach(conv); state.goals.forEach(conv);
-  state.settings.pastelDone = true; save();
-  if (!n) return;
+  if (!saveChange(() => { state.categories.forEach(conv); state.goals.forEach(conv); state.settings.pastelDone = true; }) || !n) return;
   renderAll();
   toast(`${n} color${n > 1 ? 'es' : ''} pasado${n > 1 ? 's' : ''} a pastel`, {icon:'palette', action:'Deshacer', onAction: () => {
-    prev.cats.forEach(([id, col]) => { const c = state.categories.find(x => x.id === id); if (c) c.color = col; });
-    prev.goals.forEach(([id, col]) => { const g = state.goals.find(x => x.id === id); if (g) g.color = col; });
-    save(); renderAll(); toast('Colores restaurados', {icon:'undo-2'});
+    if (!saveChange(() => {
+      prev.cats.forEach(([id, col]) => { const c = state.categories.find(x => x.id === id); if (c) c.color = col; });
+      prev.goals.forEach(([id, col]) => { const g = state.goals.find(x => x.id === id); if (g) g.color = col; });
+    })) return;
+    renderAll(); toast('Colores restaurados', {icon:'undo-2'});
   }});
 }

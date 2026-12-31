@@ -81,7 +81,7 @@ function drawSaveCard(){
       <span class="sv-l">Meta</span>
       <div class="sv-c"><span class="sv-in"><input type="number" id="svPct" aria-label="Meta de ahorro (%)" min="0" max="100" step="1" inputmode="numeric" value="${sv.pct || ''}" placeholder="20"><i>%</i></span><span class="sv-hint">de tus ingresos</span></div>
       <span class="sv-l">Aplica a</span>
-      <label class="check sv-c"><input type="checkbox" id="svAll" ${own ? '' : 'checked'}><span>Todos los meses${own ? ` <span class="muted">· ahora solo ${mes}</span>` : ''}</span></label>
+      <label class="check sv-c"><input type="checkbox" id="svAll" ${own ? '' : 'checked'}><span>Este mes y los siguientes${own ? ` <span class="muted">· ahora solo ${mes}</span>` : ''}</span></label>
       <span class="sv-l">Cuenta como ahorro</span>
       <div class="sv-c sv-seg"><div class="seg"><button type="button" data-svmode="set" class="${mode === 'set' ? 'active' : ''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode === 'left' ? 'active' : ''}">Lo que sobra</button></div>
         <span class="sv-hint">${mode === 'set' ? 'Gastos en tu categoría de ahorro y aportes a metas.' : 'Ingresos menos gastos; lo que separas también cuenta.'}</span></div>
@@ -90,16 +90,26 @@ function drawSaveCard(){
 document.addEventListener('change', e => {
   if (e.target.id === 'svPct' || e.target.id === 'svAll'){
     const v = Math.min(100, Math.max(0, Number($('#svPct').value) || 0)), all = $('#svAll').checked, m = cycleView()?cycleBudgetKey(currentMonth):currentMonth;
-    state.settings.savePctM = {...(state.settings.savePctM || {})};
-    if (all){ state.settings.savePct = v; delete state.settings.savePctM[m]; }
-    else state.settings.savePctM[m] = v;
-    save(); dirty.add('analysis'); dirty.add('both'); if (e.target.id === 'svPct') playSound('edit');
+    if (!saveChange(() => {
+      const own = {...state.settings.savePctM}, before = Number(state.settings.savePct) || 0;
+      if (all){
+        // La meta general rige desde el período a la vista; los anteriores conservan la que tenían.
+        if (v !== before){
+          for (const p of periodsBefore(currentMonth, false)) own[p] ??= before;
+          if (cycleEnabled()) for (const p of periodsBefore(currentMonth, true)) own[cycleBudgetKey(p)] ??= before;
+        }
+        state.settings.savePct = v; delete own[m];
+      } else own[m] = v;
+      state.settings.savePctM = own;
+    })) return renderSaveCard();
+    dirty.add('analysis'); dirty.add('both'); if (e.target.id === 'svPct') playSound('edit');
     keepFocus(() => { renderSaveCard(); renderDashboard(); }); toast(v ? `Meta de ahorro: ${v}%${all ? '' : cycleView() ? ' en este ciclo' : ' en ' + monthLong(m)}` : 'Meta de ahorro quitada');
   }
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-svmode]'); if (!b) return;
-  state.settings.saveMode = b.dataset.svmode; save(); dirty.add('analysis'); dirty.add('both');
+  if (!saveChange(() => { state.settings.saveMode = b.dataset.svmode; })) return;
+  dirty.add('analysis'); dirty.add('both');
   renderSaveCard(); renderDashboard(); if (activeTab() === 'analysis') renderView('analysis');
 });
 // Con importes de seis cifras las tablas pasan a una distribución más ancha.
@@ -153,12 +163,12 @@ $('#tab-budget').addEventListener('change', e => {
     error.textContent = 'No se guardó. Vuelve a ingresar el importe para reintentar.';
     return;
   }
-  keepFocus(() => tickChanges($('#tab-budget'), 'td.num:not(:nth-child(2)),td.av,#budSave .sv-tip b', () => { renderBudget(); renderDashboard(); }));
+  keepFocus(() => { renderBudget(); renderDashboard(); });
 });
 $('#tab-budget').addEventListener('click', e => {
   const use = e.target.closest('[data-use-prev]'); if (!use) return;
   const id = use.dataset.usePrev;
-  if (!saveBudgetAmount(id, use.dataset.amount)) return toast('No se pudo guardar el presupuesto');
+  if (!saveBudgetAmount(id, use.dataset.amount)) return toast('⚠️ No se pudo guardar el presupuesto');
   renderBudget(); renderDashboard();
   const input = $(`[data-bud="${CSS.escape(id)}"]`); input?.focus({preventScroll:true}); markSaved(input?.closest('tr'));
 });
@@ -219,6 +229,8 @@ $('#btnSetDefault').onclick = () => {
   const cycle = cycleView(), profile = activeProfile, day = cycle && cycleDay();
   const before = cycle ? cycleConfig().defaults?.[day] : new Map(state.categories.map(c => [c.id, c.defaultBudget]));
   if(!saveChange(() => {
+    // La base rige desde el período actual: los cerrados conservan su plan. Se calculan todos antes de escribir el primero.
+    const closed = periodsBefore(planCurrentMonth()).map(m => [m, state.categories.map(c => [cycle ? cycleBudgetKey(c.id) : c.id, planBudget(m, c.id)])]);
     if(cycle){
       const config=cycleConfig(),defaults={...(config.defaults||{})};
       defaults[cycleDay()]=Object.fromEntries(state.categories.map(c=>[c.id,cycleBudget(currentMonth,c.id)]));
@@ -226,8 +238,9 @@ $('#btnSetDefault').onclick = () => {
     }else{
       state.categories.forEach(c => { if (payActive(c, currentMonth) && !isArch(c, currentMonth)) c.defaultBudget = getBudget(currentMonth, c.id); });
     }
+    for(const [m, plan] of closed){ const own = state.budgets[m] ??= {}; for(const [key, value] of plan) own[key] ??= value; }
   }))return;
-  renderAll();toast(cycle?'Base guardada para los próximos ciclos':'Guardado como presupuesto base 📌',{action:'Deshacer',onAction:()=>{
+  renderAll();toast(cycle?'Base guardada para los próximos ciclos':'Guardado como presupuesto base',{action:'Deshacer',onAction:()=>{
     if(activeProfile!==profile || localRecovery || localTabChanged)return;
     const restored = saveChange(()=>{
       if(cycle){
@@ -344,7 +357,8 @@ function closePayPicker(keep = true,focusBack = true){
   ppEl.inert=true;
   ppEl._hideTimer=setTimeout(() => { if (!ppS){ if(ppEl.hidePopover){try{ppEl.hidePopover();}catch(e){}} if(restoreFocus)[...document.querySelectorAll('#catsIncome .cat-row')].find(r=>r.dataset.id===S.id)?.querySelector('.pay-btn')?.focus({preventScroll:true}); } }, reduceMotion()?0:MOTION.popup);
   const val = payEncode(S);
-  if (keep && val !== S.orig){ S.c.pay = val; save(); renderAll(); toast(val ? `${S.c.name}: ${payHumanCfg(payCfg(val)).toLowerCase()}` : 'Día de cobro quitado', {icon:'calendar-days'}); }
+  // La categoría se busca al guardar: la sincronización puede haber cambiado el objeto mientras el selector estaba abierto.
+  if (keep && val !== S.orig && saveChange(() => { const c = state.categories.find(x => x.id === S.id); if (!c) return false; c.pay = val; })){ renderAll(); toast(val ? `${S.c.name}: ${payHumanCfg(payCfg(val)).toLowerCase()}` : 'Día de cobro quitado', {icon:'calendar-days'}); }
 }
 function renderPayPicker(){
   const S = ppS, focused=document.activeElement,restore=focused?.closest('.pp')?['data-pd','data-pm','data-ppmode','data-pp'].map(k=>focused.hasAttribute(k)?'['+k+'="'+focused.getAttribute(k)+'"]':null).find(Boolean):null, inW = d => S.w.find(([a, b]) => d >= a && d <= b);
@@ -403,16 +417,26 @@ ppEl.addEventListener('click', e => {
 document.addEventListener('pointerdown', e => { if (ppS && !ppEl.contains(e.target) && !ppS.btn.contains(e.target) && !dpEl.contains(e.target)) closePayPicker(true,false); }, true);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && ppS && !dpS){ e.preventDefault(); e.stopPropagation(); closePayPicker(false); } }, true);
 addEventListener('resize', () => ppS?.btn.getClientRects().length ? placePayPicker() : closePayPicker());
+// Cambia una categoría con su vecina del mismo tipo (las archivadas no cuentan).
+function moveCategory(id, step){
+  const c = state.categories.find(x => x.id === id), list = c ? catsActive(c.type) : [], next = list[list.indexOf(c) + step];
+  if (!next) return null;
+  const a = state.categories.indexOf(c), b = state.categories.indexOf(next);
+  const saved = saveChange(() => { [state.categories[a], state.categories[b]] = [state.categories[b], state.categories[a]]; });
+  renderCats(); dirty = new Set(Object.keys(VIEWS)); dirty.delete('cats');
+  if (saved) toast('Categoría reordenada');
+  return [...document.querySelectorAll('.cat-row')].find(row => row.dataset.id === id);
+}
 function renderCats(){
   ['income','expense'].forEach(type => {
     const arch = catsOf(type).filter(c => c.archived);
-    $(type === 'income' ? '#catsIncome' : '#catsExpense').innerHTML = catsActive(type).map(c => `<div class="cat-row" data-id="${esc(c.id)}">
+    $(type === 'income' ? '#catsIncome' : '#catsExpense').innerHTML = catsActive(type).map((c, i, list) => `<div class="cat-row" data-id="${esc(c.id)}">
       <span class="grip" role="button" tabindex="0" title="Arrastra o usa las flechas para ordenar" aria-keyshortcuts="ArrowUp ArrowDown" aria-label="Ordenar ${esc(c.name)} con flecha arriba o abajo">${GRIP}</span>
       <button type="button" class="ico" data-act="icon" title="Cambiar ícono" aria-label="Cambiar ícono de ${esc(c.name)}"><span class="cat-icon-tile" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</span></button>
       <input type="text" data-act="name" aria-label="Nombre de la categoría ${esc(c.name)}"${type==='expense'&&isSavingCat(c.id)?' aria-description="Cuenta como ahorro"':''} value="${esc(c.name)}">
       <span class="cat-name-preview" aria-hidden="true">${esc(c.name)}${type==='expense'&&isSavingCat(c.id)?'<small>Cuenta como ahorro</small>':''}</span>
       ${type === 'income' ? `<button type="button" class="pay-btn${c.pay ? ' set' : ''}" data-act="pay" aria-haspopup="dialog" aria-expanded="false" aria-controls="payPicker" title="${c.pay ? esc(payHumanCfg(payCfg(c.pay))) : 'Día de cobro'}">${ic('calendar-days')}<span>${c.pay ? 'Cobro: ' + payLabel(c.pay) : 'Día de cobro'}</span></button>` : ''}
-      <div class="row-acts"><details class="cat-actions"><summary class="iconbtn" aria-label="Acciones de ${esc(c.name)}" title="Acciones de categoría">${ic('ellipsis')}</summary><div class="cat-actions-menu">${type==='expense'? `<button type="button" data-act="saving">${ic('piggy-bank')} ${isSavingCat(c.id)?'Contar como gasto':'Contar como ahorro'}</button>` : ''}<button type="button" data-act="arch">${ic('archive')} Archivar</button><button type="button" data-act="del">${ic('trash-2')} Eliminar</button></div></details></div>
+      <div class="row-acts"><details class="cat-actions"><summary class="iconbtn" aria-label="Acciones de ${esc(c.name)}" title="Acciones de categoría">${ic('ellipsis')}</summary><div class="cat-actions-menu">${type==='expense'? `<button type="button" data-act="saving">${ic('piggy-bank')} ${isSavingCat(c.id)?'Contar como gasto':'Contar como ahorro'}</button>` : ''}${i ? `<button type="button" data-act="up">${ic('arrow-up')} Subir</button>` : ''}${i < list.length - 1 ? `<button type="button" data-act="down">${ic('arrow-down')} Bajar</button>` : ''}<button type="button" data-act="arch">${ic('archive')} Archivar</button><button type="button" data-act="del">${ic('trash-2')} Eliminar</button></div></details></div>
     </div>`).join('') || '<p class="category-empty small muted">Sin categorías activas.</p>';
     if (arch.length) $(type === 'income' ? '#catsIncome' : '#catsExpense').insertAdjacentHTML('beforeend', `<details class="arch-group"><summary>${CHEV_D()}${arch.length} ${arch.length === 1 ? 'categoría archivada' : 'categorías archivadas'}</summary>${arch.map(c => `<div class="arch-row" data-id="${esc(c.id)}"><div class="ico" style="background:${soft(c.color)}">${iconHTML(c.icon, c.color)}</div><span>${esc(c.name)}<small>desde ${monthLong(c.archived).toLowerCase()}</small></span><button class="btn sm" data-unarch="${esc(c.id)}">${ic('archive-restore')} Restaurar</button></div>`).join('')}</details>`);
   });
@@ -459,6 +483,10 @@ $('#tab-cats').addEventListener('click', async e => {
   }
   const btn = e.target.closest('[data-act]'); if (!btn) return;
   const row = btn.closest('.cat-row'), c = state.categories.find(x => x.id === row.dataset.id);
+  if(btn.dataset.act==='up'||btn.dataset.act==='down'){
+    moveCategory(c.id,btn.dataset.act==='up'?-1:1)?.querySelector('.cat-actions>summary').focus({preventScroll:true});
+    return;
+  }
   if(btn.dataset.act==='saving'){
     const profile=activeProfile, saving=!isSavingCat(c.id), classification=saving?'ahorro':'gasto';
     const summary=row.querySelector('summary');
@@ -470,8 +498,10 @@ $('#tab-cats').addEventListener('click', async e => {
     keepFocus(renderAll);toast(`«${c.name}» se cuenta como ${classification}`);
     return;
   }
-  if (btn.dataset.act === 'icon') openIcon(icon => { c.icon = icon; save(); renderAll(); },
-    {color:c.color, soft:true, themeColor: curThemeColorCat(c), onColor: col => { c.color = col; save(); }}, c.icon);
+  // Por id: la sincronización puede cambiar el objeto mientras el selector está abierto.
+  const paint = change => saveChange(() => { const cat = state.categories.find(x => x.id === c.id); if (!cat) return false; Object.assign(cat, change); });
+  if (btn.dataset.act === 'icon') openIcon(icon => { paint({icon}); renderAll(); },
+    {color:c.color, soft:true, themeColor: curThemeColorCat(c), onColor: color => paint({color})}, c.icon);
   if (btn.dataset.act === 'del'){
     const profile = activeProfile;
     setMenuDisclosure(btn.closest('.cat-actions'),false);

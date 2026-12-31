@@ -2308,6 +2308,10 @@ html[data-large-text] .plan-period{flex-wrap:wrap}
 .btn.ghost{background:transparent;border-color:transparent;box-shadow:none;color:var(--muted)}
 .goal-out{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:var(--type-meta);color:var(--muted)}
 .goal-out .vi{width:15px;height:15px}
+.goal-outs{display:grid;margin:4px 0 0;padding:0;list-style:none;font-size:var(--type-meta)}
+.goal-outs li{display:flex;align-items:center;gap:8px;min-width:0}
+.goal-outs span{flex:1;min-width:0;overflow-wrap:anywhere;color:var(--muted)}
+.goal-outs b{font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .goal-icon-btn{width:48px;height:48px;border:0;border-radius:var(--radius);font-size:24px;cursor:pointer;flex:none}
 /* Análisis */
 .year-nav span{min-width:60px;text-align:center;font-weight:600}
@@ -4941,6 +4945,9 @@ html[data-desktop-nav=side] #desktopSectionTitle{font-size:var(--type-title);fon
 .settings-panel .card h3 .vi{width:16px;height:16px}
 /* Fuente y sonidos en su propia tarjeta; botones de fuente del alto de los de modo, sin partir el nombre. */
 .settings-card .settings-sound{margin:0}
+.settings-card .settings-sound+.settings-sound{margin-top:12px}
+/* Sin teclado físico no hay atajo que apagar. */
+@media(hover:none) and (pointer:coarse){.settings-card .settings-shortcut{display:none}}
 .settings-card>:is(#settingsPair,#settingsFont){padding-bottom:16px;margin-bottom:16px;border-bottom:1px solid var(--border)}
 #fontGrid{display:flex;flex-wrap:wrap}
 #fontGrid>.btn{flex:1 1 auto;white-space:nowrap}
@@ -5694,6 +5701,7 @@ html #iconDialog #iconSearch{position:sticky;top:0;z-index:1;width:100%;margin-b
 .plan-over .plan-area{fill:url(#planOverWash)}
 .plan-cap{fill:none;stroke:var(--muted);stroke-dasharray:3 4}
 .plan-limit{position:absolute;inset-inline-start:var(--capsule-pad,16px);translate:0 calc(-100% - 3px);color:var(--text);font-size:var(--type-meta);font-weight:500;line-height:18px;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 0 2px var(--surface),0 0 2px var(--surface),0 0 3px var(--surface);pointer-events:none}
+.plan-limit.end{inset-inline:auto var(--capsule-pad,16px)}
 .plan-dot{position:absolute;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border:2px solid var(--surface);border-radius:50%;background:currentColor;pointer-events:none}
 .plan-dot.over{color:var(--alert-chart)}
 .plan-guide{position:absolute;top:0;bottom:0;width:1px;background:var(--border);pointer-events:none}
@@ -6045,8 +6053,8 @@ html :is(.settings-home-icon,.settings-nav-icon,.status-icon,.finance-color-icon
  /* Acción de la sección en la cabecera, con el alto de los selectores. */
  html[data-desktop-nav=side] .topbar #sectionNew:not([hidden]){height:100%;min-height:0;background:var(--surface);border-color:transparent;border-radius:var(--radius-row);box-shadow:var(--card-lift)}
  html[data-desktop-nav=side] .tab .search-box{border-radius:var(--radius)}
- /* El nombre usa dos líneas antes de cortarse. */
- html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;font-size:var(--type-control);line-height:1.2}
+ /* El nombre usa dos líneas; una palabra que no cabe termina en puntos suspensivos, sin partirse. */
+ html:not([data-sidebar-rail]) #desktopSidebar .side-account #profNm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:normal;font-size:var(--type-control);line-height:1.2}
  /* Ajustes: la lista de secciones en su tarjeta, a la izquierda del detalle. */
  @media(min-width:701px){
   html[data-desktop-nav=side] .settings-layout{gap:var(--section-card-gap)}

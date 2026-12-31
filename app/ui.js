@@ -116,14 +116,12 @@ function refreshPlanningDate(){
 window.addEventListener('focus',refreshPlanningDate);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshPlanningDate();});
 setInterval(refreshPlanningDate,60000);
-document.addEventListener('click',e=>{const b=e.target.closest('[data-plan-mode]');if(b)setPlanningMode(b.dataset.planMode==='cycle');});
-document.addEventListener('change',e=>{if(e.target.matches('[data-cycle-day]'))setPlanningMode(true,Number(e.target.value));});
 function renderCycleSaveCard(){
  const m=currentMonth,sv=cycleSavings(m),own=(state.settings.savePctM||{})[cycleBudgetKey(m)]!=null,mode=saveMode();
  // Como la Meta de ahorro mensual: primero la cifra contra la meta, después los ajustes.
  const done=sv.pct&&sv.saved>=sv.target-.005,w=sv.pct&&sv.target>0?Math.max(0,Math.min(100,sv.saved/sv.target*100)):0,rate=sv.rate!=null?`${periodWhen(m)==='past'?'Tu ahorro fue':'Ahorras'} el ${sv.rate.toFixed(1)}% de tus ingresos.`:'';
  const status=`<div class="sv-prog${done?' done':''}"><div class="sv-amt"><b${sv.saved<0?' class="neg"':''}>${fmt(sv.saved)}</b><span class="muted">${sv.pct?'de '+fmt(sv.target):'ahorrados en el ciclo'}</span>${done?'<span class="sv-badge">Cumplida</span>':''}</div>${sv.pct?`<div class="bar"><span style="width:${w}%"></span></div>`:''}${rate?`<div class="sv-tip">${rate}</div>`:''}</div>`;
- $('#budSave').innerHTML=`<h2 class="section-title">Meta de ahorro del ciclo</h2>${status}<div class="sv-form"><label class="sv-l" for="svPct">Meta</label><div class="sv-c"><span class="sv-in"><input type="number" id="svPct" min="0" max="100" step="1" value="${sv.pct||''}" placeholder="20"><i>%</i></span></div><span class="sv-l">Aplica a</span><label class="check sv-c"><input type="checkbox" id="svAll"${own?'':' checked'}><span>Meta general${own?' · excepción en este ciclo':''}</span></label><span class="sv-l">Cuenta como ahorro</span><div class="seg sv-c"><button type="button" data-svmode="set" class="${mode==='set'?'active':''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode==='left'?'active':''}">Lo que sobra</button></div></div>`;
+ $('#budSave').innerHTML=`<h2 class="section-title">Meta de ahorro del ciclo</h2>${status}<div class="sv-form"><label class="sv-l" for="svPct">Meta</label><div class="sv-c"><span class="sv-in"><input type="number" id="svPct" min="0" max="100" step="1" value="${sv.pct||''}" placeholder="20"><i>%</i></span></div><span class="sv-l">Aplica a</span><label class="check sv-c"><input type="checkbox" id="svAll"${own?'':' checked'}><span>Este ciclo y los siguientes${own?' · excepción en este ciclo':''}</span></label><span class="sv-l">Cuenta como ahorro</span><div class="seg sv-c"><button type="button" data-svmode="set" class="${mode==='set'?'active':''}">Lo que separo</button><button type="button" data-svmode="left" class="${mode==='left'?'active':''}">Lo que sobra</button></div></div>`;
 }
 
 const hexLum = hex => { const h = String(hex || '').replace('#',''); if (h.length !== 6) return .4;
@@ -207,7 +205,8 @@ const iconText = c => isV(c.icon) ? c.name : c.icon + ' ' + c.name; // para <opt
 // Íconos de la interfaz (pestañas, tarjetas): emoji o vectorial según Ajustes
 const UI_MAP = {'👥':'users','🔤':'type','📊':'chart-pie','🧾':'receipt','🎯':'target','🔁':'repeat','🐷':'piggy-bank','📈':'chart-line','🏷️':'tags','⚙️':'settings','⬇️':'arrow-down','⬆️':'arrow-up','⚖️':'scale','🔮':'telescope','💸':'trending-down','💰':'wallet','💾':'save','☁️':'cloud','💳':'credit-card','🧹':'triangle-alert','🎨':'palette','📥':'download','❓':'circle-help','🗑️':'trash-2'};
 const ic = n => svgIcon(n, 'currentColor');
-const pctTxt = p => p > 999 ? '+999%' : Math.round(p) + '%';
+// 99.6 % no se muestra como 100 % (aún queda), ni 100.4 % (ya se pasó).
+const pctTxt = p => { const n = Math.round(p); return p > 999 ? '+999%' : (n !== 100 || Math.abs(p - 100) < 5e-4 ? n : p < 100 ? 99 : 101) + '%'; };
 const plural = (n, w) => `${n.toLocaleString('es-PE')} ${w}${n === 1 ? '' : 's'}`;
 // Variaciones con flecha: más de 999 % no dice nada nuevo.
 const deltaPct = p => (p > 999 ? '>999' : Math.round(p)) + '%';
@@ -686,10 +685,10 @@ const fadeOut = el => {
  el._leaving=animation.finished.catch(()=>{});return el._leaving;
 };
 
-const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B06}\u{2B07}\u{FE0F}\u{200D}]/gu;
+// Un aviso de error empieza con «⚠️»: decide el tono y que espere a cerrarse. El resto del texto se muestra tal cual, con los emojis de los nombres.
 function toast(msg, opt = {}){
-  const t = $('#toast'), failed=localSaveFailed&&!/^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(String(msg)), raw = failed?'No se pudo guardar en este dispositivo. Mantén la app abierta y vuelve a intentar.':String(msg)+(opt.saved&&!opt.timed?(syncOn()?(sync.pending?' · Guardado aquí; pendiente de la nube.':' · Confirmado en la nube.'):' · Guardado en este dispositivo.'):'') , err = !opt.saved&&/^⚠|no se pudo|no válid|inválid|^ingresa|^elige|^ponle|^primero|^la url|vacía|cancelada/i.test(raw);
-  const text = raw.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim();
+  const t = $('#toast'), warned=/^⚠/.test(msg), failed=localSaveFailed&&!warned, err=failed||warned, raw = failed?'No se pudo guardar en este dispositivo. Mantén la app abierta y vuelve a intentar.':String(msg)+(opt.saved&&!opt.timed?(syncOn()?(sync.pending?' · Guardado aquí; pendiente de la nube.':' · Confirmado en la nube.'):' · Guardado en este dispositivo.'):'');
+  const text = raw.replace(/^⚠\uFE0F?\s*/, '');
   if(failed)opt={};
   // Errores y avisos con acción quedan hasta cerrarlos (WCAG 2.2.1); el resto se va solo. timed: la acción también está en la lista, así que no hace falta retener el aviso.
   const sticky = err || !!opt.action && !opt.timed, dur = opt.timed ? 8000 : Math.min(5000, 2200 + text.length * 25);
@@ -885,8 +884,6 @@ tabBar.addEventListener('click', e => {
   tabScroll[from] = window.scrollY;
   showTab(to, tabScroll[to] || 0);
 });
-// Cifras recalculadas en su sitio: el texto final se escribe de inmediato, sin efecto.
-function tickChanges(root, selector, render){ render(); }
 // Hojas inferiores en teléfono: arrastrar el asa o la cabecera hacia abajo equivale a Esc (respeta diálogos que impiden cancelar).
 // En el ítem de compras la foto y los campos ocupan casi toda la hoja: también se cierra tirando de ellos si el contenido está arriba.
 (() => {
